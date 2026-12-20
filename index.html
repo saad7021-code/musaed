@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المساعد الشخصي">
+<title>المساعد الشخصي</title>
+<meta name="claude:search" content="تطبيق مساعد شخصي عربي لتنظيم المهام والمواعيد في مربعات كبيرة ملوّنة. يسجّل المستخدم حسابه ويختار مربعاته مثل المواعيد والديون والمشي وصيانة السيارة، ويضيف مهام بتاريخ وأهمية وتكرار وتنبيه. يولّع المربع بالأحمر أو الأصفر أو الأخضر عند قرب الموعد ويسأل بعد انتهاء الوقت هل تم الإنجاز. يشبه تطبيقات قوائم المهام والتقويم.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ee; --card:#ffffff; --ink:#2b2d33; --muted:#80848f; --line:#e7e4dc;
+  --accent:#3f7d77; --accent-soft:#e3efed;
+  --red:#d9534f; --yellow:#e0a800; --green:#3c9a5f;
+  --radius:18px; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px}
+button,input,select,textarea{font-family:inherit;font-size:1rem;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 90px}
+.hidden{display:none!important}
+
+/* header */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{font-size:1.45rem;margin:0;font-weight:800}
+.top .sub{color:var(--muted);font-size:.9rem;margin-top:2px}
+.top .grow{flex:1}
+.icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:1.15rem}
+.save-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-inline-start:6px;vertical-align:middle;opacity:.6}
+.save-dot.saving{background:var(--yellow)}
+
+.search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);outline:none}
+.search:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin:14px 0}
+.panel h2{font-size:1.05rem;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.panel h2 .count{background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:1px 10px;font-size:.85rem}
+.empty{color:var(--muted);font-size:.92rem;padding:6px 0}
+
+/* grid of boxes */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.box{position:relative;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 14px 14px;min-height:150px;display:flex;flex-direction:column;gap:6px;cursor:pointer;border:2px solid transparent;transition:transform .15s}
+.box:active{transform:scale(.98)}
+.box .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.6rem}
+.box .nm{font-weight:700;font-size:1.02rem;line-height:1.35}
+.box .meta{color:var(--muted);font-size:.82rem}
+.box .nx{font-size:.82rem;color:var(--ink);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box .more{position:absolute;top:8px;left:8px;width:32px;height:32px;border:none;background:transparent;border-radius:10px;font-size:1.2rem;color:var(--muted)}
+.box .more:hover{background:var(--bg)}
+.box.add{border:2px dashed #cfcabd;background:transparent;box-shadow:none;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
+.box.add .plus{font-size:2rem}
+.box .badge{position:absolute;top:12px;left:44px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}
+
+.glow-red{border-color:var(--red);animation:pulseR 1.6s infinite}
+.glow-yellow{border-color:var(--yellow);animation:pulseY 1.6s infinite}
+.glow-green{border-color:var(--green);animation:pulseG 1.6s infinite}
+@keyframes pulseR{0%,100%{box-shadow:0 0 0 0 rgba(217,83,79,.45)}50%{box-shadow:0 0 0 9px rgba(217,83,79,0)}}
+@keyframes pulseY{0%,100%{box-shadow:0 0 0 0 rgba(224,168,0,.45)}50%{box-shadow:0 0 0 9px rgba(224,168,0,0)}}
+@keyframes pulseG{0%,100%{box-shadow:0 0 0 0 rgba(60,154,95,.45)}50%{box-shadow:0 0 0 9px rgba(60,154,95,0)}}
+.bg-red{background:var(--red)}.bg-yellow{background:var(--yellow)}.bg-green{background:var(--green)}
+
+/* tasks */
+.task{display:flex;gap:10px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:none}
+.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #c9c4b8;background:#fff;display:grid;place-items:center;color:#fff;font-size:.9rem;margin-top:2px}
+.task.done .chk{background:var(--green);border-color:var(--green)}
+.task.done{opacity:.45}
+.task.done .tt{text-decoration:line-through}
+.task .body{flex:1;min-width:0}
+.task .tt{font-weight:700;word-break:break-word}
+.task .tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:.8rem;color:var(--muted);align-items:center}
+.chip{padding:1px 8px;border-radius:20px;font-size:.75rem;font-weight:700}
+.chip.p-high{background:#fbe5e4;color:var(--red)}
+.chip.p-mid{background:#fdf3d6;color:#a67c00}
+.chip.p-low{background:#e1f2e7;color:var(--green)}
+.chip.box-chip{background:var(--bg);color:var(--ink);font-weight:500}
+.task .notes{font-size:.83rem;color:var(--muted);margin-top:4px;white-space:pre-wrap}
+.task .acts{display:flex;gap:2px}
+.task .acts button{border:none;background:transparent;width:34px;height:34px;border-radius:10px;color:var(--muted);font-size:1rem}
+.task .acts button:hover{background:var(--bg)}
+.task.near{border-inline-start:4px solid var(--c,var(--yellow));padding-inline-start:10px;border-radius:4px}
+.task .late{color:var(--red);font-weight:700}
+.task.clickable{cursor:pointer}
+
+/* box page */
+.box-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.box-head .ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:1.7rem}
+.box-head h1{margin:0;font-size:1.3rem}
+.btn{border:none;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--accent);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:#fbe5e4;color:var(--red)}
+.btn.block{width:100%}
+.btn.small{padding:8px 12px;border-radius:11px;font-size:.9rem}
+.add-row{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.fab{position:fixed;bottom:22px;left:22px;z-index:20;border-radius:30px;padding:14px 22px;box-shadow:0 6px 20px rgba(63,125,119,.35)}
+
+/* special panels */
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:14px;padding:10px 12px}
+.stat .l{font-size:.8rem;color:var(--muted)}
+.stat .v{font-size:1.25rem;font-weight:800;margin-top:2px}
+.bar{height:12px;background:var(--bg);border-radius:10px;overflow:hidden;margin:10px 0 4px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:10px;transition:width .3s}
+.inline-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.inline-form .field{flex:1;min-width:120px;margin:0}
+.week{display:flex;gap:6px;align-items:flex-end;height:80px;margin-top:12px}
+.week .d{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.7rem;color:var(--muted);height:100%;justify-content:flex-end}
+.week .d i{display:block;width:100%;max-width:28px;background:var(--accent);opacity:.75;border-radius:6px 6px 3px 3px;min-height:3px}
+.week .d.ok i{background:var(--green);opacity:1}
+.warn{background:#fdf3d6;color:#8a6700;border-radius:12px;padding:8px 12px;font-size:.88rem;margin-top:10px}
+.warn.red{background:#fbe5e4;color:var(--red)}
+
+/* forms & modal */
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px;font-weight:500}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
+.field textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:70px;padding:9px 8px;border-radius:11px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:.9rem}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg.prio button.on[data-v=high]{background:var(--red);border-color:var(--red)}
+.seg.prio button.on[data-v=mid]{background:var(--yellow);border-color:var(--yellow)}
+.seg.prio button.on[data-v=low]{background:var(--green);border-color:var(--green)}
+.modal-bg{position:fixed;inset:0;background:rgba(30,32,36,.4);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.modal-bg{align-items:center}}
+.modal{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{border-radius:22px}}
+.modal h3{margin:0 0 14px;font-size:1.2rem}
+.modal .actions{display:flex;gap:10px;margin-top:8px}
+.modal .actions .btn{flex:1}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.picker button{height:44px;border-radius:12px;border:2px solid transparent;background:var(--bg);font-size:1.3rem}
+.picker button.on{border-color:var(--accent)}
+.colors button{border:3px solid transparent}
+.colors button.on{border-color:var(--ink)}
+.sheet-list button{display:block;width:100%;text-align:start;padding:14px;border:none;background:transparent;border-bottom:1px solid var(--line);font-size:1rem}
+.sheet-list button:last-child{border-bottom:none}
+
+/* auth & onboarding */
+.auth{max-width:420px;margin:6vh auto;padding:0 16px}
+.logo{width:74px;height:74px;border-radius:22px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:2.2rem;margin:0 auto 12px}
+.auth h1{text-align:center;margin:0 0 4px}
+.auth p.c{text-align:center;color:var(--muted);margin:0 0 20px}
+.tabs{display:flex;background:#ebe8e0;border-radius:14px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;border:none;background:transparent;padding:10px;border-radius:11px;font-weight:700;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.err{color:var(--red);font-size:.9rem;min-height:1.2em;margin:4px 0 10px}
+.link{background:none;border:none;color:var(--accent);font-weight:700;padding:6px 0}
+.mode-note{font-size:.8rem;color:var(--muted);text-align:center;margin-top:16px;line-height:1.6}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.pick{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--card);border:2px solid var(--line);text-align:start}
+.pick.on{border-color:var(--accent);background:var(--accent-soft)}
+.pick .e{font-size:1.4rem}
+
+/* toasts */
+#toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:drop .25s ease;font-size:.95rem}
+.toast.alert{background:#fff;color:var(--ink);border-inline-start:6px solid var(--c,var(--red))}
+.toast b{display:block;margin-bottom:2px}
+@keyframes drop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+.ask-ic{font-size:2.4rem;text-align:center}
+.ask-title{text-align:center;font-weight:800;font-size:1.15rem;margin:6px 0 2px}
+.ask-sub{text-align:center;color:var(--muted);margin-bottom:14px}
+.notif-banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.9rem}
+.notif-banner .grow{flex:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toasts"></div>
+
+<script>
+/* =========================================================
+   إعدادات Firebase — الصق هنا بيانات مشروعك (انظر خطوات النشر)
+   إذا تُركت فارغة يعمل التطبيق في "الوضع التجريبي":
+   الحسابات والبيانات تُحفظ على هذا الجهاز فقط.
+   ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDrNhlbqpDEq--4UQU5fwcI0TrgC7gN0Dg",
+  authDomain: "almusaed-ec0d2.firebaseapp.com",
+  projectId: "almusaed-ec0d2",
+  storageBucket: "almusaed-ec0d2.firebasestorage.app",
+  messagingSenderId: "817249868396",
+  appId: "1:817249868396:web:0b956601d0bc4f41ea5649"
+};
+
+/* ---------------- ثوابت ---------------- */
+const PRESETS = [
+  {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5'},
+  {key:'email', name:'إيميلي', icon:'📧', color:'#e4e1f3'},
+  {key:'meals', name:'وجباتي', icon:'🍽️', color:'#f6e6d8'},
+  {key:'visits', name:'زياراتي', icon:'🤝', color:'#e1efe4'},
+  {key:'monthly', name:'أغراضي اللي بشتريها هذا الشهر', icon:'🛒', color:'#f3ecd6'},
+  {key:'debts', name:'الديون اللي عليّ', icon:'💳', color:'#f3dedd'},
+  {key:'trips', name:'رحلاتي', icon:'✈️', color:'#d9ecf0'},
+  {key:'home', name:'صيانة البيت', icon:'🔧', color:'#e6e3dc'},
+  {key:'shop', name:'محلّي ومبيعات المحل', icon:'🏪', color:'#e2ecdf'},
+  {key:'purchases', name:'مشترياتي', icon:'🛍️', color:'#f1e0ea'},
+  {key:'installments', name:'أقساطي', icon:'🧾', color:'#ece6f5'},
+  {key:'groceries', name:'مقاضي', icon:'🥕', color:'#f6e8d6'},
+  {key:'calls', name:'اتصالاتي', icon:'📞', color:'#dcecea'},
+  {key:'car', name:'صيانة السيارة وغيار الزيت', icon:'🚗', color:'#e0e6ee', kind:'car'},
+  {key:'book', name:'قراءة كتاب', icon:'📖', color:'#efe7da', kind:'book'},
+  {key:'walk', name:'المشي اليومي وعدد الخطوات', icon:'🚶', color:'#dff0e6', kind:'walk'},
+  {key:'hospital', name:'مواعيد المستشفى', icon:'🏥', color:'#f5dfe0'}
+];
+const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','❤️','☕'];
+const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
+const PRIO = {high:{l:'عالية',c:'red'},mid:{l:'متوسطة',c:'yellow'},low:{l:'عادية',c:'green'}};
+const PRIO_RANK = {high:3,mid:2,low:1};
+const REPEAT = {once:'مرة واحدة',daily:'يومياً',weekly:'أسبوعياً',monthly:'شهرياً',yearly:'سنوياً'};
+const REMIND = {0:'بدون تنبيه',60:'قبل ساعة',1440:'قبل يوم',10080:'قبل أسبوع'};
+const DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const GLOW_DEFAULT_MIN = 60; // إذا لم يُحدد تنبيه يولّع المربع قبل ساعة
+
+/* ---------------- أدوات ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtDate = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn',{day:'numeric',month:'long'});
+const fmtTime = d => { let h=d.getHours(), m=pad(d.getMinutes()); const ap = h<12?'ص':'م'; h = h%12||12; return `${h}:${m} ${ap}`; };
+const num = n => Number(n||0).toLocaleString('en-US');
+function safeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return memStore[k] ?? null; } }
+function safeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ memStore[k]=v; } }
+function safeDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete memStore[k]; } }
+const memStore = {};
+async function sha(s){ try{ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return 'p:'+s.split('').reverse().join(''); } }
+
+/* ---------------- طبقة الحفظ ---------------- */
+const USE_FIREBASE = !!FIREBASE_CONFIG.apiKey;
+let fb = null;
+
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+
+const Backend = {
+  async init(){
+    if(!USE_FIREBASE) return;
+    const v='10.12.2', base=`https://www.gstatic.com/firebasejs/${v}/`;
+    await loadScript(base+'firebase-app-compat.js');
+    await loadScript(base+'firebase-auth-compat.js');
+    await loadScript(base+'firebase-firestore-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);
+    fb = {auth: firebase.auth(), db: firebase.firestore()};
+    try{ await fb.db.enablePersistence({synchronizeTabs:true}); }catch(e){}
+  },
+  onAuth(cb){
+    if(USE_FIREBASE){ fb.auth.onAuthStateChanged(u => cb(u ? {uid:u.uid, email:u.email} : null)); return; }
+    const s = safeGet('pa_session'); const users = JSON.parse(safeGet('pa_users')||'{}');
+    const u = s && Object.values(users).find(x=>x.uid===s);
+    cb(u ? {uid:u.uid, email:u.email} : null);
+  },
+  async signUp(email, pass){
+    if(USE_FIREBASE){ const r = await fb.auth.createUserWithEmailAndPassword(email, pass); return {uid:r.user.uid, email}; }
+    const users = JSON.parse(safeGet('pa_users')||'{}'); const key = email.toLowerCase();
+    if(users[key]) throw {code:'auth/email-already-in-use'};
+    const u = {uid:uid(), email:key, hash: await sha(pass)}; users[key]=u;
+    safeSet('pa_users', JSON.stringify(users)); safeSet('pa_session', u.uid); return {uid:u.uid, email:key};
+  },
+  async signIn(email, pass){
+    if(USE_FIREBASE){ const r = await fb.auth.signInWithEmailAndPassword(email, pass); return {uid:r.user.uid, email}; }
+    const users = JSON.parse(safeGet('pa_users')||'{}'); const u = users[email.toLowerCase()];
+    if(!u || u.hash !== await sha(pass)) throw {code:'auth/invalid-credential'};
+    safeSet('pa_session', u.uid); return {uid:u.uid, email:u.email};
+  },
+  async signOut(){ if(USE_FIREBASE) await fb.auth.signOut(); else safeDel('pa_session'); },
+  async reset(email){ if(USE_FIREBASE) return fb.auth.sendPasswordResetEmail(email); throw {code:'local'}; },
+  async load(id){
+    if(USE_FIREBASE){ const d = await fb.db.collection('users').doc(id).get(); return d.exists ? JSON.parse(d.data().json) : null; }
+    const raw = safeGet('pa_data_'+id); return raw ? JSON.parse(raw) : null;
+  },
+  async save(id, data){
+    const json = JSON.stringify(data);
+    if(USE_FIREBASE) return fb.db.collection('users').doc(id).set({json, updatedAt: Date.now()});
+    safeSet('pa_data_'+id, json);
+  }
+};
+
+function authMsg(e){
+  const c = e && e.code || '';
+  if(c.includes('email-already-in-use')) return 'هذا البريد مسجّل من قبل، جرّب تسجيل الدخول.';
+  if(c.includes('invalid-email')) return 'صيغة البريد غير صحيحة.';
+  if(c.includes('weak-password')) return 'كلمة المرور قصيرة، اجعلها 6 أحرف على الأقل.';
+  if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')) return 'البريد أو كلمة المرور غير صحيحة.';
+  if(c.includes('too-many-requests')) return 'محاولات كثيرة، انتظر قليلاً ثم حاول.';
+  if(c.includes('network')) return 'تحقق من الاتصال بالإنترنت.';
+  return 'حدث خطأ، حاول مرة أخرى.';
+}
+
+/* ---------------- الحالة ---------------- */
+let user = null, data = null, view = {name:'loading'}, saveTimer = null, askQueue = [], askOpen = false, searchQ = '';
+let pendingName = '';
+
+function save(){
+  const dot = $('#saveDot'); if(dot) dot.classList.add('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{ await Backend.save(user.uid, data); }catch(e){ toast('تعذّر الحفظ', 'تحقق من الاتصال، سنحاول مجدداً.'); }
+    const d = $('#saveDot'); if(d) d.classList.remove('saving');
+  }, 500);
+}
+
+function newBoxFromPreset(p){
+  const b = {id:uid(), preset:p.key, name:p.name, icon:p.icon, color:p.color, kind:p.kind||'list', hidden:false};
+  if(p.kind==='walk') b.extra = {goal:8000, log:{}};
+  if(p.kind==='car') b.extra = {nextOilDate:'', currentKm:'', nextOilKm:''};
+  if(p.kind==='book') b.extra = {title:'', page:'', total:''};
+  return b;
+}
+
+/* ---------------- منطق المواعيد ---------------- */
+function dueOf(t){
+  if(t.snoozedUntil) return new Date(t.snoozedUntil);
+  if(!t.date) return null;
+  const [y,m,d] = t.date.split('-').map(Number);
+  const [hh,mm] = (t.time || '23:59').split(':').map(Number);
+  return new Date(y, m-1, d, hh, mm);
+}
+function stateOf(t, now=Date.now()){
+  if(t.done) return 'done';
+  const due = dueOf(t); if(!due) return 'nodate';
+  const ms = due.getTime() - now;
+  if(ms <= 0) return 'overdue';
+  const win = (Number(t.remind) || GLOW_DEFAULT_MIN) * 60000;
+  return ms <= win ? 'near' : 'later';
+}
+function dueText(t){
+  const due = dueOf(t); if(!due) return 'بدون موعد';
+  const today = ymd(new Date()), tm = new Date(); tm.setDate(tm.getDate()+1);
+  const dStr = ymd(due);
+  let day = dStr===today ? 'اليوم' : dStr===ymd(tm) ? 'غداً' : `${DAYS[due.getDay()]} ${fmtDate.format(due)}`;
+  const timePart = (t.time || t.snoozedUntil) ? ' · ' + fmtTime(due) : '';
+  return day + timePart + (t.snoozedUntil ? ' (مؤجّلة)' : '');
+}
+function sortTasks(list){
+  const now = Date.now();
+  return list.slice().sort((a,b)=>{
+    if(a.done !== b.done) return a.done ? 1 : -1;
+    if(a.done) return (b.doneAt||0) - (a.doneAt||0);
+    const da = dueOf(a), db = dueOf(b);
+    if(!da && !db) return (PRIO_RANK[b.priority]||0) - (PRIO_RANK[a.priority]||0);
+    if(!da) return 1; if(!db) return -1;
+    return da - db;
+  });
+}
+function boxGlow(box){
+  const now = Date.now(); let best = 0;
+  data.tasks.filter(t=>t.boxId===box.id).forEach(t=>{ if(stateOf(t,now)==='near') best = Math.max(best, PRIO_RANK[t.priority]||1); });
+  if(box.kind==='car' && box.extra){
+    const s = carStatus(box.extra); if(s.level==='red') best=Math.max(best,3); else if(s.level==='yellow') best=Math.max(best,2);
+  }
+  return best===3?'red':best===2?'yellow':best===1?'green':'';
+}
+function nextOccurrence(t){
+  const due = dueOf(t) || new Date();
+  const base = t.date ? (()=>{const [y,m,d]=t.date.split('-').map(Number); return new Date(y,m-1,d);})() : new Date();
+  const step = d => { const n = new Date(d);
+    if(t.repeat==='daily') n.setDate(n.getDate()+1);
+    else if(t.repeat==='weekly') n.setDate(n.getDate()+7);
+    else if(t.repeat==='monthly') n.setMonth(n.getMonth()+1);
+    else if(t.repeat==='yearly') n.setFullYear(n.getFullYear()+1);
+    return n; };
+  let n = step(base); const today = new Date(); today.setHours(0,0,0,0);
+  while(n < today) n = step(n);
+  return ymd(n);
+}
+function completeTask(t){
+  if(t.repeat && t.repeat!=='once'){
+    t.date = nextOccurrence(t); t.snoozedUntil = null; t.remindedKey = null; t.askedKey = null;
+    t.doneCount = (t.doneCount||0)+1; t.lastDoneAt = Date.now();
+    toast('أحسنت ✔', 'الموعد القادم: ' + dueText(t));
+  } else { t.done = true; t.doneAt = Date.now(); }
+  save();
+}
+
+/* ---------------- السيارة والمشي والكتاب ---------------- */
+function carStatus(x){
+  const out = {level:'', msgs:[]};
+  if(x.nextOilDate){
+    const [y,m,d]=x.nextOilDate.split('-').map(Number); const dt=new Date(y,m-1,d); const now=new Date(); now.setHours(0,0,0,0);
+    const days = Math.round((dt-now)/86400000);
+    if(days<0){ out.level='red'; out.msgs.push(`فات موعد غيار الزيت منذ ${-days} يوم`); }
+    else if(days<=3){ out.level='red'; out.msgs.push(days===0?'غيار الزيت اليوم':`باقي ${days} يوم على غيار الزيت`); }
+    else if(days<=7){ out.level = out.level||'yellow'; out.msgs.push(`باقي ${days} أيام على غيار الزيت`); }
+    out.days = days;
+  }
+  if(x.currentKm && x.nextOilKm){
+    const left = Number(x.nextOilKm) - Number(x.currentKm); out.kmLeft = left;
+    if(left<=0){ out.level='red'; out.msgs.push('تجاوزت عدد الكيلومترات المحدد لغيار الزيت'); }
+    else if(left<=500){ out.level = out.level==='red'?'red':'yellow'; out.msgs.push(`باقي ${num(left)} كم على غيار الزيت`); }
+  }
+  return out;
+}
+
+/* ---------------- الواجهة: عام ---------------- */
+function render(){
+  const app = $('#app');
+  if(view.name==='loading'){ app.innerHTML = `<div class="auth"><div class="logo">✦</div><p class="c">جارٍ التحميل…</p></div>`; return; }
+  if(view.name==='auth') return renderAuth();
+  if(view.name==='onboard') return renderOnboard();
+  if(view.name==='box') return renderBox();
+  return renderHome();
+}
+
+function toast(title, body, color){
+  const el = document.createElement('div');
+  el.className = 'toast' + (color ? ' alert' : '');
+  if(color) el.style.setProperty('--c', `var(--${color})`);
+  el.innerHTML = `<b>${esc(title)}</b>${body?esc(body):''}`;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>el.remove(), color ? 9000 : 3500);
+}
+
+function openModal(html, mount){
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
+  const bg = root.firstChild;
+  bg.addEventListener('click', e=>{ if(e.target===bg && !bg.dataset.lock) closeModal(); });
+  if(mount) mount(root.querySelector('.modal'), bg);
+}
+function closeModal(){ $('#modal-root').innerHTML=''; if(askOpen){ askOpen=false; setTimeout(processAsk, 300); } }
+
+/* ---------------- تسجيل الدخول ---------------- */
+function renderAuth(mode){
+  mode = mode || view.mode || 'in'; view.mode = mode;
+  $('#app').innerHTML = `
+  <div class="auth">
+    <div class="logo">✦</div>
+    <h1>المساعد الشخصي</h1>
+    <p class="c">نظّم مواعيدك ومهامك في مكان واحد</p>
+    <div class="tabs"><button data-m="in" class="${mode==='in'?'on':''}">تسجيل الدخول</button><button data-m="up" class="${mode==='up'?'on':''}">حساب جديد</button></div>
+    <form id="authForm" class="panel" style="margin:0">
+      ${mode==='up'?`<label class="field"><span>الاسم</span><input id="aName" required autocomplete="name"></label>`:''}
+      <label class="field"><span>البريد الإلكتروني</span><input id="aEmail" type="email" required autocomplete="email" dir="ltr"></label>
+      <label class="field"><span>كلمة المرور</span><input id="aPass" type="password" required minlength="6" autocomplete="${mode==='up'?'new-password':'current-password'}" dir="ltr"></label>
+      <div class="err" id="aErr"></div>
+      <button class="btn block" id="aBtn">${mode==='up'?'إنشاء الحساب':'دخول'}</button>
+      ${mode==='in' && USE_FIREBASE ? `<div style="text-align:center"><button type="button" class="link" id="forgot">نسيت كلمة المرور؟</button></div>`:''}
+    </form>
+    <div class="mode-note">${USE_FIREBASE ? '🔒 بياناتك محفوظة في حسابك ولا يراها غيرك.' : 'الوضع التجريبي: الحسابات والبيانات تُحفظ على هذا الجهاز فقط. بعد ربط Firebase تصبح محفوظة في السحابة وتفتح من أي جهاز.'}</div>
+  </div>`;
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>renderAuth(b.dataset.m));
+  const f = $('#forgot'); if(f) f.onclick = async ()=>{
+    const em = $('#aEmail').value.trim(); if(!em){ $('#aErr').textContent='اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور».'; return; }
+    try{ await Backend.reset(em); $('#aErr').style.color='var(--green)'; $('#aErr').textContent='أرسلنا رابط إعادة التعيين إلى بريدك.'; }catch(e){ $('#aErr').textContent=authMsg(e); }
+  };
+  $('#authForm').onsubmit = async e=>{
+    e.preventDefault(); const btn=$('#aBtn'); btn.disabled=true; $('#aErr').textContent='';
+    const email=$('#aEmail').value.trim(), pass=$('#aPass').value;
+    try{
+      if(mode==='up'){ pendingName = $('#aName').value.trim(); const u = await Backend.signUp(email, pass); if(!USE_FIREBASE) afterAuth(u); }
+      else { const u = await Backend.signIn(email, pass); if(!USE_FIREBASE) afterAuth(u); }
+    }catch(err){ $('#aErr').textContent = authMsg(err); btn.disabled=false; }
+  };
+}
+
+async function afterAuth(u){
+  user = u;
+  if(!u){ data=null; view={name:'auth'}; render(); return; }
+  view={name:'loading'}; render();
+  try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
+  if(!data || !data.boxes){
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now()};
+    view={name:'onboard'};
+  } else { data.tasks = data.tasks||[]; view={name:'home'}; }
+  render(); tick();
+}
+
+/* ---------------- اختيار المربعات أول مرة ---------------- */
+function renderOnboard(){
+  const chosen = new Set(view.chosen || ['appointments','monthly','debts','hospital','walk']);
+  view.chosen = [...chosen];
+  $('#app').innerHTML = `
+  <div class="wrap" style="max-width:760px">
+    <div class="top"><div class="grow"><h1>أهلاً ${esc(data.profile.name||'')} 👋</h1><div class="sub">اختر المربعات التي تناسبك، وتقدر تضيف أو تخفي أي مربع لاحقاً.</div></div></div>
+    ${!data.profile.name ? `<label class="field"><span>اسمك</span><input id="obName" placeholder="مثال: سعد"></label>`:''}
+    <div class="pick-grid">${PRESETS.map(p=>`<button class="pick ${chosen.has(p.key)?'on':''}" data-k="${p.key}"><span class="e">${p.icon}</span><span>${esc(p.name)}</span></button>`).join('')}</div>
+    <button class="btn block" id="obGo">ابدأ (${chosen.size} مربع)</button>
+  </div>`;
+  document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k; chosen.has(k)?chosen.delete(k):chosen.add(k); view.chosen=[...chosen];
+    const nm=$('#obName'); const keep = nm?nm.value:''; renderOnboard(); if($('#obName')) $('#obName').value=keep;
+  });
+  $('#obGo').onclick=()=>{
+    const nm=$('#obName'); if(nm && nm.value.trim()) data.profile.name = nm.value.trim();
+    data.boxes = PRESETS.filter(p=>chosen.has(p.key)).map(newBoxFromPreset);
+    save(); view={name:'home'}; render();
+  };
+}
+
+/* ---------------- الصفحة الرئيسية ---------------- */
+function taskRow(t, opts={}){
+  const st = stateOf(t); const box = data.boxes.find(b=>b.id===t.boxId);
+  const pc = PRIO[t.priority]||PRIO.low;
+  return `<div class="task ${t.done?'done':''} ${st==='near'?'near':''} ${opts.clickable?'clickable':''}" style="--c:var(--${pc.c})" data-id="${t.id}">
+    <button class="chk" data-act="done" aria-label="إنجاز">${t.done?'✓':''}</button>
+    <div class="body" ${opts.clickable?'data-act="open"':''}>
+      <div class="tt">${esc(t.title)}</div>
+      <div class="tm">
+        ${opts.showBox && box ? `<span class="chip box-chip">${box.icon} ${esc(box.name)}</span>`:''}
+        <span class="${st==='overdue'?'late':''}">${st==='overdue'?'⏰ انتهى الوقت · ':''}${esc(dueText(t))}</span>
+        <span class="chip p-${t.priority||'low'}">${pc.l}</span>
+        ${t.repeat && t.repeat!=='once' ? `<span>🔁 ${REPEAT[t.repeat]}</span>`:''}
+        ${Number(t.remind) ? `<span>🔔 ${REMIND[t.remind]||''}</span>`:''}
+      </div>
+      ${t.notes && !opts.compact ? `<div class="notes">${esc(t.notes)}</div>`:''}
+    </div>
+    ${opts.compact?'':`<div class="acts"><button data-act="edit" aria-label="تعديل">✏️</button><button data-act="del" aria-label="حذف">🗑️</button></div>`}
+  </div>`;
+}
+function bindTaskRows(container, rerender){
+  container.querySelectorAll('.task').forEach(row=>{
+    const t = data.tasks.find(x=>x.id===row.dataset.id); if(!t) return;
+    row.querySelectorAll('[data-act]').forEach(el=>el.onclick=e=>{
+      e.stopPropagation(); const a = el.dataset.act;
+      if(a==='done'){ if(t.done){ t.done=false; t.doneAt=null; save(); } else completeTask(t); rerender(); }
+      if(a==='edit') openTaskForm(t.boxId, t);
+      if(a==='del') confirmBox('حذف المهمة؟', `«${t.title}» ستُحذف نهائياً.`, ()=>{ data.tasks=data.tasks.filter(x=>x.id!==t.id); save(); rerender(); });
+      if(a==='open'){ view={name:'box', id:t.boxId}; render(); window.scrollTo(0,0); }
+    });
+  });
+}
+
+function renderHome(){
+  const visible = data.boxes.filter(b=>!b.hidden);
+  const today = ymd(new Date());
+  const todays = sortTasks(data.tasks.filter(t=>{
+    if(!data.boxes.find(b=>b.id===t.boxId)) return false;
+    if(t.done) return t.doneAt && ymd(new Date(t.doneAt))===today;
+    const d = dueOf(t); return d && (ymd(d)===today || d < new Date());
+  }));
+  const notifAsk = ('Notification' in window) && Notification.permission==='default' && !safeGet('pa_notif_dismiss');
+  const hr = new Date().getHours();
+  $('#app').innerHTML = `
+  <div class="wrap">
+    <div class="top">
+      <div class="grow"><h1>المساعد الشخصي<span class="save-dot" id="saveDot" title="الحفظ"></span></h1>
+      <div class="sub">${hr<12?'صباح الخير':'مساء الخير'}${data.profile.name?'، '+esc(data.profile.name):''} · ${DAYS[new Date().getDay()]} ${fmtDate.format(new Date())}</div></div>
+      <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙️</button>
+    </div>
+    ${notifAsk?`<div class="notif-banner"><span>🔔</span><span class="grow">فعّل الإشعارات ليصلك تنبيه «حلّ الموعد» حتى لو كنت في تبويب آخر.</span><button class="btn small" id="nOn">تفعيل</button><button class="link" id="nNo">لاحقاً</button></div>`:''}
+    <input class="search" id="search" placeholder="🔍 بحث سريع في كل المهام…" value="${esc(searchQ)}">
+    <div id="searchRes"></div>
+    <div class="panel" id="todayPanel">
+      <h2>📌 مهام اليوم <span class="count">${todays.filter(t=>!t.done).length}</span></h2>
+      <div id="todayList">${todays.length ? todays.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('') : '<div class="empty">لا توجد مهام لليوم. استمتع بيومك 🌿</div>'}</div>
+    </div>
+    <div class="grid" id="grid">
+      ${visible.map(boxTile).join('')}
+      <div class="box add" id="addBox"><div class="plus">＋</div><div>مربع جديد</div></div>
+    </div>
+  </div>`;
+  bindTaskRows($('#todayList'), renderHome);
+  document.querySelectorAll('.box[data-id]').forEach(el=>{
+    el.onclick = ()=>{ view={name:'box', id:el.dataset.id}; render(); window.scrollTo(0,0); };
+    el.querySelector('.more').onclick = e=>{ e.stopPropagation(); boxMenu(el.dataset.id); };
+  });
+  $('#addBox').onclick = ()=>openBoxForm();
+  $('#settingsBtn').onclick = openSettings;
+  const s = $('#search'); s.oninput = ()=>{ searchQ = s.value; renderSearch(); };
+  if(searchQ) renderSearch();
+  if($('#nOn')) $('#nOn').onclick = async ()=>{ try{ await Notification.requestPermission(); }catch(e){} renderHome(); };
+  if($('#nNo')) $('#nNo').onclick = ()=>{ safeSet('pa_notif_dismiss','1'); renderHome(); };
+}
+function renderSearch(){
+  const q = searchQ.trim(); const res = $('#searchRes'); const tp = $('#todayPanel');
+  if(!q){ res.innerHTML=''; tp.classList.remove('hidden'); return; }
+  tp.classList.add('hidden');
+  const ql = q.toLowerCase();
+  const hits = sortTasks(data.tasks.filter(t=> data.boxes.find(b=>b.id===t.boxId) && ((t.title||'').toLowerCase().includes(ql) || (t.notes||'').toLowerCase().includes(ql))));
+  const boxes = data.boxes.filter(b=>b.name.toLowerCase().includes(ql));
+  res.innerHTML = `<div class="panel"><h2>نتائج البحث <span class="count">${hits.length+boxes.length}</span></h2>
+    ${boxes.map(b=>`<div class="task clickable" data-box="${b.id}"><span style="font-size:1.4rem">${b.icon}</span><div class="body"><div class="tt">${esc(b.name)}</div><div class="tm">مربع${b.hidden?' (مخفي)':''}</div></div></div>`).join('')}
+    <div id="hitList">${hits.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('')}</div>
+    ${!hits.length && !boxes.length ? '<div class="empty">لا توجد نتائج.</div>':''}</div>`;
+  res.querySelectorAll('[data-box]').forEach(el=>el.onclick=()=>{ view={name:'box',id:el.dataset.box}; render(); });
+  bindTaskRows($('#hitList'), renderHome);
+}
+function boxTile(b){
+  const tasks = data.tasks.filter(t=>t.boxId===b.id);
+  const pending = sortTasks(tasks.filter(t=>!t.done));
+  const glow = boxGlow(b);
+  let meta = `${pending.length} مهمة`;
+  let nx = pending[0] ? `⏱ ${esc(pending[0].title)} — ${esc(dueText(pending[0]))}` : '';
+  if(b.kind==='walk'){ const s = Number(b.extra?.log?.[ymd(new Date())]||0); meta = `اليوم: ${num(s)} / ${num(b.extra?.goal)} خطوة`; }
+  if(b.kind==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
+  if(b.kind==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(new Date(b.extra.nextOilDate+'T00:00')); }
+  const overdue = tasks.some(t=>stateOf(t)==='overdue');
+  return `<div class="box ${glow?'glow-'+glow:''}" data-id="${b.id}">
+    <button class="more" aria-label="خيارات">⋯</button>
+    ${glow?`<span class="badge bg-${glow}">${glow==='red'?'عاجل':glow==='yellow'?'قريب':'قريب'}</span>`: overdue?`<span class="badge bg-red" style="opacity:.75">متأخر</span>`:''}
+    <div class="ic" style="background:${b.color}">${b.icon}</div>
+    <div class="nm">${esc(b.name)}</div>
+    <div class="meta">${meta}</div>
+    ${nx?`<div class="nx">${nx}</div>`:''}
+  </div>`;
+}
+
+/* ---------------- إدارة المربعات ---------------- */
+function boxMenu(id){
+  const b = data.boxes.find(x=>x.id===id);
+  openModal(`<h3>${b.icon} ${esc(b.name)}</h3><div class="sheet-list">
+    <button data-a="edit">✏️ تعديل الاسم واللون والأيقونة</button>
+    <button data-a="hide">🙈 إخفاء المربع</button>
+    <button data-a="del" style="color:var(--red)">🗑️ حذف المربع ومهامه</button>
+  </div>`, m=>{
+    m.querySelector('[data-a=edit]').onclick=()=>openBoxForm(b);
+    m.querySelector('[data-a=hide]').onclick=()=>{ b.hidden=true; save(); closeModal(); view={name:'home'}; render(); toast('تم إخفاء المربع','تقدر ترجّعه من الإعدادات ⚙️'); };
+    m.querySelector('[data-a=del]').onclick=()=>confirmBox('حذف المربع؟', `سيُحذف «${b.name}» وكل مهامه نهائياً.`, ()=>{
+      data.boxes = data.boxes.filter(x=>x.id!==id); data.tasks = data.tasks.filter(t=>t.boxId!==id); save(); view={name:'home'}; render(); });
+  });
+}
+function openBoxForm(b){
+  const isNew = !b; let icon = b?.icon || '⭐', color = b?.color || COLORS[0];
+  openModal(`<h3>${isNew?'＋ مربع جديد':'تعديل المربع'}</h3>
+    <label class="field"><span>اسم المربع</span><input id="bName" value="${esc(b?.name||'')}" placeholder="مثال: مواعيد المدرسة"></label>
+    <div class="field"><span>الأيقونة</span><div class="picker" id="icons">${ICONS.map(i=>`<button type="button" data-v="${i}" class="${i===icon?'on':''}">${i}</button>`).join('')}</div></div>
+    <div class="field"><span>اللون</span><div class="picker colors" id="colors">${COLORS.map(c=>`<button type="button" data-v="${c}" class="${c===color?'on':''}" style="background:${c}"></button>`).join('')}</div></div>
+    <div class="err" id="bErr"></div>
+    <div class="actions"><button class="btn ghost" id="bCancel">إلغاء</button><button class="btn" id="bSave">${isNew?'إضافة':'حفظ'}</button></div>`, m=>{
+    m.querySelectorAll('#icons button').forEach(x=>x.onclick=()=>{ icon=x.dataset.v; m.querySelectorAll('#icons button').forEach(y=>y.classList.toggle('on',y===x)); });
+    m.querySelectorAll('#colors button').forEach(x=>x.onclick=()=>{ color=x.dataset.v; m.querySelectorAll('#colors button').forEach(y=>y.classList.toggle('on',y===x)); });
+    m.querySelector('#bCancel').onclick=closeModal;
+    m.querySelector('#bSave').onclick=()=>{
+      const name = m.querySelector('#bName').value.trim(); if(!name){ m.querySelector('#bErr').textContent='اكتب اسم المربع.'; return; }
+      if(isNew) data.boxes.push({id:uid(), name, icon, color, kind:'list', hidden:false});
+      else Object.assign(b,{name,icon,color});
+      save(); closeModal(); render();
+    };
+  });
+}
+function confirmBox(title, msg, yes){
+  openModal(`<h3>${esc(title)}</h3><p style="color:var(--muted);margin-top:0">${esc(msg)}</p>
+    <div class="actions"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn danger" id="cYes">حذف</button></div>`, m=>{
+    m.querySelector('#cNo').onclick=closeModal; m.querySelector('#cYes').onclick=()=>{ closeModal(); yes(); };
+  });
+}
+function openSettings(){
+  const hidden = data.boxes.filter(b=>b.hidden);
+  const missing = PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key));
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  openModal(`<h3>⚙️ الإعدادات</h3>
+    <div class="panel" style="margin-top:0"><div style="font-weight:700">${esc(data.profile.name||'')}</div><div style="color:var(--muted);font-size:.9rem" dir="ltr">${esc(user.email)}</div></div>
+    <label class="field"><span>الاسم الظاهر</span><input id="sName" value="${esc(data.profile.name||'')}"></label>
+    <div class="field"><span>الإشعارات</span>${perm==='granted'?'<div class="empty">✅ مفعّلة</div>': perm==='denied'?'<div class="empty">محظورة من إعدادات المتصفح، فعّلها من إعدادات الموقع.</div>': perm==='unsupported'?'<div class="empty">متصفحك لا يدعم الإشعارات، ستظهر التنبيهات داخل الصفحة.</div>':'<button class="btn small" id="sNotif">تفعيل الإشعارات</button>'}</div>
+    <div class="field"><span>المربعات المخفية</span>${hidden.length? hidden.map(b=>`<div class="task"><span style="font-size:1.3rem">${b.icon}</span><div class="body"><div class="tt">${esc(b.name)}</div></div><button class="btn small ghost" data-show="${b.id}">إظهار</button></div>`).join('') : '<div class="empty">لا يوجد</div>'}</div>
+    ${missing.length?`<div class="field"><span>إضافة مربعات جاهزة</span>${missing.map(p=>`<div class="task"><span style="font-size:1.3rem">${p.icon}</span><div class="body"><div class="tt">${esc(p.name)}</div></div><button class="btn small ghost" data-add="${p.key}">إضافة</button></div>`).join('')}</div>`:''}
+    <div class="actions"><button class="btn danger" id="sOut">تسجيل الخروج</button><button class="btn" id="sClose">تم</button></div>`, m=>{
+    m.querySelectorAll('[data-show]').forEach(x=>x.onclick=()=>{ data.boxes.find(b=>b.id===x.dataset.show).hidden=false; save(); openSettings(); render(); });
+    m.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{ data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===x.dataset.add))); save(); openSettings(); render(); });
+    const n = m.querySelector('#sNotif'); if(n) n.onclick = async ()=>{ try{ await Notification.requestPermission(); }catch(e){} openSettings(); };
+    m.querySelector('#sClose').onclick=()=>{ const nm=m.querySelector('#sName').value.trim(); if(nm!==data.profile.name){ data.profile.name=nm; save(); } closeModal(); render(); };
+    m.querySelector('#sOut').onclick=async ()=>{ clearTimeout(saveTimer); try{ await Backend.save(user.uid,data); }catch(e){} closeModal(); await Backend.signOut(); if(!USE_FIREBASE) afterAuth(null); };
+  });
+}
+
+/* ---------------- صفحة المربع ---------------- */
+function renderBox(){
+  const b = data.boxes.find(x=>x.id===view.id); if(!b){ view={name:'home'}; return render(); }
+  const tasks = sortTasks(data.tasks.filter(t=>t.boxId===b.id));
+  const pending = tasks.filter(t=>!t.done).length;
+  $('#app').innerHTML = `
+  <div class="wrap" style="max-width:760px">
+    <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
+    <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1><div class="sub" style="color:var(--muted);font-size:.9rem">${pending} مهمة قائمة</div></div></div>
+    ${specialPanel(b)}
+    <div class="panel">
+      <div class="add-row"><h2 style="margin:0">قائمة المهام</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
+      <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا توجد مهام بعد. اضغط «＋ إضافة».</div>'}</div>
+    </div>
+  </div>`;
+  $('#back').onclick=()=>{ view={name:'home'}; render(); };
+  $('#bMore').onclick=()=>boxMenu(b.id);
+  $('#addTask').onclick=()=>openTaskForm(b.id);
+  bindTaskRows($('#taskList'), renderBox);
+  bindSpecial(b);
+}
+
+function specialPanel(b){
+  const x = b.extra || {};
+  if(b.kind==='walk'){
+    const today = ymd(new Date()); const s = Number(x.log?.[today]||0); const goal = Number(x.goal)||1;
+    const pct = Math.min(100, Math.round(s/goal*100));
+    const days = [...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); const k=ymd(d); return {k, d, v:Number(x.log?.[k]||0)}; });
+    const mx = Math.max(goal, ...days.map(d=>d.v));
+    return `<div class="panel"><h2>🚶 المشي اليومي</h2>
+      <div class="stat-row"><div class="stat"><div class="l">خطوات اليوم</div><div class="v">${num(s)}</div></div><div class="stat"><div class="l">الهدف اليومي</div><div class="v">${num(x.goal)}</div></div><div class="stat"><div class="l">الإنجاز</div><div class="v" style="color:${pct>=100?'var(--green)':'inherit'}">${pct}%</div></div></div>
+      <div class="bar"><i style="width:${pct}%;${pct>=100?'background:var(--green)':''}"></i></div>
+      ${pct>=100?'<div class="empty" style="color:var(--green)">🎉 حققت هدف اليوم!</div>':''}
+      <div class="week">${days.map(d=>`<div class="d ${d.v>=goal?'ok':''}"><i style="height:${Math.round(d.v/mx*60)}px" title="${num(d.v)}"></i>${DAYS[d.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
+      <div class="inline-form">
+        <label class="field"><span>تاريخ</span><input type="date" id="wDate" value="${today}" max="${today}"></label>
+        <label class="field"><span>عدد الخطوات</span><input type="number" id="wSteps" inputmode="numeric" min="0" value="${s||''}" placeholder="مثال: 7500"></label>
+        <button class="btn" id="wSave">حفظ</button>
+      </div>
+      <div class="inline-form"><label class="field"><span>الهدف اليومي</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${x.goal||''}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
+    </div>`;
+  }
+  if(b.kind==='car'){
+    const s = carStatus(x);
+    return `<div class="panel"><h2>🛢 غيار الزيت</h2>
+      <div class="stat-row">
+        <div class="stat"><div class="l">الموعد القادم</div><div class="v" style="font-size:1.05rem">${x.nextOilDate?fmtDate.format(new Date(x.nextOilDate+'T00:00')):'—'}</div></div>
+        <div class="stat"><div class="l">العداد الحالي</div><div class="v">${x.currentKm?num(x.currentKm)+' كم':'—'}</div></div>
+        <div class="stat"><div class="l">الغيار عند</div><div class="v">${x.nextOilKm?num(x.nextOilKm)+' كم':'—'}</div></div>
+        ${s.kmLeft!=null?`<div class="stat"><div class="l">المتبقي</div><div class="v">${num(s.kmLeft)} كم</div></div>`:''}
+      </div>
+      ${s.msgs.map(mm=>`<div class="warn ${s.level==='red'?'red':''}">⚠️ ${esc(mm)}</div>`).join('')}
+      <div class="inline-form">
+        <label class="field"><span>تاريخ الغيار القادم</span><input type="date" id="cDate" value="${esc(x.nextOilDate||'')}"></label>
+        <label class="field"><span>عداد السيارة الآن (كم)</span><input type="number" inputmode="numeric" id="cKm" value="${esc(x.currentKm||'')}"></label>
+        <label class="field"><span>الغيار عند (كم)</span><input type="number" inputmode="numeric" id="cNext" value="${esc(x.nextOilKm||'')}"></label>
+        <button class="btn" id="cSave">حفظ</button>
+      </div></div>`;
+  }
+  if(b.kind==='book'){
+    const pct = x.total ? Math.min(100, Math.round(Number(x.page||0)/Number(x.total)*100)) : null;
+    return `<div class="panel"><h2>📖 الكتاب الحالي</h2>
+      ${x.title?`<div style="font-weight:800;font-size:1.1rem">${esc(x.title)}</div><div style="color:var(--muted)">وصلت إلى صفحة ${esc(x.page||0)}${x.total?' من '+esc(x.total):''}</div>${pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div><div class="empty">${pct}% من الكتاب</div>`:''}`:'<div class="empty">اكتب اسم الكتاب الذي تقرؤه.</div>'}
+      <div class="inline-form">
+        <label class="field" style="min-width:180px"><span>اسم الكتاب</span><input id="kTitle" value="${esc(x.title||'')}"></label>
+        <label class="field"><span>الصفحة التي وصلت لها</span><input type="number" inputmode="numeric" id="kPage" value="${esc(x.page||'')}"></label>
+        <label class="field"><span>عدد الصفحات</span><input type="number" inputmode="numeric" id="kTotal" value="${esc(x.total||'')}"></label>
+        <button class="btn" id="kSave">حفظ</button>
+      </div></div>`;
+  }
+  return '';
+}
+function bindSpecial(b){
+  b.extra = b.extra || {};
+  const x = b.extra;
+  if(b.kind==='walk'){
+    x.log = x.log||{};
+    $('#wDate').onchange=()=>{ $('#wSteps').value = x.log[$('#wDate').value]||''; };
+    $('#wSave').onclick=()=>{ const v=Number($('#wSteps').value); if(isNaN(v)||v<0) return; x.log[$('#wDate').value]=v; save(); toast('تم حفظ الخطوات', `${num(v)} خطوة`); renderBox(); };
+    $('#wGoalSave').onclick=()=>{ const g=Number($('#wGoal').value); if(g>0){ x.goal=g; save(); renderBox(); } };
+  }
+  if(b.kind==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
+  if(b.kind==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
+}
+
+/* ---------------- نموذج المهمة ---------------- */
+function openTaskForm(boxId, t){
+  const isNew = !t;
+  const v = t ? {...t} : {title:'', date:ymd(new Date()), time:'', priority:'low', repeat:'once', notes:'', remind:60};
+  if(t && t.snoozedUntil){ const d=new Date(t.snoozedUntil); v.date=ymd(d); v.time=hm(d); }
+  const seg = (name, opts, cur, cls='') => `<div class="seg ${cls}" data-name="${name}">${Object.entries(opts).map(([k,l])=>`<button type="button" data-v="${k}" class="${String(k)===String(cur)?'on':''}">${typeof l==='object'?l.l:l}</button>`).join('')}</div>`;
+  const dayOf = d => d ? DAYS[new Date(d+'T00:00').getDay()] : '';
+  openModal(`<h3>${isNew?'＋ مهمة جديدة':'تعديل المهمة'}</h3>
+    <label class="field"><span>اسم المهمة</span><input id="tTitle" value="${esc(v.title)}" placeholder="مثال: موعد الأسنان"></label>
+    <div class="two">
+      <label class="field"><span>التاريخ</span><input type="date" id="tDate" value="${esc(v.date||'')}"></label>
+      <label class="field"><span>اليوم</span><select id="tDay"><option value="">—</option>${DAYS.map((d,i)=>`<option value="${i}" ${dayOf(v.date)===d?'selected':''}>${d}</option>`).join('')}</select></label>
+    </div>
+    <label class="field"><span>الوقت</span><input type="time" id="tTime" value="${esc(v.time||'')}"></label>
+    <div class="field"><span>الأهمية</span>${seg('priority', PRIO, v.priority, 'prio')}</div>
+    <div class="field"><span>التكرار</span>${seg('repeat', REPEAT, v.repeat||'once')}</div>
+    <div class="field"><span>التنبيه قبل الموعد</span>${seg('remind', REMIND, v.remind??0)}</div>
+    <label class="field"><span>ملاحظات</span><textarea id="tNotes">${esc(v.notes||'')}</textarea></label>
+    <div class="err" id="tErr"></div>
+    <div class="actions"><button class="btn ghost" id="tCancel">إلغاء</button><button class="btn" id="tSave">${isNew?'إضافة':'حفظ'}</button></div>`, m=>{
+    const vals = {priority:v.priority, repeat:v.repeat||'once', remind:v.remind??0};
+    m.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{
+      vals[sg.dataset.name]=bt.dataset.v; sg.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===bt)); }));
+    const dEl=m.querySelector('#tDate'), dayEl=m.querySelector('#tDay');
+    dEl.onchange=()=>{ dayEl.value = dEl.value ? new Date(dEl.value+'T00:00').getDay() : ''; };
+    dayEl.onchange=()=>{ if(dayEl.value==='') return; const want=Number(dayEl.value); const d=new Date(); d.setHours(0,0,0,0);
+      while(d.getDay()!==want) d.setDate(d.getDate()+1); dEl.value = ymd(d); };
+    m.querySelector('#tCancel').onclick=closeModal;
+    m.querySelector('#tSave').onclick=()=>{
+      const title=m.querySelector('#tTitle').value.trim(); if(!title){ m.querySelector('#tErr').textContent='اكتب اسم المهمة.'; return; }
+      const nt = {title, date:dEl.value, time:m.querySelector('#tTime').value, priority:vals.priority, repeat:vals.repeat, remind:Number(vals.remind), notes:m.querySelector('#tNotes').value.trim()};
+      if(isNew) data.tasks.push({id:uid(), boxId, done:false, created:Date.now(), ...nt});
+      else Object.assign(t, nt, {snoozedUntil:null, remindedKey:null, askedKey:null});
+      save(); closeModal(); render(); tick();
+    };
+  });
+}
+
+/* ---------------- المتابعة والتنبيهات ---------------- */
+function notify(title, body){
+  try{ if('Notification' in window && Notification.permission==='granted'){ new Notification(title,{body, tag:title+body}); } }catch(e){}
+  try{ const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain();
+    o.frequency.value=880; g.gain.setValueAtTime(.15,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.6);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.6); }catch(e){}
+}
+function tick(){
+  if(!data || !user || view.name==='auth' || view.name==='onboard') return;
+  const now = Date.now(); let changed=false;
+  data.tasks.forEach(t=>{
+    if(t.done || !data.boxes.find(b=>b.id===t.boxId)) return;
+    const due = dueOf(t); if(!due) return; const key = due.getTime();
+    const r = Number(t.remind)||0;
+    if(r && now >= key - r*60000 && now < key && t.remindedKey !== key){
+      t.remindedKey = key; changed = true;
+      const box = data.boxes.find(b=>b.id===t.boxId);
+      const c = PRIO[t.priority]?.c || 'green';
+      toast('🔔 حلّ الموعد', `${t.title} — ${dueText(t)}`, c);
+      notify('🔔 حلّ الموعد', `${box?box.icon+' ':''}${t.title} — ${dueText(t)}`);
+    }
+    if(now >= key && t.askedKey !== key && !askQueue.includes(t.id)) askQueue.push(t.id);
+  });
+  if(changed) save();
+  // تحديث الإضاءة دون إعادة بناء النماذج المفتوحة
+  if(!$('#modal-root').innerHTML){
+    const y = window.scrollY;
+    if(view.name==='home' && document.activeElement?.id!=='search') { renderHome(); window.scrollTo(0,y); }
+    else if(view.name==='box' && !document.activeElement?.matches('input,textarea,select')) { renderBox(); window.scrollTo(0,y); }
+  }
+  processAsk();
+}
+function processAsk(){
+  if(askOpen || $('#modal-root').innerHTML) return;
+  while(askQueue.length){
+    const id = askQueue[0]; const t = data.tasks.find(x=>x.id===id);
+    if(!t || t.done || stateOf(t)!=='overdue' || t.askedKey===dueOf(t)?.getTime()){ askQueue.shift(); continue; }
+    break;
+  }
+  if(!askQueue.length) return;
+  const t = data.tasks.find(x=>x.id===askQueue[0]); const box = data.boxes.find(b=>b.id===t.boxId);
+  askOpen = true; notify('⏰ هل تم إنجاز المهمة؟', t.title);
+  openModal(`<div class="ask-ic">⏰</div><div class="ask-title">هل تم إنجاز المهمة؟</div>
+    <div class="ask-sub">${box?box.icon+' '+esc(box.name)+' · ':''}<b style="color:var(--ink)">${esc(t.title)}</b><br>${esc(dueText(t))}</div>
+    <div id="askMain" class="actions"><button class="btn" id="aDone" style="background:var(--green)">✔ تم الإنجاز</button><button class="btn ghost" id="aLater">⏳ أجّلها</button></div>
+    <div id="askSnooze" class="hidden">
+      <div class="seg" style="margin-bottom:12px"><button type="button" data-m="60">بعد ساعة</button><button type="button" data-m="180">بعد 3 ساعات</button><button type="button" data-m="tom">غداً</button></div>
+      <label class="field"><span>أو اختر وقتاً جديداً</span><input type="datetime-local" id="aWhen"></label>
+      <div class="actions"><button class="btn ghost" id="aBack">رجوع</button><button class="btn" id="aSet">تأجيل</button></div>
+    </div>`, (m, bg)=>{
+    bg.dataset.lock = '1';
+    const key = dueOf(t).getTime();
+    const finish = ()=>{ askQueue = askQueue.filter(x=>x!==t.id); closeModal(); render(); };
+    const snoozeTo = d=>{ if(!d || isNaN(d) || d<=new Date()){ toast('اختر وقتاً في المستقبل'); return; }
+      t.snoozedUntil = d.toISOString(); t.remindedKey=null; t.askedKey=null; save(); toast('تم التأجيل', 'الموعد الجديد: '+dueText(t)); finish(); };
+    m.querySelector('#aDone').onclick=()=>{ t.askedKey = key; completeTask(t); if(!t.repeat||t.repeat==='once') toast('أحسنت ✔','تم إنجاز المهمة'); finish(); };
+    m.querySelector('#aLater').onclick=()=>{ m.querySelector('#askMain').classList.add('hidden'); m.querySelector('#askSnooze').classList.remove('hidden');
+      const d=new Date(Date.now()+3600000); m.querySelector('#aWhen').value = `${ymd(d)}T${hm(d)}`; };
+    m.querySelector('#aBack').onclick=()=>{ m.querySelector('#askSnooze').classList.add('hidden'); m.querySelector('#askMain').classList.remove('hidden'); };
+    m.querySelectorAll('[data-m]').forEach(bt=>bt.onclick=()=>{
+      let d; if(bt.dataset.m==='tom'){ d=new Date(); d.setDate(d.getDate()+1); const o=dueOf(t); d.setHours(o.getHours(), o.getMinutes(),0,0); }
+      else d = new Date(Date.now()+Number(bt.dataset.m)*60000);
+      snoozeTo(d); });
+    m.querySelector('#aSet').onclick=()=>snoozeTo(new Date(m.querySelector('#aWhen').value));
+  });
+}
+
+/* ---------------- تشغيل ---------------- */
+(async function start(){
+  render();
+  try{ await Backend.init(); }catch(e){ $('#app').innerHTML = `<div class="auth"><div class="logo">!</div><p class="c">تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد تحميل الصفحة.</p></div>`; return; }
+  Backend.onAuth(u=>afterAuth(u));
+  setInterval(tick, 20000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tick(); });
+})();
+</script>
+</body>
+</html>
