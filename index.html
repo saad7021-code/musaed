@@ -151,7 +151,7 @@ details.plan summary::-webkit-details-marker{display:none}
 .st.upcoming{background:#e8f0fb;color:#2f5d93}
 .st.late{background:#fbe5e4;color:var(--red)}
 .seg-mini{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;margin:8px 0}
-.seg-mini button{border:none;background:transparent;padding:5px 12px;border-radius:8px;font-size:.85rem;font-weight:700;color:var(--muted)}
+.seg-mini button{border:none;background:transparent;padding:5px 8px;white-space:nowrap;border-radius:8px;font-size:.85rem;font-weight:700;color:var(--muted)}
 .seg-mini button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
 table.yr{width:100%;border-collapse:collapse;font-size:.88rem}
 table.yr th,table.yr td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:start}
@@ -180,6 +180,7 @@ table.yr th{color:var(--muted);font-weight:500}
 .site .tools{display:flex;gap:4px;justify-content:space-between}
 .site .tools button{border:none;background:var(--bg);border-radius:10px;min-width:40px;height:40px;font-size:1rem}
 .site .grip{cursor:grab;color:var(--muted)}
+.site .star{flex:none;border:none;background:none;font-size:1.35rem;width:40px;height:40px;border-radius:10px;color:#c9a227}
 
 /* forms & modal */
 .field{display:block;margin-bottom:12px}
@@ -297,7 +298,10 @@ const GLOW_DEFAULT_MIN = 60;
 const PLAN_KINDS = ['debt','installment'];
 const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>';
 // بطاقات جاهزة بالاسم فقط — بلا أي رابط. كل مستخدم يلصق روابطه فتُحفظ في حسابه وحده.
-const DEFAULT_SITES = ['أسرتي الجميلة — رب الأسرة الخاص بي','أسرتي الجميلة — أفراد أسرتي','مساعد','بيت الزهراوان','صندوق الاستدامة','زادك','محلي'];
+const SITE_CATS = ['عمل','أسرة','شخصي'];
+const DEFAULT_SITES = [['أسرتي الجميلة — رب الأسرة الخاص بي','أسرة'],['أسرتي الجميلة — أفراد أسرتي','أسرة'],['مساعد','شخصي'],['بيت الزهراوان','أسرة'],['صندوق الاستدامة','عمل'],['محلل المشاريع','عمل'],['زادك','شخصي'],['محلي','عمل']];
+const defaultCat = name => (DEFAULT_SITES.find(([n])=>n===name)||[])[1] || 'شخصي';
+let sitesQ = '', sitesCat = 'الكل', sitesAddOpen = false;
 const FOLLOW_CATS = ['سيارات','أسهم','ملابس','أطياب','إلكترونيات','عقار','أخرى'];
 const CITIES = [['الرياض',24.7136,46.6753],['جدة',21.4858,39.1925],['مكة المكرمة',21.3891,39.8579],['المدينة المنورة',24.5247,39.5692],['الدمام',26.4207,50.0888],['بريدة',26.3260,43.9750],['أبها',18.2164,42.5053],['تبوك',28.3835,36.5662],['الطائف',21.2703,40.4158],['حائل',27.5114,41.7208]];
 
@@ -389,10 +393,12 @@ function save(){
   const dot = $('#saveDot'); if(dot) dot.classList.add('saving');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async ()=>{
+    saveTimer = null;
     try{ await Backend.save(user.uid, data); }catch(e){ toast('تعذّر الحفظ', 'تحقق من الاتصال، سنحاول مجدداً.'); }
     const d = $('#saveDot'); if(d) d.classList.remove('saving');
   }, 500);
 }
+function flushSave(){ if(!saveTimer || !user || !data) return; clearTimeout(saveTimer); saveTimer=null; try{ Backend.save(user.uid, data); }catch(e){} }
 function newBoxFromPreset(p){
   const b = {id:uid(), preset:p.key, name:p.name, icon:p.icon, color:p.color, kind:p.kind||'list', hidden:false};
   if(p.kind==='walk') b.extra = {goal:8000, log:{}};
@@ -400,7 +406,7 @@ function newBoxFromPreset(p){
   if(p.kind==='book') b.extra = {title:'', page:'', total:''};
   if(p.kind==='follow') b.extra = {items:[]};
   if(p.kind==='weather') b.extra = {city:'', lat:null, lon:null};
-  if(p.kind==='sites') b.extra = {items: DEFAULT_SITES.map(name=>({id:uid(), name, url:'', created:Date.now()})), seeded:true};
+  if(p.kind==='sites') b.extra = {items: DEFAULT_SITES.map(([name,cat])=>({id:uid(), name, url:'', cat, pinned:false, created:Date.now()})), seeded:true, v2:true};
   return b;
 }
 const boxById = id => data.boxes.find(b=>b.id===id);
@@ -895,6 +901,16 @@ async function afterAuth(u){
       else if(!sb.extra?.items?.length && !sb.extra?.seeded) sb.extra = newBoxFromPreset(PRESETS.find(p=>p.key==='sites')).extra;
       data.v3 = true; save();
     }
+    // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
+    data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
+      sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
+      sb.extra.items.forEach(it=>{ if(!it.cat){ it.cat = defaultCat(it.name); ch = true; } if(it.pinned===undefined){ it.pinned=false; ch = true; } });
+      if(!sb.extra.v2){
+        if(!sb.extra.items.some(i=>i.name==='محلل المشاريع')){ const at = sb.extra.items.findIndex(i=>i.name==='صندوق الاستدامة'); sb.extra.items.splice(at>=0?at+1:sb.extra.items.length, 0, {id:uid(), name:'محلل المشاريع', url:'', cat:'عمل', pinned:false, created:Date.now()}); }
+        sb.extra.v2 = true; ch = true;
+      }
+      if(ch) save();
+    });
     view={name:'home'};
   }
   render(); tick();
@@ -1361,45 +1377,60 @@ function cleanUrl(u){
 }
 const shortUrl = u => u.replace(/^https?:\/\//,'').replace(/\/$/,'');
 function sitesBox(){ return data.boxes.find(b=>kindOfBox(b)==='sites'); }
+function sitesOrdered(items){ return [...items.filter(i=>i.pinned), ...items.filter(i=>!i.pinned)]; }
+function siteVisible(it){ return (sitesCat==='الكل' || (it.cat||'شخصي')===sitesCat) && (!sitesQ.trim() || normTok(it.name).includes(normTok(sitesQ.trim()))); }
 function sitesPanel(b){
   const items = b.extra?.items || [];
-  return `<div class="panel"><h2>🔗 روابط صفحاتي ومواقعي</h2>
-    <div class="inline-form">
-      <label class="field" style="min-width:150px"><span>اسم الموقع</span><input id="sNameNew" placeholder="مثال: صندوق الاستدامة"></label>
-      <label class="field" style="min-width:200px"><span>الرابط</span><input id="sUrlNew" type="url" dir="ltr" inputmode="url" placeholder="https://"></label>
-      <button class="btn" id="sAdd">＋ إضافة</button>
+  const list = sitesOrdered(items);
+  const counts = Object.fromEntries(SITE_CATS.map(c=>[c, items.filter(i=>(i.cat||'شخصي')===c).length]));
+  return `<div class="panel">
+    <div class="add-row"><h2 style="margin:0">🔗 روابط صفحاتي ومواقعي</h2><button class="btn small" id="sToggle">${sitesAddOpen?'✕ إغلاق':'＋ إضافة موقع'}</button></div>
+    <div id="sAddBox" class="${sitesAddOpen?'':'hidden'}" style="background:var(--bg);border-radius:14px;padding:4px 12px 12px;margin-bottom:10px">
+      <div class="inline-form">
+        <label class="field" style="min-width:150px"><span>اسم الموقع</span><input id="sNameNew" placeholder="مثال: بوابة العمل"></label>
+        <label class="field" style="min-width:200px"><span>الرابط</span><input id="sUrlNew" type="url" dir="ltr" inputmode="url" placeholder="https://"></label>
+        <label class="field" style="max-width:130px"><span>التصنيف</span><select id="sCatNew">${SITE_CATS.map(c=>`<option ${c===(sitesCat==='الكل'?'شخصي':sitesCat)?'selected':''}>${c}</option>`).join('')}</select></label>
+        <button class="btn" id="sAdd">حفظ</button>
+      </div>
+      <div class="err" id="sErr"></div>
     </div>
-    <div class="err" id="sErr"></div>
-    <div class="small-note">↕️ رتّب المواقع بالأسهم، أو اسحب البطاقة على الكمبيوتر.</div>
-    ${items.length ? `<div class="sites" id="siteList">${items.map((it,i)=>`
-      <div class="site" draggable="true" data-sid="${it.id}">
-        <div class="sh"><span class="fav">${esc((it.name||'?').trim().charAt(0))}</span><span class="sn">${esc(it.name)}</span><span class="grip" title="اسحب للترتيب">⠿</span></div>
-        ${it.url ? `<div class="su">${esc(shortUrl(it.url))}</div><a class="btn open" href="${esc(it.url)}" target="_blank" rel="noopener">افتح ↗</a>`
-          : `<div class="su none">لا يوجد رابط بعد</div><button class="btn open ghost" data-paste="${it.id}">📋 الصق الرابط</button>`}
+    <input class="search" id="sSearch" style="margin-top:0" placeholder="🔍 ابحث في مواقعي بالاسم…" value="${esc(sitesQ)}">
+    <div class="seg-mini" style="display:flex;width:100%;margin-top:10px">${['الكل',...SITE_CATS].map(c=>`<button data-scat="${c}" class="${sitesCat===c?'on':''}" style="flex:1">${c}${c==='الكل'?` (${items.length})`:` (${counts[c]})`}</button>`).join('')}</div>
+    <div class="small-note">⭐ المثبتة تظهر أولاً · ↕️ رتّب بالأسهم أو اسحب البطاقة على الكمبيوتر</div>
+    ${list.length ? `<div class="sites" id="siteList">${list.map((it,i)=>{
+      const prevSame = i>0 && !!list[i-1].pinned===!!it.pinned, nextSame = i<list.length-1 && !!list[i+1].pinned===!!it.pinned;
+      return `<div class="site ${it.url?'has-url':''} ${siteVisible(it)?'':'hidden'}" draggable="true" data-sid="${it.id}" style="cursor:pointer${it.pinned?';border-color:#e8c86a':''}">
+        <div class="sh"><span class="fav">${esc((it.name||'?').trim().charAt(0))}</span><span class="sn">${esc(it.name)}</span>
+          <button class="star" data-star="${it.id}" aria-label="${it.pinned?'إلغاء التثبيت':'تثبيت في المفضلة'}" title="${it.pinned?'إلغاء التثبيت':'تثبيت في المفضلة'}">${it.pinned?'⭐':'☆'}</button><span class="grip" title="اسحب للترتيب">⠿</span></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="chip box-chip">${esc(it.cat||'شخصي')}</span>${it.url?`<span class="su">${esc(shortUrl(it.url))}</span>`:`<span class="su none">لا يوجد رابط بعد</span>`}</div>
+        ${it.url ? `<a class="btn open" href="${esc(it.url)}" target="_blank" rel="noopener">افتح ↗</a>`
+          : `<button class="btn open ghost" data-paste="${it.id}">📋 الصق الرابط</button>`}
         <div class="tools">
-          <button data-up="${i}" ${i===0?'disabled style="opacity:.35"':''} aria-label="رفع">⬆️</button>
-          <button data-down="${i}" ${i===items.length-1?'disabled style="opacity:.35"':''} aria-label="خفض">⬇️</button>
+          <button data-up="${it.id}" ${prevSame?'':'disabled style="opacity:.35"'} aria-label="رفع">⬆️</button>
+          <button data-down="${it.id}" ${nextSame?'':'disabled style="opacity:.35"'} aria-label="خفض">⬇️</button>
           <button data-sedit="${it.id}" aria-label="تعديل">✏️</button>
           <button data-sdel="${it.id}" aria-label="حذف">🗑️</button>
         </div>
-      </div>`).join('')}</div>` : '<div class="empty" style="margin-top:10px">لا توجد مواقع. أضف اسم الموقع ورابطه في الأعلى.</div>'}
+      </div>`; }).join('')}</div><div class="empty hidden" id="sNone" style="margin-top:10px">لا توجد مواقع مطابقة.</div>` : '<div class="empty" style="margin-top:10px">لا توجد مواقع. اضغط «＋ إضافة موقع».</div>'}
   </div>`;
 }
-function siteForm(b, it, focusUrl){
-  const isNew = !it;
+function siteForm(b, it, focusUrl, pre){
+  const isNew = !it; pre = pre || {};
+  const cat = it?.cat || pre.cat || (sitesCat==='الكل'?'شخصي':sitesCat);
   openModal(`<h3>${isNew?'＋ موقع جديد':it.url?'تعديل الموقع':'🔗 أضف رابط «'+esc(it.name)+'»'}</h3>
-    <label class="field"><span>اسم الموقع</span><input id="mName" value="${esc(it?.name||'')}"></label>
-    <label class="field"><span>الرابط</span><input id="mUrl" type="url" dir="ltr" inputmode="url" placeholder="الصق الرابط هنا https://" value="${esc(it?.url||'')}"></label>
+    <label class="field"><span>اسم الموقع</span><input id="mName" value="${esc(it?.name||pre.name||'')}"></label>
+    <label class="field"><span>الرابط</span><input id="mUrl" type="url" dir="ltr" inputmode="url" placeholder="الصق الرابط هنا https://" value="${esc(it?.url||pre.url||'')}"></label>
+    <label class="field"><span>التصنيف</span><select id="mCat">${SITE_CATS.map(c=>`<option ${c===cat?'selected':''}>${c}</option>`).join('')}</select></label>
     <div class="err" id="mErr"></div>
     <div class="actions"><button class="btn ghost" id="mNo">إلغاء</button><button class="btn" id="mYes">حفظ</button></div>`, m=>{
     const u = m.querySelector('#mUrl'); setTimeout(()=>(focusUrl?u:m.querySelector('#mName')).focus(), 50);
     m.querySelector('#mNo').onclick = closeModal;
     m.querySelector('#mYes').onclick = ()=>{
-      const name = m.querySelector('#mName').value.trim(); const raw = u.value.trim(); const url = cleanUrl(raw);
+      const name = m.querySelector('#mName').value.trim(); const url = cleanUrl(u.value); const c = m.querySelector('#mCat').value;
       if(!name){ m.querySelector('#mErr').textContent='اكتب اسم الموقع.'; return; }
       if(url===null){ m.querySelector('#mErr').textContent='الرابط غير صحيح، تأكد أنه يبدأ بـ https://'; return; }
       b.extra.items = b.extra.items || [];
-      if(isNew) b.extra.items.push({id:uid(), name, url, created:Date.now()}); else Object.assign(it, {name, url});
+      if(isNew) b.extra.items.push({id:uid(), name, url, cat:c, pinned:false, created:Date.now()}); else Object.assign(it, {name, url, cat:c});
       save(); closeModal(); if(view.name==='box') renderBox(); else render(); toast(isNew?'تمت إضافة الموقع ✔':'تم الحفظ ✔', name);
     };
   });
@@ -1407,21 +1438,31 @@ function siteForm(b, it, focusUrl){
 function bindSites(b){
   const x = b.extra; x.items = x.items || [];
   const find = id => x.items.find(i=>i.id===id);
+  const applyFilter = ()=>{ let any=false; document.querySelectorAll('.site[data-sid]').forEach(el=>{ const v = siteVisible(find(el.dataset.sid)); el.classList.toggle('hidden', !v); if(v) any=true; }); const n=$('#sNone'); if(n) n.classList.toggle('hidden', any); };
+  $('#sToggle').onclick = ()=>{ sitesAddOpen = !sitesAddOpen; renderBox(); if(sitesAddOpen) setTimeout(()=>$('#sNameNew')?.focus(), 50); };
+  $('#sSearch').oninput = e=>{ sitesQ = e.target.value; applyFilter(); };
+  document.querySelectorAll('[data-scat]').forEach(bt=>bt.onclick=()=>{ sitesCat = bt.dataset.scat; renderBox(); });
   $('#sAdd').onclick = ()=>{
     const name = $('#sNameNew').value.trim(), url = cleanUrl($('#sUrlNew').value);
     if(!name){ $('#sErr').textContent='اكتب اسم الموقع.'; return; }
     if(url===null){ $('#sErr').textContent='الرابط غير صحيح، تأكد أنه يبدأ بـ https://'; return; }
-    x.items.push({id:uid(), name, url, created:Date.now()}); save(); renderBox(); toast('تمت إضافة الموقع ✔', name);
+    x.items.push({id:uid(), name, url, cat:$('#sCatNew').value, pinned:false, created:Date.now()}); sitesAddOpen = false; save(); renderBox(); toast('تمت إضافة الموقع ✔', name);
   };
-  document.querySelectorAll('[data-paste]').forEach(bt=>bt.onclick=()=>siteForm(b, find(bt.dataset.paste), true));
-  document.querySelectorAll('.site[data-sid]').forEach(el=>el.addEventListener('click', e=>{ if(e.target.closest('button,a')) return; const it=find(el.dataset.sid); if(it && !it.url) siteForm(b, it, true); }));
-  document.querySelectorAll('[data-sedit]').forEach(bt=>bt.onclick=()=>siteForm(b, find(bt.dataset.sedit)));
-  document.querySelectorAll('[data-sdel]').forEach(bt=>bt.onclick=()=>{ const it=find(bt.dataset.sdel);
+  document.querySelectorAll('[data-paste]').forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); siteForm(b, find(bt.dataset.paste), true); });
+  document.querySelectorAll('[data-sedit]').forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); siteForm(b, find(bt.dataset.sedit)); });
+  document.querySelectorAll('[data-star]').forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); const it=find(bt.dataset.star); it.pinned=!it.pinned; save(); renderBox(); toast(it.pinned?'⭐ ثُبّت في المفضلة':'أُلغي التثبيت', it.name); });
+  document.querySelectorAll('[data-sdel]').forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); const it=find(bt.dataset.sdel);
     confirmBox('حذف الموقع؟', `سيُحذف «${it.name}» من مواقعي.`, ()=>{ const idx=x.items.indexOf(it); x.items=x.items.filter(i=>i!==it); save(); renderBox();
       toast('تم الحذف', it.name, null, {label:'تراجع', fn:()=>{ x.items.splice(idx,0,it); save(); render(); }}); }); });
-  const move = (i, d)=>{ const j=i+d; if(j<0||j>=x.items.length) return; [x.items[i],x.items[j]]=[x.items[j],x.items[i]]; save(); renderBox(); };
-  document.querySelectorAll('[data-up]').forEach(bt=>bt.onclick=()=>move(+bt.dataset.up,-1));
-  document.querySelectorAll('[data-down]').forEach(bt=>bt.onclick=()=>move(+bt.dataset.down,1));
+  // الترتيب: التبديل مع الجار الظاهر من نفس المجموعة (مثبتة / غير مثبتة)
+  const move = (id, d)=>{ const list = sitesOrdered(x.items); const i = list.findIndex(z=>z.id===id), j = i+d; if(j<0||j>=list.length||!!list[i].pinned!==!!list[j].pinned) return;
+    const a = x.items.indexOf(list[i]), c = x.items.indexOf(list[j]); [x.items[a], x.items[c]] = [x.items[c], x.items[a]]; save(); renderBox(); };
+  document.querySelectorAll('[data-up]').forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); move(bt.dataset.up,-1); });
+  document.querySelectorAll('[data-down]').forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); move(bt.dataset.down,1); });
+  // الضغط على البطاقة: يفتح الرابط، أو يطلب لصقه
+  document.querySelectorAll('.site[data-sid]').forEach(el=>el.addEventListener('click', e=>{
+    if(e.target.closest('button,a,input,select')) return; const it = find(el.dataset.sid); if(!it) return;
+    if(it.url){ const l = document.createElement('a'); l.href = it.url; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); } else siteForm(b, it, true); }));
   let dragId = null;
   document.querySelectorAll('.site[draggable]').forEach(el=>{
     el.addEventListener('dragstart', e=>{ dragId=el.dataset.sid; el.classList.add('dragging'); try{ e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed='move'; }catch(_){} });
@@ -1431,6 +1472,7 @@ function bindSites(b){
     el.addEventListener('drop', e=>{ e.preventDefault(); const from=x.items.findIndex(i=>i.id===dragId), to=x.items.findIndex(i=>i.id===el.dataset.sid);
       if(from<0||to<0||from===to) return; const [it]=x.items.splice(from,1); x.items.splice(to,0,it); save(); renderBox(); });
   });
+  applyFilter();
 }
 // أوامر: «افتح مواقعي» · «افتح موقع X» · «أضف في مواقعي موقع X ورابطه Y»
 function sitesCommand(text){
@@ -1445,7 +1487,7 @@ function sitesCommand(text){
     let name = rest.replace(/[«»"]/g,' ').replace(/^.*?(?:موقع|الموقع)\s+/,'').replace(/\s*(?:و?رابطه|و?الرابط|و?رابط|و?لينكه|و?اللينك)\s*.*$/,'').trim();
     if(/مواقعي|المواقع/.test(normTok(name))) name = '';
     const url = urlM ? cleanUrl(urlM[0]) : '';
-    siteForm(b, null, !!name); setTimeout(()=>{ const a=$('#mName'), u=$('#mUrl'); if(a) a.value=name; if(u && url) u.value=url; }, 0);
+    siteForm(b, null, !!name, {name, url: url||''});
     return true;
   }
   if(/^(افتح|اعرض|وريني|ودني|روح)/.test(n)){
@@ -1754,7 +1796,8 @@ function processAsk(){
   try{ await Backend.init(); }catch(e){ $('#app').innerHTML = `<div class="auth"><div class="logo">!</div><p class="c">تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد تحميل الصفحة.</p></div>`; return; }
   Backend.onAuth(u=>afterAuth(u));
   setInterval(tick, 20000);
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tick(); });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tick(); else flushSave(); });
+  window.addEventListener('pagehide', flushSave);
 })();
 </script>
 </body>
