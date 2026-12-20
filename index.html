@@ -284,8 +284,11 @@ const PRESETS = [
   {key:'hospital', name:'مواعيد المستشفى', icon:'🏥', color:'#f5dfe0', kind:'appt'},
   {key:'follow', name:'متابعة الجديد', icon:'🔎', color:'#e6eef3', kind:'follow'},
   {key:'weather', name:'المناخ', icon:'🌤️', color:'#dcebf6', kind:'weather'},
-  {key:'sites', name:'مواقعي', icon:'🔗', color:'#e3efed', kind:'sites'}
+  {key:'sites', name:'مواقعي', icon:'🔗', color:'#e3efed', kind:'sites'},
+  {key:'traffic', name:'زحمة الرياض', icon:'🚦', color:'#f6e6d8', kind:'traffic'},
+  {key:'books', name:'كتبي', icon:'📚', color:'#efe7da', kind:'books'}
 ];
+const NO_TASK_KINDS = ['follow','weather','sites','traffic','books'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
 const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
@@ -394,11 +397,58 @@ function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async ()=>{
     saveTimer = null;
-    try{ await Backend.save(user.uid, data); }catch(e){ toast('تعذّر الحفظ', 'تحقق من الاتصال، سنحاول مجدداً.'); }
+    try{ await persist(); }catch(e){ toast('تعذّر الحفظ', 'تحقق من الاتصال، سنحاول مجدداً.'); }
     const d = $('#saveDot'); if(d) d.classList.remove('saving');
   }, 500);
 }
-function flushSave(){ if(!saveTimer || !user || !data) return; clearTimeout(saveTimer); saveTimer=null; try{ Backend.save(user.uid, data); }catch(e){} }
+function flushSave(){ if(!saveTimer || !user || !data) return; clearTimeout(saveTimer); saveTimer=null; persist().catch(()=>{}); }
+/* ---------------- خزنة الديون: تشفير AES-GCM بمفتاح مشتق من كلمة السر (PBKDF2) ----------------
+   كلمة السر لا تُحفظ أبداً. الديون تُخزَّن في Firestore مشفّرة فقط داخل المربع نفسه (users/{uid}). */
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+const Vault = {
+  keys: {}, fails: 0, until: 0,
+  async derive(pass, salt){ const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:250000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']); },
+  async encrypt(key, salt, obj){ const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+    return {v:1, salt:b64(salt), iv:b64(iv), ct:b64(new Uint8Array(ct)), at:Date.now()}; },
+  async decrypt(key, v){ const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(v.iv)}, key, unb64(v.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+};
+const isSecretBox = b => kindOfBox(b)==='debt';
+const isSecretTask = t => isSecretBox(boxById(t.boxId));
+const pubTasks = () => data.tasks.filter(t=>!isSecretTask(t));
+const isUnlocked = b => !!(b && Vault.keys[b.id]);
+async function buildPayload(){
+  for(const b of data.boxes){ const k = Vault.keys[b.id]; if(k && isSecretBox(b)){ b.extra = b.extra||{}; b.extra.vault = await Vault.encrypt(k.key, k.salt, {tasks: data.tasks.filter(t=>t.boxId===b.id)}); } }
+  // أي دين داخل مربع له خزنة لا يُكتب أبداً نصاً واضحاً
+  const tasks = data.tasks.filter(t=>{ const b = boxById(t.boxId); return !(isSecretBox(b) && b.extra?.vault); });
+  return Object.assign({}, data, {tasks});
+}
+async function persist(){ const payload = await buildPayload(); await Backend.save(user.uid, payload); }
+async function vaultSetup(b, pass){
+  const salt = crypto.getRandomValues(new Uint8Array(16)); const key = await Vault.derive(pass, salt);
+  Vault.keys[b.id] = {key, salt}; clearTimeout(saveTimer); saveTimer=null; await persist(); touchActivity();
+}
+async function vaultUnlock(b, pass){
+  const v = b.extra.vault; const salt = unb64(v.salt); const key = await Vault.derive(pass, salt);
+  const obj = await Vault.decrypt(key, v);   // يفشل إذا كانت كلمة السر خاطئة
+  Vault.keys[b.id] = {key, salt};
+  data.tasks = data.tasks.filter(t=>t.boxId!==b.id).concat(obj.tasks||[]); touchActivity();
+}
+async function lockVaults(msg){
+  const ids = Object.keys(Vault.keys); if(!ids.length) return;
+  clearTimeout(saveTimer); saveTimer=null; try{ await persist(); }catch(e){}
+  ids.forEach(id=>delete Vault.keys[id]);
+  data.tasks = data.tasks.filter(t=>!ids.includes(t.boxId));
+  if(view.name==='box' && ids.includes(view.id)){ closeModal(); render(); }
+  if(msg) toast('🔒 تم قفل الديون', msg);
+}
+const VAULT_IDLE_MS = 3*60000; let lastActivity = Date.now();
+function touchActivity(){ lastActivity = Date.now(); }
+['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev, touchActivity, {passive:true, capture:true}));
+setInterval(()=>{ if(Object.keys(Vault.keys).length && Date.now()-lastActivity > VAULT_IDLE_MS) lockVaults('قُفل تلقائياً بعد 3 دقائق بدون استخدام.'); }, 10000);
+let pendingDebt = null;
 function newBoxFromPreset(p){
   const b = {id:uid(), preset:p.key, name:p.name, icon:p.icon, color:p.color, kind:p.kind||'list', hidden:false};
   if(p.kind==='walk') b.extra = {goal:8000, log:{}};
@@ -406,6 +456,7 @@ function newBoxFromPreset(p){
   if(p.kind==='book') b.extra = {title:'', page:'', total:''};
   if(p.kind==='follow') b.extra = {items:[]};
   if(p.kind==='weather') b.extra = {city:'', lat:null, lon:null};
+  if(p.kind==='books') b.extra = {books:[]};
   if(p.kind==='sites') b.extra = {items: DEFAULT_SITES.map(([name,cat])=>({id:uid(), name, url:'', cat, pinned:false, created:Date.now()})), seeded:true, v2:true};
   return b;
 }
@@ -452,6 +503,7 @@ function sortTasks(list){
   });
 }
 function boxGlow(box){
+  if(isSecretBox(box)) return '';
   const now = Date.now(); let best = 0;
   data.tasks.filter(t=>t.boxId===box.id).forEach(t=>{ if(stateOf(t,now)==='near') best = Math.max(best, PRIO_RANK[t.priority]||1); });
   const k = kindOfBox(box);
@@ -628,7 +680,9 @@ const BOX_WORDS = {
   hospital:{name:['مواعيد المستشفى','المستشفى','المستشفي'], hint:['دكتور','طبيب','عياده','مستوصف','الدكتور']},
   follow:{name:['متابعه الجديد'], hint:[]},
   weather:{name:['المناخ','الطقس'], hint:[]},
-  sites:{name:['مواقعي','المواقع'], hint:[]}
+  sites:{name:['مواقعي','المواقع'], hint:[]},
+  traffic:{name:['زحمه الرياض'], hint:[]},
+  books:{name:['كتبي'], hint:[]}
 };
 function tokMatch(tn, w, first){
   if(tn===w) return true;
@@ -732,7 +786,7 @@ function parseCommand(text, ctxBoxId){
       if(['الجاي','القادم','الياي'].includes(N(i+1))) use(i+1); continue; }
     if(n==='كل'){ const m = {يوم:'daily',اسبوع:'weekly',شهر:'monthly',سنه:'yearly',عام:'yearly'}[N(i+1)]; if(m){ R.repeat=m; use(i,i+1); continue; } }
     const rw = {يوميا:'daily',اسبوعيا:'weekly',شهريا:'monthly',سنويا:'yearly'}[n]; if(rw){ R.repeat=rw; use(i); continue; }
-    let mt = n.match(/^(\d{1,2}):(\d{2})$/); if(mt){ let h=+mt[1]; const nx=N(i+1); if(PM_W.has(nx)&&h<12){h+=12;use(i+1);} else if(AM_W.has(nx)){use(i+1); if(h===12)h=0;} else if(h>=1&&h<=6) h+=12; time=`${pad(h)}:${mt[2]}`; use(i); if(HOUR_W.has(N(i-1))) use(i-1); continue; }
+    let mt = n.match(/^(\d{1,2}):(\d{2})$/); if(mt){ let h=+mt[1]; const nx=N(i+1); if(PM_W.has(nx)&&h<12){h+=12;use(i+1);} else if(AM_W.has(nx)){use(i+1); if(h===12)h=0;} else { if(h>=1&&h<=12) R.timeGuessed=true; if(h>=1&&h<=6) h+=12; } time=`${pad(h)}:${mt[2]}`; use(i); if(HOUR_W.has(N(i-1))) use(i-1); continue; }
     mt = n.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/); if(mt){ let y = mt[3] ? (+mt[3] < 100 ? 2000 + +mt[3] : +mt[3]) : now.getFullYear(); let d = new Date(y, +mt[2]-1, +mt[1]); if(!mt[3] && d < t0) d.setFullYear(y+1); date=ymd(d); use(i); continue; }
     if(HIGH_W.has(n)){ prio='high'; use(i); if(N(i+1)==='جدا') use(i+1); continue; }
     if(MID_W.has(n)){ prio='mid'; use(i); continue; }
@@ -751,7 +805,7 @@ function parseCommand(text, ctxBoxId){
       else if(N(e)==='وثلث'){ m=20; use(e); e++; }
       const per = N(e);
       if(PM_W.has(per)){ if(h<12) h+=12; use(e); } else if(AM_W.has(per)){ if(h===12) h=0; use(e); }
-      else if(h>=1 && h<=6) h+=12;
+      else { if(h>=1 && h<=12) R.timeGuessed = true; if(h>=1 && h<=6) h+=12; }
       time = `${pad(h%24)}:${pad(m)}`; for(let k=r.start;k<r.end;k++) use(k); if(HOUR_W.has(p)) use(r.start-1);
       i = e-1; continue;
     }
@@ -798,7 +852,7 @@ function parseCommand(text, ctxBoxId){
   // 7) حساب التاريخ النهائي
   if(!date && wd!==null){ const d=new Date(t0); do{ d.setDate(d.getDate()+1); }while(d.getDay()!==wd); date=ymd(d); }
   if(!date && dom){ let d=new Date(t0.getFullYear(), t0.getMonth(), Math.min(dom, daysInMonth(t0.getFullYear(), t0.getMonth()))); if(d<t0) d=addMonthsKeep(d,1,dom); date=ymd(d); if(R.repeat==='once' && !isPlan) R.repeat='monthly'; }
-  if(time && !date){ const d=new Date(t0); const [h,m]=time.split(':').map(Number); d.setHours(h,m); if(d<now) d.setDate(d.getDate()+1); date=ymd(d); }
+  if(time && !date){ R.dateGuessed = true; const d=new Date(t0); const [h,m]=time.split(':').map(Number); d.setHours(h,m); if(d<now) d.setDate(d.getDate()+1); date=ymd(d); }
 
   // 8) حسب نوع المربع
   R.title=title; R.amount=amount; R.person=person; R.date=date||''; R.time=time||''; R.dom=dom;
@@ -814,6 +868,7 @@ function parseCommand(text, ctxBoxId){
     if(R.remindIntent && R.date && !R.time) R.time='09:00';
     R.remind = remind ?? (R.time ? 60 : 0);
     if(!R.date && (kind==='appt' || R.remindIntent)) R.missing.push('date');
+    if(kind==='appt' && !R.time) R.missing.push('time');
   }
   if(R.ambiguousBox) R.missing.push('box');
   if(!R.title) R.missing.push('title');
@@ -886,7 +941,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -901,6 +956,10 @@ async function afterAuth(u){
       else if(!sb.extra?.items?.length && !sb.extra?.seeded) sb.extra = newBoxFromPreset(PRESETS.find(p=>p.key==='sites')).extra;
       data.v3 = true; save();
     }
+    if(!data.v4){
+      ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
+      data.v4 = true; save(); setTimeout(()=>toast('مربعات جديدة','أضفنا «زحمة الرياض» و«كتبي».'), 1600);
+    }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
       sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
@@ -914,12 +973,13 @@ async function afterAuth(u){
     view={name:'home'};
   }
   render(); tick();
+  if(gcalOn()) loadGis().catch(()=>{});
   setTimeout(askNotifFirstTime, 1200);
 }
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites']);
+  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -984,6 +1044,12 @@ function runQuick(text, ctx){
   if(sitesCommand(text)){ quickText=''; const i2=$('#qIn'); if(i2) i2.value=''; return; }
   const p = parseCommand(text, ctx);
   quickText = ''; const inp=$('#qIn'); if(inp) inp.value='';
+  if(refKind(p.boxRef)==='debt'){
+    let b = p.boxRef.startsWith('id:') ? boxById(p.boxRef.slice(3)) : data.boxes.find(x=>x.preset==='debts');
+    if(!b){ b = newBoxFromPreset(PRESETS.find(x=>x.key==='debts')); data.boxes.push(b); save(); }
+    if(!isUnlocked(b)){ pendingDebt = {prefill:p, heard:text}; view={name:'box', id:b.id}; render(); toast('🔒 قسم الديون سري', b.extra?.vault?'أدخل كلمة السر ثم أكمل التسجيل.':'فعّل كلمة السر أولاً ثم أكمل التسجيل.'); return; }
+    p.boxRef = 'id:'+b.id;
+  }
   openTaskForm({prefill:p, heard:text, missing:p.missing, fromVoice:true, boxId:ctx});
 }
 
@@ -999,11 +1065,86 @@ function askNotifFirstTime(){
   });
 }
 
+/* ---------------- Google Calendar ----------------
+   يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — من Google Cloud.
+   يُلصق مرة واحدة من الإعدادات ويُحفظ في حسابك. رمز الدخول المؤقت لا يُحفظ أبداً. */
+const GOOGLE_CLIENT_ID = '';
+const GCal = {token:null, exp:0, client:null, clientFor:'', pending:[], loading:null};
+const gcalClientId = () => (data?.gcal?.clientId || GOOGLE_CLIENT_ID || '').trim();
+const gcalOn = () => !!(data?.gcal?.enabled && gcalClientId());
+function loadGis(){ if(window.google?.accounts?.oauth2) return Promise.resolve(); if(!GCal.loading) GCal.loading = loadScript('https://accounts.google.com/gsi/client').catch(e=>{ GCal.loading=null; throw e; }); return GCal.loading; }
+const gcalTokenValid = () => GCal.token && Date.now() < GCal.exp - 60000;
+function gcalClient(){
+  if(GCal.client && GCal.clientFor===gcalClientId()) return GCal.client;
+  GCal.client = google.accounts.oauth2.initTokenClient({
+    client_id: gcalClientId(), scope: 'https://www.googleapis.com/auth/calendar.events', login_hint: user?.email || '',
+    callback: r=>{ const q = GCal.pending.splice(0); if(r.error){ q.forEach(x=>x.reject(r)); return; } GCal.token=r.access_token; GCal.exp=Date.now()+(Number(r.expires_in)||3600)*1000; q.forEach(x=>x.resolve(GCal.token)); },
+    error_callback: e=>{ GCal.pending.splice(0).forEach(x=>x.reject(e)); }
+  });
+  GCal.clientFor = gcalClientId(); return GCal.client;
+}
+// يُستدعى متزامناً من داخل ضغطة زر حتى لا يحجب المتصفح نافذة الدخول
+function gcalToken(consent){
+  if(!consent && gcalTokenValid()) return Promise.resolve(GCal.token);
+  if(!window.google?.accounts?.oauth2) return Promise.reject({error:'gis'});
+  return new Promise((resolve, reject)=>{ GCal.pending.push({resolve, reject}); gcalClient().requestAccessToken({prompt: consent ? 'consent' : ''}); });
+}
+async function gcalApi(method, path, body){
+  const tok = await gcalToken();
+  const r = await fetch('https://www.googleapis.com/calendar/v3/'+path, {method, headers:{Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status===401){ GCal.token=null; throw {error:'auth'}; }
+  if(r.status===204 || r.status===410) return null;
+  if(!r.ok) throw {error:'http', status:r.status};
+  return r.json();
+}
+function gcalWindow(t){
+  if(t.time){ const [h,m]=t.time.split(':').map(Number); const st=parseYmd(t.date); st.setHours(h,m,0,0); return {st, en:new Date(st.getTime()+3600000), timed:true}; }
+  const st=parseYmd(t.date), en=parseYmd(t.date); en.setDate(en.getDate()+1); return {st, en, timed:false};
+}
+function gcalBody(t){
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Riyadh';
+  const w = gcalWindow(t); const f = d => `${ymd(d)}T${hm(d)}:00`;
+  const body = {summary:t.title, description:(t.notes ? t.notes+'\n\n' : '') + '— من تطبيق مساعد',
+    start: w.timed ? {dateTime:f(w.st), timeZone:tz} : {date:ymd(w.st)}, end: w.timed ? {dateTime:f(w.en), timeZone:tz} : {date:ymd(w.en)},
+    reminders: Number(t.remind) ? {useDefault:false, overrides:[{method:'popup', minutes:Number(t.remind)}]} : {useDefault:true},
+    extendedProperties:{private:{musaedId:t.id}}};
+  const rr = {daily:'DAILY', weekly:'WEEKLY', monthly:'MONTHLY', yearly:'YEARLY'}[t.repeat]; if(rr) body.recurrence = ['RRULE:FREQ='+rr];
+  return body;
+}
+async function gcalSync(t){
+  const body = gcalBody(t);
+  if(t.gcalId){ await gcalApi('PATCH', `calendars/primary/events/${encodeURIComponent(t.gcalId)}`, body); return 'updated'; }
+  // منع التكرار: هل يوجد في تقويمك موعد بالعنوان نفسه في الوقت نفسه؟
+  const w = gcalWindow(t); const mn = new Date(w.st.getTime()-60000), mx = new Date(w.en.getTime()+60000);
+  const q = await gcalApi('GET', `calendars/primary/events?singleEvents=true&maxResults=20&timeMin=${encodeURIComponent(mn.toISOString())}&timeMax=${encodeURIComponent(mx.toISOString())}`);
+  const ex = (q?.items||[]).find(e=>e.extendedProperties?.private?.musaedId===t.id || normTok(e.summary||'').trim()===normTok(t.title).trim());
+  if(ex){ t.gcalId = ex.id; t.gcalPending = false; save(); return 'exists'; }
+  const ev = await gcalApi('POST', 'calendars/primary/events', body);
+  t.gcalId = ev.id; t.gcalPending = false; save(); return 'created';
+}
+function gcalErr(e){
+  if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، اضغط «مزامنة» من الإعدادات.';
+  if(e?.error==='popup_closed' || e?.type==='popup_closed') return 'أُغلقت نافذة Google قبل الموافقة.';
+  if(e?.type==='popup_failed_to_open') return 'المتصفح حجب نافذة Google، اسمح بالنوافذ المنبثقة.';
+  if(e?.error==='access_denied') return 'لم تُمنح صلاحية التقويم.';
+  if(e?.status===403) return 'تأكد من تفعيل Google Calendar API في مشروعك.';
+  return 'تحقق من الاتصال، وسيبقى الموعد محفوظاً في مساعد.';
+}
+function gcalPush(t){
+  gcalSync(t).then(r=>{ toast('📅 Google Calendar', r==='created'?'أُضيف الموعد إلى تقويمك.':r==='exists'?'الموعد موجود في تقويمك مسبقاً، لم يُكرَّر.':'حُدِّث الموعد في تقويمك.'); render(); })
+    .catch(e=>{ t.gcalPending = true; save(); render(); toast('لم يُضف إلى Google Calendar', gcalErr(e), 'yellow'); });
+}
+async function gcalSyncPending(){
+  const list = pubTasks().filter(t=>t.gcalPending && !t.done && kindOfBox(boxById(t.boxId))==='appt'); let ok=0;
+  for(const t of list){ try{ await gcalSync(t); ok++; }catch(e){ toast('تعذّرت المزامنة', gcalErr(e), 'yellow'); break; } }
+  if(ok) toast('📅 تمت المزامنة', `${ok} موعد`); render();
+}
+
 /* ---------------- الاقتراحات ---------------- */
 function suggestions(){
   const now = Date.now(), today = todayStr(); const wk = new Date(); wk.setDate(wk.getDate()+7); const wkS = ymd(wk);
   const m30 = new Date(); m30.setDate(m30.getDate()+30); const m30S = ymd(m30);
-  const live = data.tasks.filter(t=>boxById(t.boxId));
+  const live = pubTasks().filter(t=>boxById(t.boxId));
   const pending = live.filter(t=>!t.done);
   const overdue = sortTasks(pending.filter(t=>stateOf(t,now)==='overdue'));
   const future = sortTasks(pending.filter(t=>{ const d=dueOf(t); return d && d.getTime()>now; }));
@@ -1032,7 +1173,7 @@ function suggCard(){
   if(s.nearestAppt) lines.push(['📅', `أقرب موعد: <b>${esc(s.nearestAppt.title)}</b> — ${esc(dueText(s.nearestAppt))}`]);
   if(s.weekPays.length) lines.push(['💳', `دفعات هذا الأسبوع: <b>${s.weekPays.length}</b> بمجموع <b>${money(s.weekPays.reduce((a,x)=>a+x.p.amount,0))}</b>`]);
   if(s.latePays) lines.push(['⚠️', `<b style="color:var(--red)">${s.latePays} دفعة متأخرة</b> لم تُسجَّل كمدفوعة`]);
-  if(s.debtRem || s.instNext) lines.push(['🧾', `المتبقي من الديون: <b>${money(s.debtRem)}</b> · أقساط خلال 30 يوماً: <b>${money(s.instNext)}</b>`]);
+  if(s.instNext) lines.push(['🧾', `أقساط خلال 30 يوماً: <b>${money(s.instNext)}</b>`]);
   if(s.sp.month) lines.push(['🛍️', `مشتريات الشهر: <b>${money(s.sp.month)}</b> (اليوم ${money(s.sp.today)})`]);
   if(s.conflicts.length) lines.push(['⚡', `<b style="color:#a67c00">تعارض في المواعيد</b>: ${esc(s.conflicts[0][0].title)} و${esc(s.conflicts[0][1].title)}`]);
   s.wxAl.slice(0,2).forEach(a=>lines.push([a.icon, esc(a.text)]));
@@ -1060,6 +1201,7 @@ function taskRow(t, opts={}){
         ${t.amount && !t.plan ? `<span class="chip money">${money(t.amount)}</span>`:''}
         ${planTxt}
         ${t.person ? `<span>👤 ${esc(t.person)}</span>`:''}
+        ${t.gcalId ? `<span title="محفوظ في Google Calendar">📅 Google</span>` : t.gcalPending ? `<span style="color:#a67c00">⚠️ لم يُضف للتقويم</span>`:''}
         ${k!=='spend' ? `<span class="chip p-${t.priority||'low'}">${pc.l}</span>`:''}
         ${t.repeat && t.repeat!=='once' ? `<span>🔁 ${REPEAT[t.repeat]}</span>`:''}
         ${Number(t.remind) ? `<span>🔔 ${REMIND[t.remind]||''}</span>`:''}
@@ -1077,8 +1219,9 @@ function bindTaskRows(container, rerender){
       e.stopPropagation(); const a = el.dataset.act;
       if(a==='done'){ if(t.done){ t.done=false; t.doneAt=null; save(); } else completeTask(t); rerender(); }
       if(a==='edit') openTaskForm({task:t, boxId:t.boxId});
-      if(a==='del') confirmBox('حذف المهمة؟', `«${t.title}» ستُحذف.`, ()=>{ const copy=JSON.parse(JSON.stringify(t)); const idx=data.tasks.indexOf(t); data.tasks=data.tasks.filter(x=>x.id!==t.id); save(); rerender();
-        toast('تم الحذف', t.title, null, {label:'تراجع', fn:()=>{ data.tasks.splice(idx,0,copy); save(); render(); }}); });
+      if(a==='del') confirmBox('حذف المهمة؟', `«${t.title}» ستُحذف${t.gcalId && gcalOn()?' من مساعد ومن Google Calendar':''}.`, ()=>{ const copy=JSON.parse(JSON.stringify(t)); const idx=data.tasks.indexOf(t); data.tasks=data.tasks.filter(x=>x.id!==t.id); save(); rerender();
+        if(t.gcalId && gcalOn()) gcalApi('DELETE', `calendars/primary/events/${encodeURIComponent(t.gcalId)}`).catch(()=>toast('تنبيه','حُذف من مساعد لكن تعذّر حذفه من Google Calendar.'));
+        toast('تم الحذف', t.title, null, {label:'تراجع', fn:()=>{ delete copy.gcalId; data.tasks.splice(idx,0,copy); save(); render(); if(kindOfBox(boxById(copy.boxId))==='appt' && gcalOn()) gcalPush(copy); }}); });
       if(a==='open'){ view={name:'box', id:t.boxId}; render(); window.scrollTo(0,0); }
     });
   });
@@ -1087,7 +1230,7 @@ function renderHome(){
   const visible = data.boxes.filter(b=>!b.hidden);
   const today = todayStr();
   const todays = sortTasks(data.tasks.filter(t=>{
-    const b = boxById(t.boxId); if(!b) return false;
+    const b = boxById(t.boxId); if(!b || isSecretBox(b)) return false;
     if(t.done) return kindOfBox(b)!=='spend' && t.doneAt && ymd(new Date(t.doneAt))===today;
     const d = dueOf(t); return d && (ymd(d)===today || d < new Date());
   }));
@@ -1136,8 +1279,8 @@ function renderSearch(){
   if(!q){ res.innerHTML=''; main.classList.remove('hidden'); return; }
   main.classList.add('hidden');
   const ql = normTok(q);
-  const hits = sortTasks(data.tasks.filter(t=> boxById(t.boxId) && (normTok(t.title||'').includes(ql) || normTok(t.notes||'').includes(ql) || normTok(t.person||'').includes(ql))));
-  const boxes = data.boxes.filter(b=>normTok(b.name).includes(ql));
+  const hits = sortTasks(pubTasks().filter(t=> boxById(t.boxId) && (normTok(t.title||'').includes(ql) || normTok(t.notes||'').includes(ql) || normTok(t.person||'').includes(ql))));
+  const boxes = data.boxes.filter(b=>!isSecretBox(b) && normTok(b.name).includes(ql));
   res.innerHTML = `<div class="panel"><h2>نتائج البحث <span class="count">${hits.length+boxes.length}</span></h2>
     ${boxes.map(b=>`<div class="task clickable" data-box="${b.id}"><span style="font-size:1.4rem">${b.icon}</span><div class="body"><div class="tt">${esc(b.name)}</div><div class="tm">مربع${b.hidden?' (مخفي)':''}</div></div></div>`).join('')}
     <div id="hitList">${hits.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('')}</div>
@@ -1146,6 +1289,9 @@ function renderSearch(){
   bindTaskRows($('#hitList'), renderHome);
 }
 function boxTile(b){
+  if(isSecretBox(b)) return `<div class="box" data-id="${b.id}"><button class="more" aria-label="خيارات">⋯</button>
+    <div class="ic" style="background:${b.color}">${b.icon}</div><div class="nm">${esc(b.name)}</div>
+    <div class="meta">🔒 ${b.extra?.vault ? 'سري — محمي بكلمة سر' : 'اضغط لتفعيل القفل'}</div></div>`;
   const tasks = data.tasks.filter(t=>t.boxId===b.id);
   const pending = sortTasks(tasks.filter(t=>!t.done));
   const glow = boxGlow(b); const k = kindOfBox(b);
@@ -1157,6 +1303,8 @@ function boxTile(b){
   if(k==='spend'){ let d=0,m=0; const today=todayStr(); tasks.forEach(t=>{ if(!t.amount||!t.date) return; if(t.date===today) d+=+t.amount; if(t.date.slice(0,7)===today.slice(0,7)) m+=+t.amount; }); meta = `اليوم ${money(d)} · الشهر ${money(m)}`; }
   if(PLAN_KINDS.includes(k)){ const rem = tasks.filter(t=>t.plan).reduce((s,t)=>s+planStats(t.plan).remaining,0); meta = `المتبقي ${money(rem)}`; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
+  if(k==='traffic'){ const tr = trafficNow(); meta = `<b style="color:var(--${TR_LEVELS[tr.level].c})">● الآن: ${TR_LEVELS[tr.level].l}</b> (تقدير)`; nx = tr.next ? esc(tr.next) : ''; }
+  if(k==='books'){ const bk=b.extra?.books||[]; const rd=bk.filter(x=>x.status==='reading'); meta = `${bk.length} كتاب · أقرأ الآن ${rd.length}`; nx = rd[0] ? `📖 ${esc(rd[0].title)}${rd[0].pages?` · ${Math.min(100,Math.round((+rd[0].page||0)/rd[0].pages*100))}%`:''}` : ''; }
   if(k==='sites'){ const it=b.extra?.items||[]; meta = `${it.length} موقع`; nx = it.slice(0,3).map(i=>esc(i.name)).join(' · '); }
   if(k==='weather'){ const w = wxCached(b); meta = b.extra?.city ? esc(b.extra.city) : 'اختر مدينتك'; nx = w ? `${wxIcon(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}° · ${wxName(w.current.weather_code)}` : ''; const al = w ? wxAlerts(w) : []; if(al.length) nx = `${al[0].icon} ${esc(al[0].text)}`; }
   const overdue = tasks.some(t=>stateOf(t)==='overdue');
@@ -1218,14 +1366,102 @@ function openSettings(){
     <label class="field"><span>الاسم الظاهر</span><input id="sName" value="${esc(data.profile.name||'')}"></label>
     <div class="field"><span>الإشعارات</span>${perm==='granted'?'<div class="empty">✅ مفعّلة</div>': perm==='denied'?'<div class="empty">محظورة من إعدادات المتصفح، فعّلها من إعدادات الموقع.</div>': perm==='unsupported'?'<div class="empty">متصفحك لا يدعم الإشعارات، ستظهر التنبيهات داخل الصفحة.</div>':'<button class="btn small" id="sNotif">تفعيل الإشعارات</button>'}
       <div class="small-note">🔔 الإشعارات تعمل ما دام المتصفح يسمح بها وصفحة التطبيق مفتوحة على جهازك. في الآيفون أضف التطبيق للشاشة الرئيسية أولاً.</div></div>
+    <div class="field"><span>📅 الربط مع Google Calendar</span>
+      <div class="panel" style="margin:0;box-shadow:none;border:1px solid var(--line)">
+        <div style="font-weight:700;margin-bottom:6px">${gcalOn() ? (gcalTokenValid() ? '✅ مربوط ويعمل' : '✅ مفعّل — يطلب Google الموافقة عند أول حفظ في كل جلسة') : '⚪ غير مربوط'}</div>
+        <label class="field" style="margin-bottom:8px"><span>معرّف العميل (Client ID) من Google Cloud — معرّف عام وليس كلمة سر</span><input id="gcId" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" value="${esc(gcalClientId())}"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" id="gcOn">${gcalOn()?'إعادة الربط':'ربط حسابي'}</button>
+          ${gcalOn()?`<button class="btn small ghost" id="gcSync">مزامنة المعلّق (${pubTasks().filter(t=>t.gcalPending&&!t.done).length})</button><button class="btn small danger" id="gcOff">إيقاف الربط</button>`:''}
+        </div>
+        <div class="err" id="gcErr"></div>
+        <div class="small-note">المواعيد في «مواعيدي» و«مواعيد المستشفى» تُحفظ هنا وفي تقويمك بنفس بريدك. لا نكرر موعداً موجوداً بنفس العنوان والوقت.</div>
+      </div></div>
     <div class="field"><span>المربعات المخفية</span>${hidden.length? hidden.map(b=>`<div class="task"><span style="font-size:1.3rem">${b.icon}</span><div class="body"><div class="tt">${esc(b.name)}</div></div><button class="btn small ghost" data-show="${b.id}">إظهار</button></div>`).join('') : '<div class="empty">لا يوجد</div>'}</div>
     ${missing.length?`<div class="field"><span>إضافة مربعات جاهزة</span>${missing.map(p=>`<div class="task"><span style="font-size:1.3rem">${p.icon}</span><div class="body"><div class="tt">${esc(p.name)}</div></div><button class="btn small ghost" data-add="${p.key}">إضافة</button></div>`).join('')}</div>`:''}
     <div class="actions"><button class="btn danger" id="sOut">تسجيل الخروج</button><button class="btn" id="sClose">تم</button></div>`, m=>{
     m.querySelectorAll('[data-show]').forEach(x=>x.onclick=()=>{ boxById(x.dataset.show).hidden=false; save(); openSettings(); render(); });
     m.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{ data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===x.dataset.add))); save(); openSettings(); render(); });
+    loadGis().catch(()=>{});
+    m.querySelector('#gcOn').onclick = ()=>{
+      const id = m.querySelector('#gcId').value.trim(); const e = m.querySelector('#gcErr');
+      if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent='الصق معرّف العميل كاملاً، ينتهي بـ .apps.googleusercontent.com'; return; }
+      data.gcal = Object.assign({}, data.gcal, {clientId:id, enabled:true}); save();
+      if(!window.google?.accounts?.oauth2){ e.textContent='جارٍ تحميل خدمة Google… اضغط «ربط حسابي» مرة ثانية بعد ثوانٍ.'; loadGis().catch(()=>{ e.textContent='تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; }); return; }
+      GCal.client = null;
+      gcalToken(true).then(()=>{ toast('📅 تم الربط مع Google Calendar','المواعيد الجديدة ستُضاف لتقويمك.'); openSettings(); }).catch(x=>{ e.textContent = gcalErr(x); });
+    };
+    const gs = m.querySelector('#gcSync'); if(gs) gs.onclick = ()=>{ gcalSyncPending(); closeModal(); };
+    const go = m.querySelector('#gcOff'); if(go) go.onclick = ()=>{ try{ if(GCal.token) google.accounts.oauth2.revoke(GCal.token); }catch(x){} GCal.token=null; data.gcal = Object.assign({}, data.gcal, {enabled:false}); save(); openSettings(); toast('أُوقف الربط مع Google Calendar'); };
     const n = m.querySelector('#sNotif'); if(n) n.onclick = async ()=>{ try{ await Notification.requestPermission(); }catch(e){} openSettings(); };
     m.querySelector('#sClose').onclick=()=>{ const nm=m.querySelector('#sName').value.trim(); if(nm!==data.profile.name){ data.profile.name=nm; save(); } closeModal(); render(); };
     m.querySelector('#sOut').onclick=async ()=>{ clearTimeout(saveTimer); try{ await Backend.save(user.uid,data); }catch(e){} closeModal(); await Backend.signOut(); if(!USE_FIREBASE) afterAuth(null); };
+  });
+}
+
+/* ---------------- بوابة الديون السرية ---------------- */
+function renderVaultGate(b){
+  const has = !!b.extra?.vault; const legacy = data.tasks.filter(t=>t.boxId===b.id).length;
+  $('#app').innerHTML = `
+  <div class="wrap" style="max-width:520px">
+    <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div></div>
+    <div class="auth" style="margin-top:2vh;padding:0">
+      <div class="logo" style="background:#5b5f6b">🔒</div>
+      <h1 style="font-size:1.5rem">${esc(b.name)}</h1>
+      <p class="c">${has ? 'قسم سري. أدخل كلمة السر لفتحه.' : 'فعّل القفل: الديون ستُشفَّر بكلمة السر ولن تظهر في أي مكان خارج هذا القسم.'}</p>
+      <form id="vForm" class="panel" style="margin:0">
+        <label class="field"><span>كلمة السر</span><input id="vP1" type="password" autocomplete="${has?'current-password':'new-password'}" minlength="6" required dir="ltr"></label>
+        ${has ? '' : `<label class="field"><span>أعد كتابة كلمة السر</span><input id="vP2" type="password" autocomplete="new-password" minlength="6" required dir="ltr"></label>
+          <div class="warn red" style="margin:0 0 12px">⚠️ كلمة السر لا تُحفظ في أي مكان. إذا نسيتها لا يمكن استرجاع الديون أبداً، فاحفظها عندك.</div>
+          ${legacy?`<div class="warn info" style="margin:0 0 12px">سيتم تشفير ${legacy} من الديون المسجلة سابقاً.</div>`:''}`}
+        <div class="err" id="vErr"></div>
+        <button class="btn block" id="vBtn">${has?'فتح':'تفعيل القفل والتشفير'}</button>
+        ${has?`<div style="text-align:center"><button type="button" class="link" id="vForgot" style="color:var(--muted);font-weight:500">نسيت كلمة السر؟</button></div>`:''}
+      </form>
+    </div>
+  </div>`;
+  $('#back').onclick = ()=>{ pendingDebt=null; view={name:'home'}; render(); };
+  setTimeout(()=>$('#vP1')?.focus(), 50);
+  $('#vForm').onsubmit = async e=>{
+    e.preventDefault(); const err=$('#vErr'), btn=$('#vBtn'); err.textContent='';
+    const p1 = $('#vP1').value;
+    if(!window.crypto?.subtle){ err.textContent='المتصفح لا يدعم التشفير هنا. افتح التطبيق من رابطه https.'; return; }
+    if(has){
+      if(Date.now() < Vault.until){ err.textContent=`محاولات كثيرة، انتظر ${Math.ceil((Vault.until-Date.now())/1000)} ثانية.`; return; }
+      btn.disabled=true; btn.textContent='جارٍ الفتح…';
+      try{ await vaultUnlock(b, p1); Vault.fails=0; render(); afterVaultOpen(b); }
+      catch(x){ Vault.fails++; if(Vault.fails>=5){ Vault.until=Date.now()+60000; Vault.fails=0; } err.textContent='كلمة السر غير صحيحة.'; btn.disabled=false; btn.textContent='فتح'; $('#vP1').value=''; }
+    } else {
+      const p2 = $('#vP2').value;
+      if(p1.length<6){ err.textContent='اجعل كلمة السر 6 أحرف على الأقل.'; return; }
+      if(p1!==p2){ err.textContent='كلمتا السر غير متطابقتين.'; return; }
+      btn.disabled=true; btn.textContent='جارٍ التشفير…';
+      try{ await vaultSetup(b, p1); render(); toast('🔒 تم تفعيل القفل','الديون مشفّرة الآن ولن تظهر خارج هذا القسم.'); afterVaultOpen(b); }
+      catch(x){ err.textContent='تعذّر التفعيل، تحقق من الاتصال وحاول مرة أخرى.'; btn.disabled=false; btn.textContent='تفعيل القفل والتشفير'; }
+    }
+  };
+  const fg=$('#vForgot'); if(fg) fg.onclick=()=>openModal(`<h3>نسيت كلمة السر؟</h3>
+    <p style="margin-top:0;line-height:1.8;color:var(--muted)">الديون مشفّرة بكلمة السر نفسها، ولا توجد نسخة منها بدون تشفير، لذلك لا يمكن استرجاعها. يمكنك فقط حذف بيانات الديون المشفّرة والبدء من جديد بكلمة سر جديدة.</p>
+    <label class="field"><span>للتأكيد اكتب: حذف الديون</span><input id="fgT"></label><div class="err" id="fgE"></div>
+    <div class="actions"><button class="btn ghost" id="fgNo">إلغاء</button><button class="btn danger" id="fgYes">حذف والبدء من جديد</button></div>`, m=>{
+    m.querySelector('#fgNo').onclick=closeModal;
+    m.querySelector('#fgYes').onclick=()=>{ if(m.querySelector('#fgT').value.trim()!=='حذف الديون'){ m.querySelector('#fgE').textContent='اكتب العبارة كما هي.'; return; }
+      delete b.extra.vault; data.tasks=data.tasks.filter(t=>t.boxId!==b.id); save(); closeModal(); render(); };
+  });
+}
+function afterVaultOpen(b){
+  if(pendingDebt){ const pd=pendingDebt; pendingDebt=null; pd.prefill.boxRef='id:'+b.id; openTaskForm({prefill:pd.prefill, heard:pd.heard, missing:pd.prefill.missing, fromVoice:true, boxId:b.id}); }
+}
+function openVaultPassword(b){
+  openModal(`<h3>🔑 تغيير كلمة السر</h3>
+    <label class="field"><span>كلمة السر الجديدة</span><input id="np1" type="password" autocomplete="new-password" dir="ltr"></label>
+    <label class="field"><span>أعد كتابتها</span><input id="np2" type="password" autocomplete="new-password" dir="ltr"></label>
+    <div class="err" id="npE"></div>
+    <div class="actions"><button class="btn ghost" id="npNo">إلغاء</button><button class="btn" id="npYes">حفظ</button></div>`, m=>{
+    m.querySelector('#npNo').onclick=closeModal;
+    m.querySelector('#npYes').onclick=async ()=>{ const a=m.querySelector('#np1').value, c=m.querySelector('#np2').value, e=m.querySelector('#npE');
+      if(a.length<6){ e.textContent='6 أحرف على الأقل.'; return; } if(a!==c){ e.textContent='غير متطابقتين.'; return; }
+      e.textContent='جارٍ إعادة التشفير…'; try{ await vaultSetup(b, a); closeModal(); toast('تم تغيير كلمة السر ✔','أُعيد تشفير الديون بالكلمة الجديدة.'); }catch(x){ e.textContent='تعذّر الحفظ، حاول مرة أخرى.'; } };
   });
 }
 
@@ -1233,9 +1469,10 @@ function openSettings(){
 function renderBox(){
   const b = boxById(view.id); if(!b){ view={name:'home'}; return render(); }
   const k = kindOfBox(b);
+  if(isSecretBox(b) && !isUnlocked(b)) return renderVaultGate(b);
   const tasks = sortTasks(data.tasks.filter(t=>t.boxId===b.id));
   const pending = tasks.filter(t=>!t.done).length;
-  const noTasks = ['follow','weather','sites'].includes(k);
+  const noTasks = NO_TASK_KINDS.includes(k);
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
@@ -1318,13 +1555,14 @@ function specialPanel(b){
     const c = apptConflicts().filter(([a,bb])=>a.boxId===b.id||bb.boxId===b.id);
     return c.length ? `<div class="panel"><h2>⚡ تعارض في المواعيد</h2>${c.map(([a,bb])=>`<div class="warn">«${esc(a.title)}» (${esc(dueText(a))}) و«${esc(bb.title)}» (${esc(dueText(bb))}) بينهما أقل من ساعة.</div>`).join('')}</div>` : '';
   }
+  const lockBar = isSecretBox(b) ? `<div class="warn info" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:0"><span style="flex:1">🔒 سري ومشفّر · يُقفل تلقائياً بعد 3 دقائق أو عند الخروج من التطبيق</span><button class="btn small" id="vLock">قفل الآن</button><button class="btn small ghost" id="vPass">تغيير كلمة السر</button></div>` : '';
   if(PLAN_KINDS.includes(k)){
     const plans = data.tasks.filter(t=>t.boxId===b.id && t.plan);
-    if(!plans.length) return `<div class="panel"><h2>📊 جدول السداد</h2><div class="empty">سجّل ${k==='debt'?'ديناً':'قسطاً'} بالصوت أو «＋ إضافة» وسيظهر جدول السداد هنا.<br>مثال: «${k==='debt'?'سجل في الديون عليّ ألفين لفلان تستحق أول الشهر':'قسط السيارة ألف وخمس مئة كل شهر يوم خمسة وعشرين على 12 قسط'}»</div></div>`;
+    if(!plans.length) return lockBar + `<div class="panel"><h2>📊 جدول السداد</h2><div class="empty">سجّل ${k==='debt'?'ديناً':'قسطاً'} بالصوت أو «＋ إضافة» وسيظهر جدول السداد هنا.<br>مثال: «${k==='debt'?'سجل في الديون عليّ ألفين لفلان تستحق أول الشهر':'قسط السيارة ألف وخمس مئة كل شهر يوم خمسة وعشرين على 12 قسط'}»</div></div>`;
     let tot=0, paid=0, monthDue=0; const month = todayStr().slice(0,7);
     plans.forEach(t=>{ const s=planStats(t.plan); tot+=s.total; paid+=s.paid; t.plan.payments.forEach(p=>{ if(!p.paid && p.date.slice(0,7)<=month) monthDue+=p.amount; }); });
     const pct = tot ? Math.round(paid/tot*100) : 0;
-    return `<div class="panel"><h2>📊 جدول السداد</h2>
+    return lockBar + `<div class="panel"><h2>📊 جدول السداد</h2>
       <div class="stat-row"><div class="stat"><div class="l">المجموع الكلي</div><div class="v">${money(tot)}</div></div><div class="stat"><div class="l">المدفوع</div><div class="v" style="color:var(--green)">${money(paid)}</div></div><div class="stat"><div class="l">المتبقي</div><div class="v">${money(tot-paid)}</div></div><div class="stat"><div class="l">مستحق حتى نهاية الشهر</div><div class="v">${money(monthDue)}</div></div></div>
       <div class="bar"><i style="width:${pct}%;background:var(--green)"></i></div><div class="empty">نسبة الإنجاز ${pct}%</div>
       ${plans.map((t,i)=>planBlock(t, i===0)).join('')}
@@ -1332,6 +1570,8 @@ function specialPanel(b){
   }
   if(k==='follow') return followPanel(b);
   if(k==='sites') return sitesPanel(b);
+  if(k==='traffic') return trafficPanel(b);
+  if(k==='books') return booksPanel(b);
   if(k==='weather') return weatherPanel(b);
   return '';
 }
@@ -1490,8 +1730,11 @@ function sitesCommand(text){
     siteForm(b, null, !!name, {name, url: url||''});
     return true;
   }
+  if(/زحمه|الزحمه|الزحام/.test(n) && !/^(سجل|اضف|ذكرني)/.test(n)){ let tb = data.boxes.find(x=>kindOfBox(x)==='traffic'); if(!tb){ tb=newBoxFromPreset(PRESETS.find(x=>x.key==='traffic')); data.boxes.push(tb); save(); } if(tb.hidden){ tb.hidden=false; save(); } view={name:'box', id:tb.id}; render(); window.scrollTo(0,0); return true; }
   if(/^(افتح|اعرض|وريني|ودني|روح)/.test(n)){
     const target = n.replace(/^(افتح|اعرض|وريني|ودني|روح)( لي| ل)?\s*/,'').replace(/^(الي|الى)\s+/,'').replace(/^موقع\s+/,'').trim();
+    const bx = data.boxes.find(x=>target && (normTok(x.name)===target || (target.length>2 && normTok(x.name).includes(target))) && kindOfBox(x)!=='sites');
+    if(bx && !/^(مواقعي|المواقع)$/.test(target)){ if(bx.hidden){ bx.hidden=false; save(); } view={name:'box', id:bx.id}; render(); window.scrollTo(0,0); return true; }
     if(/^(مواقعي|المواقع|مربع مواقعي)$/.test(target)){ ensureBox(); view={name:'box', id:b.id}; render(); window.scrollTo(0,0); return true; }
     if(b && target){
       const it = (b.extra?.items||[]).find(i=>{ const nn=normTok(i.name); return nn===target || nn.includes(target) || target.includes(nn); });
@@ -1505,6 +1748,144 @@ function sitesCommand(text){
     }
   }
   return false;
+}
+
+/* ---------------- زحمة الرياض ----------------
+   المستوى «الآن» تقدير حسب أوقات الذروة المعتادة في الرياض (أيام الدوام، الويكند، رمضان) —
+   لا توجد خدمة زحمة مجانية بدون مفتاح، لذلك الزحمة الحية الفعلية من Google Maps بزر واحد. */
+const TR_LEVELS = [{l:'منخفضة', c:'green', e:'🟢'}, {l:'متوسطة', c:'yellow', e:'🟡'}, {l:'عالية', c:'red', e:'🔴'}];
+const TR_PROFILE = {
+  work: [[0,6,0],[6,6.5,1],[6.5,8.75,2],[8.75,12,1],[12,15.5,2],[15.5,17,1],[17,19,1],[19,22.5,1],[22.5,24,0]],
+  thu:  [[0,6,0],[6,6.5,1],[6.5,8.75,2],[8.75,12,1],[12,15.5,2],[15.5,17,1],[17,24,2]],
+  fri:  [[0,2,1],[2,11,0],[11,13.5,1],[13.5,16,0],[16,19,1],[19,24,2]],
+  sat:  [[0,2,1],[2,11,0],[11,17,0],[17,23,1],[23,24,0]],
+  ramadan: [[0,2,2],[2,9.5,0],[9.5,13,1],[13,18.5,2],[18.5,20,0],[20,24,2]],
+  ramadanWe: [[0,3,2],[3,13,0],[13,17,1],[17,18.5,2],[18.5,20,0],[20,24,2]]
+};
+const ROADS = [['طريق الملك فهد',24.7136,46.6753],['الدائري الشمالي',24.7766,46.6900],['الدائري الشرقي',24.7357,46.7790],['طريق الملك عبدالله',24.7360,46.7010],['طريق مكة',24.6900,46.6870],['الدائري الجنوبي',24.6000,46.7300],['طريق الملك سلمان',24.8290,46.6420],['طريق الإمام سعود',24.7690,46.7380]];
+const trafficMapUrl = (lat=24.7136, lon=46.6753, z=12) => `https://www.google.com/maps/@${lat},${lon},${z}z/data=!5m1!1e1`;
+function riyadhClock(d=new Date()){
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Riyadh', hour:'numeric', minute:'numeric', weekday:'short', hour12:false}).formatToParts(d).map(x=>[x.type,x.value]));
+  const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday);
+  let ramadan = false; try{ ramadan = parseInt(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{month:'numeric', timeZone:'Asia/Riyadh'}).format(d),10)===9; }catch(e){}
+  return {wd, h:(Number(parts.hour)%24) + Number(parts.minute)/60, ramadan};
+}
+function trProfile(wd, ramadan){ if(ramadan) return (wd===5||wd===6) ? TR_PROFILE.ramadanWe : TR_PROFILE.ramadan; return wd===4 ? TR_PROFILE.thu : wd===5 ? TR_PROFILE.fri : wd===6 ? TR_PROFILE.sat : TR_PROFILE.work; }
+const trLevelAt = (prof, h) => (prof.find(([a,b])=>h>=a && h<b) || [0,0,0])[2];
+const fmtH = h => { const hh=Math.floor(h)%24, mm=Math.round((h-Math.floor(h))*60); return fmtTime(new Date(2000,0,1,hh,mm)); };
+function trafficNow(){
+  const c = riyadhClock(); const prof = trProfile(c.wd, c.ramadan); const level = trLevelAt(prof, c.h);
+  let next = '';
+  for(let h=c.h+0.25; h<24; h+=0.25){ const l = trLevelAt(prof, h); if(l!==level){ const seg = prof.find(([a,b])=>h>=a&&h<b); next = `${l>level?'متوقع تزيد':'متوقع تخف'} إلى ${TR_LEVELS[l].l} الساعة ${fmtH(seg?seg[0]:h)}`; break; } }
+  return {level, next, c, prof};
+}
+function trafficPanel(b){
+  const tr = trafficNow(); const L = TR_LEVELS[tr.level];
+  const hours = [...Array(19)].map((_,i)=>i+5);
+  return `<div class="panel" style="border:2px solid var(--${L.c})">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div style="font-size:3rem;line-height:1">${L.e}</div>
+        <div style="flex:1;min-width:180px"><div style="color:var(--muted);font-size:.9rem">زحمة الرياض الآن · ${DAYS[tr.c.wd]} ${fmtH(tr.c.h)}${tr.c.ramadan?' · رمضان':''}</div>
+          <div style="font-size:2rem;font-weight:800;color:var(--${L.c})">${L.l}</div>
+          ${tr.next?`<div style="font-size:.92rem">${esc(tr.next)}</div>`:''}</div>
+      </div>
+      <a class="btn block" style="margin-top:14px;font-size:1.05rem;padding:14px" href="${trafficMapUrl()}" target="_blank" rel="noopener">🗺️ افتح خريطة الزحمة الحية في Google Maps</a>
+      <div class="small-note">المستوى أعلاه <b>تقدير</b> حسب أوقات الذروة المعتادة في الرياض (الدوام، المدارس، نهاية الأسبوع، رمضان). الزحمة الفعلية لحظة بلحظة تظهر في خريطة Google باللون الأحمر والأصفر والأخضر.</div>
+    </div>
+    <div class="panel"><h2>⏱️ كم يأخذ مشواري الآن؟</h2>
+      <div class="inline-form" style="margin-top:0"><label class="field" style="min-width:200px"><span>إلى أين؟</span><input id="trDest" placeholder="مثال: مطار الملك خالد" value="${esc(b.extra?.lastDest||'')}"></label><button class="btn" id="trGo">احسب الوقت</button></div>
+      <div class="small-note">يفتح Google Maps بالمسار من موقعك الحالي ووقت الوصول حسب الزحمة الحية.</div>
+      ${(b.extra?.places||[]).length?`<div class="city-btns">${b.extra.places.map((pl,i)=>`<button class="btn small ghost" data-pl="${i}">📍 ${esc(pl)}</button>`).join('')}</div>`:''}
+    </div>
+    <div class="panel"><h2>🛣️ الطرق الرئيسية</h2>
+      <div class="city-btns">${ROADS.map(([n,la,lo])=>`<a class="btn small ghost" href="${trafficMapUrl(la,lo,14)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>
+    </div>
+    <div class="panel"><h2>📊 الزحمة المتوقعة اليوم</h2>
+      <div class="week" style="height:90px">${hours.map(h=>{ const l=trLevelAt(tr.prof, h+0.5); return `<div class="d" title="${fmtH(h)}: ${TR_LEVELS[l].l}"><i style="height:${[22,50,78][l]}px;background:var(--${TR_LEVELS[l].c});opacity:${Math.floor(tr.c.h)===h?1:.55}"></i>${h%3===0?(h>12?h-12:h):''}</div>`; }).join('')}</div>
+      <div class="small-note">🟢 منخفضة · 🟡 متوسطة · 🔴 عالية — العمود الأغمق هو الساعة الحالية.</div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden"><iframe title="خريطة الرياض" src="https://maps.google.com/maps?q=24.7136,46.6753&z=11&layer=t&output=embed" style="width:100%;height:320px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>`;
+}
+function bindTraffic(b){
+  b.extra = b.extra || {};
+  const go = dest=>{ dest = (dest||'').trim(); if(!dest){ toast('اكتب وجهتك'); return; }
+    b.extra.lastDest = dest; b.extra.places = [dest, ...(b.extra.places||[]).filter(x=>x!==dest)].slice(0,6); save();
+    const l = document.createElement('a'); l.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest+' الرياض')}&travelmode=driving`; l.target='_blank'; l.rel='noopener'; document.body.appendChild(l); l.click(); l.remove(); };
+  $('#trGo').onclick = ()=>go($('#trDest').value);
+  $('#trDest').onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); go($('#trDest').value); } };
+  document.querySelectorAll('[data-pl]').forEach(bt=>bt.onclick=()=>go(b.extra.places[+bt.dataset.pl]));
+}
+
+/* ---------------- كتبي ---------------- */
+const BOOK_ST = {reading:{l:'أقرأه الآن', c:'#2f5d93', bg:'#e8f0fb'}, want:{l:'أريد قراءته', c:'#a67c00', bg:'#fdf3d6'}, done:{l:'أنهيته', c:'var(--green)', bg:'#e1f2e7'}};
+let booksFilter = 'all';
+function booksPanel(b){
+  const bk = b.extra?.books || []; const yr = String(new Date().getFullYear());
+  const doneYr = bk.filter(x=>x.status==='done' && (x.end||'').startsWith(yr)).length;
+  const pages = bk.reduce((s,x)=>s + (x.status==='done' ? (+x.pages||+x.page||0) : (+x.page||0)), 0);
+  const order = {reading:0, want:1, done:2};
+  const list = bk.filter(x=>booksFilter==='all' || x.status===booksFilter).sort((a,c)=>order[a.status]-order[c.status] || (c.updated||0)-(a.updated||0));
+  return `<div class="panel">
+    <div class="add-row"><h2 style="margin:0">📚 كتبي</h2><button class="btn small" id="bkAdd">＋ إضافة كتاب</button></div>
+    <div class="stat-row"><div class="stat"><div class="l">أقرأ الآن</div><div class="v">${bk.filter(x=>x.status==='reading').length}</div></div><div class="stat"><div class="l">أنهيت في ${yr}</div><div class="v" style="color:var(--green)">${doneYr}</div></div><div class="stat"><div class="l">قائمة الانتظار</div><div class="v">${bk.filter(x=>x.status==='want').length}</div></div><div class="stat"><div class="l">صفحات قرأتها</div><div class="v">${num(pages)}</div></div></div>
+    <div class="seg-mini" style="display:flex;width:100%;margin-top:12px">${[['all','الكل'],['reading','أقرأه الآن'],['want','أريد قراءته'],['done','أنهيته']].map(([k,l])=>`<button data-bf="${k}" class="${booksFilter===k?'on':''}" style="flex:1">${l}</button>`).join('')}</div>
+    ${list.length ? list.map(x=>{ const pct = x.pages ? Math.min(100, Math.round((+x.page||0)/x.pages*100)) : null; const st = BOOK_ST[x.status]||BOOK_ST.want;
+      return `<div class="fitem" data-bk="${x.id}">
+        <div class="h"><div style="flex:1"><b style="font-size:1.05rem">${esc(x.title)}</b>${x.author?`<div class="small-note" style="margin:2px 0 0">${esc(x.author)}</div>`:''}</div><span class="chip" style="background:${st.bg};color:${st.c}">${st.l}</span></div>
+        ${x.status==='reading' && x.pages ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="small-note" style="margin:0">صفحة ${num(x.page||0)} من ${num(x.pages)} · ${pct}%</div>
+          <div class="inline-form" style="margin-top:8px"><label class="field" style="max-width:150px"><span>وصلت صفحة</span><input type="number" inputmode="numeric" min="0" data-bkpage value="${esc(x.page||'')}"></label><button class="btn small" data-bksave>تحديث</button><button class="btn small ghost" data-bkplus>+10</button></div>`:''}
+        ${x.status==='done' ? `<div style="margin-top:6px">${[1,2,3,4,5].map(n=>`<button class="link" data-bkrate="${n}" style="font-size:1.3rem;padding:0 2px">${n<=(x.rating||0)?'★':'☆'}</button>`).join('')}${x.end?` <span class="small-note">أنهيته ${fmtDate.format(parseYmd(x.end))}</span>`:''}</div>`:''}
+        ${x.notes?`<div class="small-note">${esc(x.notes)}</div>`:''}
+        <div class="links">
+          ${x.status==='want'?`<button class="btn small" data-bkstart>▶ بدأت القراءة</button>`:''}
+          ${x.status==='reading'?`<button class="btn small" data-bkdone style="background:var(--green)">✔ أنهيته</button>`:''}
+          <button class="btn small ghost" data-bkedit>✏️ تعديل</button><button class="btn small ghost" data-bkdel style="color:var(--red)">🗑️ حذف</button>
+        </div></div>`; }).join('') : `<div class="empty" style="margin-top:10px">${bk.length?'لا توجد كتب في هذا التصنيف.':'أضف أول كتاب: اسمه ومؤلفه وعدد صفحاته، وتابع تقدمك فيه.'}</div>`}
+  </div>`;
+}
+function bookForm(b, x){
+  const isNew = !x; x = x || {status:'reading'};
+  openModal(`<h3>${isNew?'＋ كتاب جديد':'تعديل الكتاب'}</h3>
+    <label class="field"><span>اسم الكتاب</span><input id="bkT" value="${esc(x.title||'')}"></label>
+    <label class="field"><span>المؤلف</span><input id="bkA" value="${esc(x.author||'')}" placeholder="اختياري"></label>
+    <div class="two"><label class="field"><span>عدد الصفحات</span><input id="bkP" type="number" inputmode="numeric" min="0" value="${esc(x.pages||'')}"></label>
+      <label class="field"><span>وصلت صفحة</span><input id="bkC" type="number" inputmode="numeric" min="0" value="${esc(x.page||'')}"></label></div>
+    <div class="field"><span>الحالة</span><div class="seg" id="bkS">${Object.entries(BOOK_ST).map(([k,v])=>`<button type="button" data-v="${k}" class="${x.status===k?'on':''}">${v.l}</button>`).join('')}</div></div>
+    <label class="field"><span>ملاحظات أو اقتباس</span><textarea id="bkN">${esc(x.notes||'')}</textarea></label>
+    <div class="err" id="bkE"></div>
+    <div class="actions"><button class="btn ghost" id="bkNo">إلغاء</button><button class="btn" id="bkYes">${isNew?'إضافة':'حفظ'}</button></div>`, m=>{
+    let st = x.status; m.querySelectorAll('#bkS button').forEach(bt=>bt.onclick=()=>{ st=bt.dataset.v; m.querySelectorAll('#bkS button').forEach(y=>y.classList.toggle('on',y===bt)); });
+    setTimeout(()=>m.querySelector('#bkT').focus(), 50);
+    m.querySelector('#bkNo').onclick = closeModal;
+    m.querySelector('#bkYes').onclick = ()=>{
+      const title = m.querySelector('#bkT').value.trim(); if(!title){ m.querySelector('#bkE').textContent='اكتب اسم الكتاب.'; return; }
+      const pages = Number(m.querySelector('#bkP').value)||0; let page = Number(m.querySelector('#bkC').value)||0; if(pages && page>pages) page = pages;
+      const upd = {title, author:m.querySelector('#bkA').value.trim(), pages, page, status:st, notes:m.querySelector('#bkN').value.trim(), updated:Date.now()};
+      if(st==='reading' && !x.start) upd.start = todayStr(); if(st==='done' && !x.end) upd.end = todayStr();
+      b.extra.books = b.extra.books || [];
+      if(isNew) b.extra.books.push({id:uid(), created:Date.now(), ...upd}); else Object.assign(x, upd);
+      save(); closeModal(); renderBox(); toast(isNew?'تمت إضافة الكتاب ✔':'تم الحفظ ✔', title);
+    };
+  });
+}
+function bindBooks(b){
+  b.extra = b.extra || {}; b.extra.books = b.extra.books || [];
+  const bk = id => b.extra.books.find(x=>x.id===id);
+  $('#bkAdd').onclick = ()=>bookForm(b);
+  document.querySelectorAll('[data-bf]').forEach(bt=>bt.onclick=()=>{ booksFilter = bt.dataset.bf; renderBox(); });
+  document.querySelectorAll('.fitem[data-bk]').forEach(el=>{
+    const x = bk(el.dataset.bk); if(!x) return; const q = sel => el.querySelector(sel);
+    const setPage = v=>{ v = Math.max(0, Number(v)||0); if(x.pages) v = Math.min(v, x.pages); x.page = v; x.updated = Date.now();
+      if(x.pages && v>=x.pages){ x.status='done'; x.end = todayStr(); toast('🎉 أنهيت الكتاب', x.title); } save(); renderBox(); };
+    if(q('[data-bksave]')) q('[data-bksave]').onclick = ()=>setPage(q('[data-bkpage]').value);
+    if(q('[data-bkplus]')) q('[data-bkplus]').onclick = ()=>setPage((+x.page||0)+10);
+    if(q('[data-bkstart]')) q('[data-bkstart]').onclick = ()=>{ x.status='reading'; x.start = x.start||todayStr(); x.updated=Date.now(); save(); renderBox(); };
+    if(q('[data-bkdone]')) q('[data-bkdone]').onclick = ()=>{ x.status='done'; x.end=todayStr(); if(x.pages) x.page=x.pages; x.updated=Date.now(); save(); renderBox(); toast('🎉 أنهيت الكتاب', x.title); };
+    el.querySelectorAll('[data-bkrate]').forEach(bt=>bt.onclick=()=>{ x.rating = Number(bt.dataset.bkrate); save(); renderBox(); });
+    q('[data-bkedit]').onclick = ()=>bookForm(b, x);
+    q('[data-bkdel]').onclick = ()=>confirmBox('حذف الكتاب؟', `سيُحذف «${x.title}».`, ()=>{ const i = b.extra.books.indexOf(x); b.extra.books.splice(i,1); save(); renderBox();
+      toast('تم الحذف', x.title, null, {label:'تراجع', fn:()=>{ b.extra.books.splice(i,0,x); save(); render(); }}); });
+  });
 }
 
 /* ---------------- الطقس (Open-Meteo مجاني وبدون مفتاح) ---------------- */
@@ -1569,6 +1950,10 @@ function bindSpecial(b){
   }
   if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
   if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
+  if(isSecretBox(b)){
+    const lk=$('#vLock'); if(lk) lk.onclick=()=>lockVaults();
+    const vp=$('#vPass'); if(vp) vp.onclick=()=>openVaultPassword(b, 'change');
+  }
   if(PLAN_KINDS.includes(k)){
     document.querySelectorAll('details.plan').forEach(dt=>{
       const t = data.tasks.find(z=>z.id===dt.dataset.plan); if(!t) return;
@@ -1587,6 +1972,8 @@ function bindSpecial(b){
     document.querySelectorAll('[data-fdel]').forEach(bt=>bt.onclick=()=>{ x.items=x.items.filter(i=>i.id!==bt.dataset.fdel); save(); renderBox(); });
   }
   if(k==='sites') bindSites(b);
+  if(k==='traffic') bindTraffic(b);
+  if(k==='books') bindBooks(b);
   if(k==='weather'){
     const setCity = (name, lat, lon)=>{ x.city=name; x.lat=lat; x.lon=lon; delete wxMem[b.id]; safeDel('pa_wx_'+b.id); save(); renderBox(); fetchWeather(b, true); };
     document.querySelectorAll('[data-city]').forEach(bt=>bt.onclick=()=>{ const c=CITIES.find(z=>z[0]===bt.dataset.city); setCity(c[0],c[1],c[2]); });
@@ -1605,7 +1992,7 @@ function bindSpecial(b){
 /* ---------------- نموذج المهمة / بطاقة التأكيد ---------------- */
 function boxOptions(cur){
   const own = data.boxes.map(b=>`<option value="id:${b.id}" ${cur==='id:'+b.id?'selected':''}>${b.icon} ${esc(b.name)}${b.hidden?' (مخفي)':''}</option>`).join('');
-  const miss = PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key) && !['follow','weather','sites'].includes(p.key)).map(p=>`<option value="preset:${p.key}" ${cur==='preset:'+p.key?'selected':''}>${p.icon} ${esc(p.name)} (مربع جديد)</option>`).join('');
+  const miss = PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key) && !NO_TASK_KINDS.includes(p.kind)).map(p=>`<option value="preset:${p.key}" ${cur==='preset:'+p.key?'selected':''}>${p.icon} ${esc(p.name)} (مربع جديد)</option>`).join('');
   return (cur ? '' : '<option value="">— اختر المربع —</option>') + own + miss;
 }
 function openTaskForm(opts={}){
@@ -1623,6 +2010,7 @@ function openTaskForm(opts={}){
   }
   const missing = new Set(opts.missing||[]);
   const isNew = !t;
+  let confirmed = false; const saveLabel = opts.fromVoice?'احفظ':isNew?'إضافة':'حفظ';
 
   const draw = ()=>{
     const k = refKind(f.boxRef); const plan = PLAN_KINDS.includes(k);
@@ -1630,7 +2018,7 @@ function openTaskForm(opts={}){
     const dayOf = d => d ? parseYmd(d).getDay() : '';
     const seg = (name, o, cur, cls='') => `<div class="seg ${cls}" data-name="${name}">${Object.entries(o).map(([kk,l])=>`<button type="button" data-v="${kk}" class="${String(kk)===String(cur)?'on':''}">${typeof l==='object'?l.l:l}</button>`).join('')}</div>`;
     const askedList = [...missing].filter(m=>!(f[m==='box'?'boxRef':m]));
-    const askLabels = {box:'في أي مربع؟', title:'ما اسم المهمة؟', amount:'كم المبلغ؟', date:'ما التاريخ؟', count:'كم عدد الدفعات؟'};
+    const askLabels = {box:'في أي مربع؟', title:'ما اسم المهمة؟', amount:'كم المبلغ؟', date:'ما التاريخ؟', time:'ما الوقت؟', count:'كم عدد الدفعات؟'};
     return `<h3>${opts.fromVoice?'✅ تأكيد ما فهمته':isNew?'＋ إضافة':'تعديل'}</h3>
       ${opts.heard?`<div class="heard"><b>سمعت / قرأت:</b>«${esc(opts.heard)}»</div>`:''}
       ${askedList.length?`<div class="warn" style="margin:0 0 12px">❓ أحتاج منك: ${askedList.map(m=>askLabels[m]).join(' · ')}</div>`:''}
@@ -1649,7 +2037,8 @@ function openTaskForm(opts={}){
         <label class="field ${ask('date')}"><span>${ask('date')?'❓ ':''}${plan?'تاريخ أول دفعة':k==='spend'?'تاريخ الشراء':'التاريخ'}</span><input type="date" id="fDate" value="${esc(f.date)}"></label>
         <label class="field"><span>اليوم</span><select id="fDay"><option value="">—</option>${DAYS.map((d,i)=>`<option value="${i}" ${dayOf(f.date)===i?'selected':''}>${d}</option>`).join('')}</select></label>
       </div>
-      ${k==='spend'?`<label class="check"><input type="checkbox" id="fBought" ${f.bought?'checked':''}> تم الشراء (يُحسب في المصروف ولا يُسأل عنه)</label>`:`<label class="field"><span>الوقت</span><input type="time" id="fTime" value="${esc(f.time)}"></label>`}
+      ${k==='spend'?`<label class="check"><input type="checkbox" id="fBought" ${f.bought?'checked':''}> تم الشراء (يُحسب في المصروف ولا يُسأل عنه)</label>`:`<label class="field ${ask('time')}"><span>${ask('time')?'❓ ':''}الوقت</span><input type="time" id="fTime" value="${esc(f.time)}"></label>`}
+      ${k==='appt' && gcalOn() ? `<label class="check"><input type="checkbox" id="fGcal" ${f.gcal!==false?'checked':''}> 📅 ${t?.gcalId?'حدّثه أيضاً في':'أضفه أيضاً إلى'} Google Calendar</label>`:''}
       ${k==='spend'?'':`<div class="field"><span>الأهمية</span>${seg('priority', PRIO, f.priority, 'prio')}</div>`}
       ${plan||k==='spend'?'':`<div class="field"><span>التكرار</span>${seg('repeat', REPEAT, f.repeat)}</div>`}
       ${k==='spend'?'':`<div class="field"><span>التنبيه قبل الموعد</span>${seg('remind', REMIND, f.remind)}</div>`}
@@ -1664,11 +2053,13 @@ function openTaskForm(opts={}){
     const k = () => refKind(f.boxRef);
     const updWarn = ()=>{
       const w = []; const nt = normTok(f.title||'').trim();
-      if(nt && f.date){ const dup = data.tasks.find(x=>x!==t && normTok(x.title||'').trim()===nt && (x.date===f.date || x.plan?.payments?.[0]?.date===f.date)); if(dup) w.push(`<div class="warn">⚠️ توجد مهمة مشابهة بنفس العنوان والتاريخ في «${esc(boxById(dup.boxId)?.name||'')}»، تأكد حتى لا تتكرر.</div>`); }
+      if(nt && f.date){ const dup = data.tasks.find(x=>x!==t && (k()==='debt' || !isSecretTask(x)) && normTok(x.title||'').trim()===nt && (x.date===f.date || x.plan?.payments?.[0]?.date===f.date)); if(dup) w.push(`<div class="warn">⚠️ توجد مهمة مشابهة بنفس العنوان والتاريخ في «${esc(boxById(dup.boxId)?.name||'')}»، تأكد حتى لا تتكرر.</div>`); }
       if(k()==='appt' && f.date && f.time){ const fake = {id:'__new', title:f.title||'الموعد الجديد', date:f.date, time:f.time, boxId:'x'};
         const others = data.tasks.filter(x=>x!==t && !x.done && x.time && kindOfBox(boxById(x.boxId))==='appt' && dueOf(x));
         const d0 = dueOf(fake); const c = others.find(x=>Math.abs(dueOf(x)-d0) < 3600000);
         if(c) w.push(`<div class="warn red">⚡ تعارض: لديك «${esc(c.title)}» ${esc(dueText(c))}.</div>`); }
+      if(P && P.timeGuessed && f.time && f.time===P.time) w.push(`<div class="warn">⏱️ فهمت الوقت ${esc(fmtTime(new Date('2000-01-01T'+f.time)))} — تأكد أنه صباحاً/مساءً كما تقصد.</div>`);
+      if(P && P.dateGuessed && f.date && f.date===P.date) w.push(`<div class="warn">📆 لم تذكر اليوم، افترضت ${esc(dayLabel(parseYmd(f.date)))} — تأكد منه.</div>`);
       g('fWarn').innerHTML = w.join('');
       const pp = g('planPrev'); if(pp){ const a=Number(f.amount)||0, n=Math.max(1,Number(f.count)||1);
         pp.textContent = a ? (k()==='debt' ? `سيُقسَّم ${money(a)} على ${n} ${n>1?'دفعات':'دفعة'} × ${money(Math.round(a/n*100)/100)} ${f.freq==='yearly'?'سنوياً':'شهرياً'}` : `${n} قسط × ${money(a)} = ${money(a*n)} ${f.freq==='yearly'?'سنوياً':'شهرياً'}`) + (!f.count?' (إذا تركت العدد فارغاً: '+(k()==='debt'?'1':'12')+')':'') : 'اكتب المبلغ وعدد الدفعات لإنشاء جدول السداد.'; }
@@ -1680,6 +2071,8 @@ function openTaskForm(opts={}){
       [['fTitle','title'],['fAmount','amount'],['fPerson','person'],['fCount','count'],['fNotes','notes'],['fTime','time']].forEach(([id,key])=>{ const el=g(id); if(el) el.oninput=()=>{ f[key]=el.value; updWarn(); }; });
       const fr=g('fFreq'); if(fr) fr.onchange=()=>{ f.freq=fr.value; updWarn(); };
       const bo=g('fBought'); if(bo) bo.onchange=()=>{ f.bought=bo.checked; };
+      const gc=g('fGcal'); if(gc) gc.onchange=()=>{ f.gcal=gc.checked; };
+      m.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',()=>{ confirmed=false; const sb=g('fSave'); if(sb) sb.textContent=saveLabel; }));
       const dEl=g('fDate'), dayEl=g('fDay');
       dEl.oninput = dEl.onchange = ()=>{ f.date=dEl.value; dayEl.value = dEl.value ? parseYmd(dEl.value).getDay() : ''; updWarn(); };
       dayEl.onchange=()=>{ if(dayEl.value==='') return; const want=Number(dayEl.value); const d=new Date(); d.setHours(0,0,0,0); while(d.getDay()!==want) d.setDate(d.getDate()+1); dEl.value=ymd(d); f.date=dEl.value; updWarn(); };
@@ -1698,9 +2091,19 @@ function openTaskForm(opts={}){
     if(!f.title){ err.textContent='اكتب الاسم.'; return; }
     if((kk==='spend'||plan) && !(Number(f.amount)>0)){ err.textContent='اكتب المبلغ.'; return; }
     if((plan || kk==='spend') && !f.date){ err.textContent='اختر التاريخ.'; return; }
+    if(kk==='appt' && !f.date){ err.textContent='❓ حدد تاريخ الموعد قبل الحفظ.'; return; }
+    if(kk==='appt' && !confirmed){
+      const issues = [];
+      if(!f.time) issues.push('لم تحدد الوقت، سيُحفظ موعداً لليوم كاملاً');
+      if(P && P.timeGuessed && f.time===P.time) issues.push(`الوقت ${fmtTime(new Date('2000-01-01T'+f.time))} مفهوم تقديرياً`);
+      if(P && P.dateGuessed && f.date===P.date) issues.push(`التاريخ ${dayLabel(parseYmd(f.date))} مفترض`);
+      const nt = normTok(f.title).trim(); if(data.tasks.some(x=>x!==t && !isSecretTask(x) && normTok(x.title||'').trim()===nt && x.date===f.date)) issues.push('يوجد موعد بنفس العنوان والتاريخ');
+      if(issues.length){ confirmed = true; err.innerHTML = `<div class="warn" style="margin:0">⚠️ قبل الحفظ: ${issues.map(esc).join(' · ')}.<br>راجعها، ثم اضغط «تأكيد الحفظ».</div>`; m.querySelector('#fSave').textContent='تأكيد الحفظ'; return; }
+    }
     let createdBox = null, box;
     if(f.boxRef.startsWith('preset:')){ const key=f.boxRef.slice(7); box = data.boxes.find(b=>b.preset===key); if(!box){ box = newBoxFromPreset(PRESETS.find(p=>p.key===key)); data.boxes.push(box); createdBox = box; } }
     else box = boxById(f.boxRef.slice(3));
+    if(isSecretBox(box) && !isUnlocked(box)){ if(createdBox) data.boxes = data.boxes.filter(b=>b!==createdBox); err.textContent='قسم الديون مقفل. افتحه بكلمة السر أولاً ثم سجّل الدين من داخله.'; return; }
     if(box.hidden) box.hidden = false;
     const fields = {boxId:box.id, title:f.title, date:f.date, time:kk==='spend'?'':(f.time||''), priority:kk==='spend'?'low':f.priority, repeat:(plan||kk==='spend')?'once':f.repeat, remind:kk==='spend'?0:Number(f.remind)||0, notes:(f.notes||'').trim(),
       amount: f.amount!=='' && f.amount!=null ? Number(f.amount) : null, person:(f.person||'').trim(), direction: kk==='debt' ? f.direction : undefined, snoozedUntil:null, remindedKey:null, askedKey:null};
@@ -1711,6 +2114,7 @@ function openTaskForm(opts={}){
     if(t){ Object.assign(t, fields); task = t; }
     else { task = {id:uid(), done:false, created:Date.now(), ...fields}; data.tasks.push(task); }
     save(); closeModal(); render(); tick();
+    if(kk==='appt' && gcalOn() && f.gcal!==false && task.date) gcalPush(task);
     const summary = `${task.title}${task.amount?` · ${money(task.amount)}`:''} · ${dueText(task)} · ${box.name}`;
     toast(t ? 'تم الحفظ ✔' : 'تم التسجيل ✔', summary, null, {label:'تراجع', fn:()=>{
       if(before){ Object.keys(t).forEach(key=>delete t[key]); Object.assign(t, before); }
@@ -1733,7 +2137,7 @@ function tick(){
   if(!data || !user || view.name==='auth' || view.name==='onboard' || view.name==='loading') return;
   const now = Date.now(); let changed=false;
   data.tasks.forEach(t=>{
-    if(t.done || !boxById(t.boxId)) return;
+    if(t.done || !boxById(t.boxId) || isSecretTask(t)) return;
     const due = dueOf(t); if(!due) return; const key = due.getTime();
     const r = Number(t.remind)||0;
     const fire = (r && now >= key - r*60000 && now < key) || (!r && now >= key && now < key + 6*3600000);
@@ -1758,7 +2162,7 @@ function processAsk(){
   if(askOpen || $('#modal-root').innerHTML || listening) return;
   while(askQueue.length){
     const t = data.tasks.find(x=>x.id===askQueue[0]);
-    if(!t || t.done || stateOf(t)!=='overdue' || t.askedKey===dueOf(t)?.getTime()){ askQueue.shift(); continue; }
+    if(!t || t.done || isSecretTask(t) || stateOf(t)!=='overdue' || t.askedKey===dueOf(t)?.getTime()){ askQueue.shift(); continue; }
     break;
   }
   if(!askQueue.length) return;
@@ -1796,7 +2200,7 @@ function processAsk(){
   try{ await Backend.init(); }catch(e){ $('#app').innerHTML = `<div class="auth"><div class="logo">!</div><p class="c">تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد تحميل الصفحة.</p></div>`; return; }
   Backend.onAuth(u=>afterAuth(u));
   setInterval(tick, 20000);
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tick(); else flushSave(); });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tick(); else { flushSave(); lockVaults(); } });
   window.addEventListener('pagehide', flushSave);
 })();
 </script>
