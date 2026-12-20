@@ -168,6 +168,18 @@ table.yr th{color:var(--muted);font-weight:500}
 .wx-day{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:.82rem}
 .wx-day .e{font-size:1.5rem}
 .city-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+.site{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.site.dragging{opacity:.4}.site.over{border-color:var(--accent)}
+.site .sh{display:flex;align-items:center;gap:10px}
+.site .fav{flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;font-size:1.3rem;font-weight:800;color:var(--accent)}
+.site .sn{font-weight:800;font-size:1.05rem;line-height:1.35;flex:1}
+.site .su{font-size:.8rem;color:var(--muted);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.site .su.none{color:#a67c00;direction:rtl}
+.site .open{font-size:1.05rem;padding:13px}
+.site .tools{display:flex;gap:4px;justify-content:space-between}
+.site .tools button{border:none;background:var(--bg);border-radius:10px;min-width:40px;height:40px;font-size:1rem}
+.site .grip{cursor:grab;color:var(--muted)}
 
 /* forms & modal */
 .field{display:block;margin-bottom:12px}
@@ -270,7 +282,8 @@ const PRESETS = [
   {key:'walk', name:'المشي اليومي وعدد الخطوات', icon:'🚶', color:'#dff0e6', kind:'walk'},
   {key:'hospital', name:'مواعيد المستشفى', icon:'🏥', color:'#f5dfe0', kind:'appt'},
   {key:'follow', name:'متابعة الجديد', icon:'🔎', color:'#e6eef3', kind:'follow'},
-  {key:'weather', name:'المناخ', icon:'🌤️', color:'#dcebf6', kind:'weather'}
+  {key:'weather', name:'المناخ', icon:'🌤️', color:'#dcebf6', kind:'weather'},
+  {key:'sites', name:'مواقعي', icon:'🔗', color:'#e3efed', kind:'sites'}
 ];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
@@ -283,6 +296,8 @@ const DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء
 const GLOW_DEFAULT_MIN = 60;
 const PLAN_KINDS = ['debt','installment'];
 const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>';
+// بطاقات جاهزة بالاسم فقط — بلا أي رابط. كل مستخدم يلصق روابطه فتُحفظ في حسابه وحده.
+const DEFAULT_SITES = ['أسرتي الجميلة — رب الأسرة الخاص بي','أسرتي الجميلة — أفراد أسرتي','مساعد','بيت الزهراوان','صندوق الاستدامة','زادك','محلي'];
 const FOLLOW_CATS = ['سيارات','أسهم','ملابس','أطياب','إلكترونيات','عقار','أخرى'];
 const CITIES = [['الرياض',24.7136,46.6753],['جدة',21.4858,39.1925],['مكة المكرمة',21.3891,39.8579],['المدينة المنورة',24.5247,39.5692],['الدمام',26.4207,50.0888],['بريدة',26.3260,43.9750],['أبها',18.2164,42.5053],['تبوك',28.3835,36.5662],['الطائف',21.2703,40.4158],['حائل',27.5114,41.7208]];
 
@@ -385,6 +400,7 @@ function newBoxFromPreset(p){
   if(p.kind==='book') b.extra = {title:'', page:'', total:''};
   if(p.kind==='follow') b.extra = {items:[]};
   if(p.kind==='weather') b.extra = {city:'', lat:null, lon:null};
+  if(p.kind==='sites') b.extra = {items: DEFAULT_SITES.map(name=>({id:uid(), name, url:'', created:Date.now()})), seeded:true};
   return b;
 }
 const boxById = id => data.boxes.find(b=>b.id===id);
@@ -605,7 +621,8 @@ const BOX_WORDS = {
   walk:{name:['المشي'], hint:['خطوات']},
   hospital:{name:['مواعيد المستشفى','المستشفى','المستشفي'], hint:['دكتور','طبيب','عياده','مستوصف','الدكتور']},
   follow:{name:['متابعه الجديد'], hint:[]},
-  weather:{name:['المناخ','الطقس'], hint:[]}
+  weather:{name:['المناخ','الطقس'], hint:[]},
+  sites:{name:['مواقعي','المواقع'], hint:[]}
 };
 function tokMatch(tn, w, first){
   if(tn===w) return true;
@@ -863,7 +880,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -871,6 +888,12 @@ async function afterAuth(u){
     if(!data.v2){
       ['follow','weather'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
       data.v2 = true; save(); setTimeout(()=>toast('مربعات جديدة','أضفنا «متابعة الجديد» و«المناخ»، وتقدر تخفيهما من قائمة المربع.'), 800);
+    }
+    if(!data.v3){
+      const sb = data.boxes.find(b=>b.preset==='sites');
+      if(!sb) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key==='sites')));
+      else if(!sb.extra?.items?.length && !sb.extra?.seeded) sb.extra = newBoxFromPreset(PRESETS.find(p=>p.key==='sites')).extra;
+      data.v3 = true; save();
     }
     view={name:'home'};
   }
@@ -880,7 +903,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather']);
+  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -942,6 +965,7 @@ function startVoice(inp, mic, ctx){
 function runQuick(text, ctx){
   text = String(text||'').trim();
   if(!text){ toast('اكتب أو تكلّم أولاً','مثال: سجل في مشترياتي قهوة بخمسة وثلاثين ريال اليوم'); return; }
+  if(sitesCommand(text)){ quickText=''; const i2=$('#qIn'); if(i2) i2.value=''; return; }
   const p = parseCommand(text, ctx);
   quickText = ''; const inp=$('#qIn'); if(inp) inp.value='';
   openTaskForm({prefill:p, heard:text, missing:p.missing, fromVoice:true, boxId:ctx});
@@ -1117,6 +1141,7 @@ function boxTile(b){
   if(k==='spend'){ let d=0,m=0; const today=todayStr(); tasks.forEach(t=>{ if(!t.amount||!t.date) return; if(t.date===today) d+=+t.amount; if(t.date.slice(0,7)===today.slice(0,7)) m+=+t.amount; }); meta = `اليوم ${money(d)} · الشهر ${money(m)}`; }
   if(PLAN_KINDS.includes(k)){ const rem = tasks.filter(t=>t.plan).reduce((s,t)=>s+planStats(t.plan).remaining,0); meta = `المتبقي ${money(rem)}`; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
+  if(k==='sites'){ const it=b.extra?.items||[]; meta = `${it.length} موقع`; nx = it.slice(0,3).map(i=>esc(i.name)).join(' · '); }
   if(k==='weather'){ const w = wxCached(b); meta = b.extra?.city ? esc(b.extra.city) : 'اختر مدينتك'; nx = w ? `${wxIcon(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}° · ${wxName(w.current.weather_code)}` : ''; const al = w ? wxAlerts(w) : []; if(al.length) nx = `${al[0].icon} ${esc(al[0].text)}`; }
   const overdue = tasks.some(t=>stateOf(t)==='overdue');
   return `<div class="box ${glow?'glow-'+glow:''}" data-id="${b.id}">
@@ -1194,7 +1219,7 @@ function renderBox(){
   const k = kindOfBox(b);
   const tasks = sortTasks(data.tasks.filter(t=>t.boxId===b.id));
   const pending = tasks.filter(t=>!t.done).length;
-  const noTasks = ['follow','weather'].includes(k);
+  const noTasks = ['follow','weather','sites'].includes(k);
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
@@ -1290,6 +1315,7 @@ function specialPanel(b){
     </div>`;
   }
   if(k==='follow') return followPanel(b);
+  if(k==='sites') return sitesPanel(b);
   if(k==='weather') return weatherPanel(b);
   return '';
 }
@@ -1325,6 +1351,118 @@ function followPanel(b){
       <a class="btn small ghost" href="https://www.amazon.sa/s?k=${encodeURIComponent(it.name)}" target="_blank" rel="noopener">Amazon</a></div></div>`).join('')
       : '<div class="empty" style="margin-top:10px">أضف ما تتابعه: سيارات، أسهم، ملابس، أطياب… وتفتح آخر الجديد عنه بضغطة.</div>'}
   </div>`;
+}
+
+/* ---------------- مواقعي ---------------- */
+function cleanUrl(u){
+  u = String(u||'').trim(); if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/,'');
+  try{ const x = new URL(u); if(!/^https?:$/.test(x.protocol) || !x.hostname.includes('.')) return null; return x.href; }catch(e){ return null; }
+}
+const shortUrl = u => u.replace(/^https?:\/\//,'').replace(/\/$/,'');
+function sitesBox(){ return data.boxes.find(b=>kindOfBox(b)==='sites'); }
+function sitesPanel(b){
+  const items = b.extra?.items || [];
+  return `<div class="panel"><h2>🔗 روابط صفحاتي ومواقعي</h2>
+    <div class="inline-form">
+      <label class="field" style="min-width:150px"><span>اسم الموقع</span><input id="sNameNew" placeholder="مثال: صندوق الاستدامة"></label>
+      <label class="field" style="min-width:200px"><span>الرابط</span><input id="sUrlNew" type="url" dir="ltr" inputmode="url" placeholder="https://"></label>
+      <button class="btn" id="sAdd">＋ إضافة</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <div class="small-note">↕️ رتّب المواقع بالأسهم، أو اسحب البطاقة على الكمبيوتر.</div>
+    ${items.length ? `<div class="sites" id="siteList">${items.map((it,i)=>`
+      <div class="site" draggable="true" data-sid="${it.id}">
+        <div class="sh"><span class="fav">${esc((it.name||'?').trim().charAt(0))}</span><span class="sn">${esc(it.name)}</span><span class="grip" title="اسحب للترتيب">⠿</span></div>
+        ${it.url ? `<div class="su">${esc(shortUrl(it.url))}</div><a class="btn open" href="${esc(it.url)}" target="_blank" rel="noopener">افتح ↗</a>`
+          : `<div class="su none">لا يوجد رابط بعد</div><button class="btn open ghost" data-paste="${it.id}">📋 الصق الرابط</button>`}
+        <div class="tools">
+          <button data-up="${i}" ${i===0?'disabled style="opacity:.35"':''} aria-label="رفع">⬆️</button>
+          <button data-down="${i}" ${i===items.length-1?'disabled style="opacity:.35"':''} aria-label="خفض">⬇️</button>
+          <button data-sedit="${it.id}" aria-label="تعديل">✏️</button>
+          <button data-sdel="${it.id}" aria-label="حذف">🗑️</button>
+        </div>
+      </div>`).join('')}</div>` : '<div class="empty" style="margin-top:10px">لا توجد مواقع. أضف اسم الموقع ورابطه في الأعلى.</div>'}
+  </div>`;
+}
+function siteForm(b, it, focusUrl){
+  const isNew = !it;
+  openModal(`<h3>${isNew?'＋ موقع جديد':it.url?'تعديل الموقع':'🔗 أضف رابط «'+esc(it.name)+'»'}</h3>
+    <label class="field"><span>اسم الموقع</span><input id="mName" value="${esc(it?.name||'')}"></label>
+    <label class="field"><span>الرابط</span><input id="mUrl" type="url" dir="ltr" inputmode="url" placeholder="الصق الرابط هنا https://" value="${esc(it?.url||'')}"></label>
+    <div class="err" id="mErr"></div>
+    <div class="actions"><button class="btn ghost" id="mNo">إلغاء</button><button class="btn" id="mYes">حفظ</button></div>`, m=>{
+    const u = m.querySelector('#mUrl'); setTimeout(()=>(focusUrl?u:m.querySelector('#mName')).focus(), 50);
+    m.querySelector('#mNo').onclick = closeModal;
+    m.querySelector('#mYes').onclick = ()=>{
+      const name = m.querySelector('#mName').value.trim(); const raw = u.value.trim(); const url = cleanUrl(raw);
+      if(!name){ m.querySelector('#mErr').textContent='اكتب اسم الموقع.'; return; }
+      if(url===null){ m.querySelector('#mErr').textContent='الرابط غير صحيح، تأكد أنه يبدأ بـ https://'; return; }
+      b.extra.items = b.extra.items || [];
+      if(isNew) b.extra.items.push({id:uid(), name, url, created:Date.now()}); else Object.assign(it, {name, url});
+      save(); closeModal(); if(view.name==='box') renderBox(); else render(); toast(isNew?'تمت إضافة الموقع ✔':'تم الحفظ ✔', name);
+    };
+  });
+}
+function bindSites(b){
+  const x = b.extra; x.items = x.items || [];
+  const find = id => x.items.find(i=>i.id===id);
+  $('#sAdd').onclick = ()=>{
+    const name = $('#sNameNew').value.trim(), url = cleanUrl($('#sUrlNew').value);
+    if(!name){ $('#sErr').textContent='اكتب اسم الموقع.'; return; }
+    if(url===null){ $('#sErr').textContent='الرابط غير صحيح، تأكد أنه يبدأ بـ https://'; return; }
+    x.items.push({id:uid(), name, url, created:Date.now()}); save(); renderBox(); toast('تمت إضافة الموقع ✔', name);
+  };
+  document.querySelectorAll('[data-paste]').forEach(bt=>bt.onclick=()=>siteForm(b, find(bt.dataset.paste), true));
+  document.querySelectorAll('.site[data-sid]').forEach(el=>el.addEventListener('click', e=>{ if(e.target.closest('button,a')) return; const it=find(el.dataset.sid); if(it && !it.url) siteForm(b, it, true); }));
+  document.querySelectorAll('[data-sedit]').forEach(bt=>bt.onclick=()=>siteForm(b, find(bt.dataset.sedit)));
+  document.querySelectorAll('[data-sdel]').forEach(bt=>bt.onclick=()=>{ const it=find(bt.dataset.sdel);
+    confirmBox('حذف الموقع؟', `سيُحذف «${it.name}» من مواقعي.`, ()=>{ const idx=x.items.indexOf(it); x.items=x.items.filter(i=>i!==it); save(); renderBox();
+      toast('تم الحذف', it.name, null, {label:'تراجع', fn:()=>{ x.items.splice(idx,0,it); save(); render(); }}); }); });
+  const move = (i, d)=>{ const j=i+d; if(j<0||j>=x.items.length) return; [x.items[i],x.items[j]]=[x.items[j],x.items[i]]; save(); renderBox(); };
+  document.querySelectorAll('[data-up]').forEach(bt=>bt.onclick=()=>move(+bt.dataset.up,-1));
+  document.querySelectorAll('[data-down]').forEach(bt=>bt.onclick=()=>move(+bt.dataset.down,1));
+  let dragId = null;
+  document.querySelectorAll('.site[draggable]').forEach(el=>{
+    el.addEventListener('dragstart', e=>{ dragId=el.dataset.sid; el.classList.add('dragging'); try{ e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed='move'; }catch(_){} });
+    el.addEventListener('dragend', ()=>{ el.classList.remove('dragging'); document.querySelectorAll('.site.over').forEach(o=>o.classList.remove('over')); });
+    el.addEventListener('dragover', e=>{ e.preventDefault(); el.classList.add('over'); });
+    el.addEventListener('dragleave', ()=>el.classList.remove('over'));
+    el.addEventListener('drop', e=>{ e.preventDefault(); const from=x.items.findIndex(i=>i.id===dragId), to=x.items.findIndex(i=>i.id===el.dataset.sid);
+      if(from<0||to<0||from===to) return; const [it]=x.items.splice(from,1); x.items.splice(to,0,it); save(); renderBox(); });
+  });
+}
+// أوامر: «افتح مواقعي» · «افتح موقع X» · «أضف في مواقعي موقع X ورابطه Y»
+function sitesCommand(text){
+  const n = normTok(text).replace(/\s+/g,' ').trim();
+  const urlM = text.match(/https?:\/\/\S+|(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?/i);
+  const mentionsSites = /مواقعي|المواقع/.test(n);
+  let b = sitesBox();
+  const ensureBox = ()=>{ if(!b){ b = newBoxFromPreset(PRESETS.find(p=>p.key==='sites')); data.boxes.push(b); save(); } if(b.hidden){ b.hidden=false; save(); } return b; };
+  if(mentionsSites && /(اضف|ضيف|سجل|حط|اكتب)/.test(n) || (urlM && /(موقع|رابط)/.test(n) && /(اضف|ضيف|سجل|حط)/.test(n))){
+    ensureBox();
+    let rest = text.replace(urlM ? urlM[0] : '', ' ');
+    let name = rest.replace(/[«»"]/g,' ').replace(/^.*?(?:موقع|الموقع)\s+/,'').replace(/\s*(?:و?رابطه|و?الرابط|و?رابط|و?لينكه|و?اللينك)\s*.*$/,'').trim();
+    if(/مواقعي|المواقع/.test(normTok(name))) name = '';
+    const url = urlM ? cleanUrl(urlM[0]) : '';
+    siteForm(b, null, !!name); setTimeout(()=>{ const a=$('#mName'), u=$('#mUrl'); if(a) a.value=name; if(u && url) u.value=url; }, 0);
+    return true;
+  }
+  if(/^(افتح|اعرض|وريني|ودني|روح)/.test(n)){
+    const target = n.replace(/^(افتح|اعرض|وريني|ودني|روح)( لي| ل)?\s*/,'').replace(/^(الي|الى)\s+/,'').replace(/^موقع\s+/,'').trim();
+    if(/^(مواقعي|المواقع|مربع مواقعي)$/.test(target)){ ensureBox(); view={name:'box', id:b.id}; render(); window.scrollTo(0,0); return true; }
+    if(b && target){
+      const it = (b.extra?.items||[]).find(i=>{ const nn=normTok(i.name); return nn===target || nn.includes(target) || target.includes(nn); });
+      if(it){
+        if(!it.url){ siteForm(b, it, true); return true; }
+        openModal(`<h3>🔗 ${esc(it.name)}</h3><div class="small-note" dir="ltr" style="text-align:right">${esc(shortUrl(it.url))}</div>
+          <div class="actions" style="margin-top:14px"><button class="btn ghost" id="oNo">إغلاق</button><a class="btn" id="oGo" href="${esc(it.url)}" target="_blank" rel="noopener">افتح ↗</a></div>`,
+          m=>{ m.querySelector('#oNo').onclick=closeModal; m.querySelector('#oGo').addEventListener('click',()=>setTimeout(closeModal,100)); });
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /* ---------------- الطقس (Open-Meteo مجاني وبدون مفتاح) ---------------- */
@@ -1406,6 +1544,7 @@ function bindSpecial(b){
       x.items.unshift({id:uid(), name, cat:$('#fCat').value, url, note:$('#fNote').value.trim(), created:Date.now()}); save(); renderBox(); };
     document.querySelectorAll('[data-fdel]').forEach(bt=>bt.onclick=()=>{ x.items=x.items.filter(i=>i.id!==bt.dataset.fdel); save(); renderBox(); });
   }
+  if(k==='sites') bindSites(b);
   if(k==='weather'){
     const setCity = (name, lat, lon)=>{ x.city=name; x.lat=lat; x.lon=lon; delete wxMem[b.id]; safeDel('pa_wx_'+b.id); save(); renderBox(); fetchWeather(b, true); };
     document.querySelectorAll('[data-city]').forEach(bt=>bt.onclick=()=>{ const c=CITIES.find(z=>z[0]===bt.dataset.city); setCity(c[0],c[1],c[2]); });
@@ -1424,7 +1563,7 @@ function bindSpecial(b){
 /* ---------------- نموذج المهمة / بطاقة التأكيد ---------------- */
 function boxOptions(cur){
   const own = data.boxes.map(b=>`<option value="id:${b.id}" ${cur==='id:'+b.id?'selected':''}>${b.icon} ${esc(b.name)}${b.hidden?' (مخفي)':''}</option>`).join('');
-  const miss = PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key) && !['follow','weather'].includes(p.key)).map(p=>`<option value="preset:${p.key}" ${cur==='preset:'+p.key?'selected':''}>${p.icon} ${esc(p.name)} (مربع جديد)</option>`).join('');
+  const miss = PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key) && !['follow','weather','sites'].includes(p.key)).map(p=>`<option value="preset:${p.key}" ${cur==='preset:'+p.key?'selected':''}>${p.icon} ${esc(p.name)} (مربع جديد)</option>`).join('');
   return (cur ? '' : '<option value="">— اختر المربع —</option>') + own + miss;
 }
 function openTaskForm(opts={}){
