@@ -983,7 +983,7 @@ async function afterAuth(u){
     view={name:'home'};
   }
   render(); tick();
-  if(gcalOn() || driveOn()) loadGis().catch(()=>{});
+  if(googleClientId() || gcalOn() || driveOn()) loadGis().catch(()=>{});
   setTimeout(askNotifFirstTime, 1200);
 }
 
@@ -1172,11 +1172,28 @@ async function gdApi(path, opts={}){
   return opts.raw ? r : r.json();
 }
 const qStr = v => String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+function nameVariants(name){
+  const base = name.trim(); const v = new Set([base]);
+  const plain = base.replace(/[أإآ]/g,'ا'); v.add(plain);
+  v.add(plain.replace(/(^|\s)ال(ا)/g,'$1الأ')); v.add(plain.replace(/(^|\s)ا/g,'$1أ'));
+  [...v].forEach(x=>{ v.add(x.replace(/ة(\s|$)/g,'ه$1')); v.add(x.replace(/ه(\s|$)/g,'ة$1')); });
+  return [...v].slice(0,12);
+}
 async function driveFindFolders(name, contains){
-  const q = `mimeType='${DRIVE_FOLDER}' and ${contains?`name contains '${qStr(name)}'`:`name='${qStr(name)}'`} and trashed=false`;
-  const d = await gdApi(`files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('files(id,name,parents,modifiedTime)')}&pageSize=25&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+  const fld = `mimeType='${DRIVE_FOLDER}' and trashed=false`;
+  const run = async cond => (await gdApi(`files?q=${encodeURIComponent(fld+' and ('+cond+')')}&fields=${encodeURIComponent('files(id,name,parents,modifiedTime)')}&pageSize=50&supportsAllDrives=true&includeItemsFromAllDrives=true`)).files || [];
+  let found;
+  if(contains) found = await run(nameVariants(name).map(v=>`name contains '${qStr(v)}'`).join(' or '));
+  else {
+    found = await run(nameVariants(name).map(v=>`name='${qStr(v)}'`).join(' or '));
+    if(!found.length){   // احتياط: كلمة مميزة ثم مطابقة بعد توحيد الهمزات والتاء المربوطة
+      const word = name.trim().split(/\s+/).sort((a,c)=>c.length-a.length)[0].replace(/^ال/,'');
+      const cand = await run(nameVariants(word).map(v=>`name contains '${qStr(v)}'`).join(' or '));
+      found = cand.filter(f=>normTok(f.name).replace(/\s+/g,' ').trim()===normTok(name).replace(/\s+/g,' ').trim());
+    }
+  }
   const out = [];
-  for(const f of (d.files||[])){
+  for(const f of found){
     let path = 'ملفاتي';
     if(f.parents?.[0]){ try{ const pr = await gdApi(`files/${f.parents[0]}?fields=name&supportsAllDrives=true`); path = pr.name==='My Drive' ? 'ملفاتي (الرئيسية)' : pr.name; }catch(e){} }
     out.push({id:f.id, name:f.name, path, modified:f.modifiedTime});
@@ -1234,6 +1251,7 @@ function fileKind(f){
   return [ext || 'ملف','📄'];
 }
 function driveErr(e){
+  if(e?.error==='invalid_client' || /invalid_client|origin/i.test(e?.message||'')) return 'Google رفض المعرّف: تأكد أن Client ID صحيح وأن Authorized JavaScript origins فيها https://saad7021-code.github.io';
   if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، اضغط «تحديث» بعد ثوانٍ.';
   if(e?.type==='popup_failed_to_open') return 'المتصفح حجب نافذة Google، اسمح بالنوافذ المنبثقة ثم حاول.';
   if(e?.type==='popup_closed' || e?.error==='popup_closed') return 'أُغلقت نافذة Google قبل الموافقة.';
@@ -1243,7 +1261,16 @@ function driveErr(e){
   if(e?.error==='net') return 'انقطع الاتصال أثناء الرفع.';
   return 'تحقق من الاتصال ثم اضغط «تحديث».';
 }
-const slimFile = f => ({id:f.id, name:f.name, mimeType:f.mimeType||'', size:f.size||null, modifiedTime:f.modifiedTime||'', webViewLink:f.webViewLink||''});
+const slimFile = (f, parent) => ({id:f.id, name:f.name, mimeType:f.mimeType||'', size:f.size||null, modifiedTime:f.modifiedTime||'', webViewLink:f.webViewLink||'', parent: parent || f.parent || ''});
+async function driveListTree(rootId){
+  const out = [], queue = [{id:rootId, depth:0}];
+  while(queue.length && out.length < 3000){
+    const {id, depth} = queue.shift();
+    for(const f of await driveList(id)){ out.push(slimFile(f, id)); if(f.mimeType===DRIVE_FOLDER && depth < 5) queue.push({id:f.id, depth:depth+1}); }
+  }
+  return out;
+}
+const fileCount = list => (list||[]).filter(f=>f.mimeType!==DRIVE_FOLDER).length;
 function driveRefresh(b, force){
   const dv = b.extra?.drive; if(!dv || !driveOn()) return;
   const st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
@@ -1258,7 +1285,7 @@ function driveRefresh(b, force){
         else { st.folders = found; st.pick = found.length ? 'many' : 'none'; st.files = null; st.at = Date.now(); return; }
       }
       // سحب القائمة كاملة من Drive: الجديد ينضاف، والمحذوف يختفي، والمعدّل اسمه يتغيّر
-      const files = (await driveList(dv.folderId)).map(slimFile);
+      const files = await driveListTree(dv.folderId);
       const old = dv.cache?.files || [];
       const oldIds = new Set(old.map(f=>f.id)), newIds = new Set(files.map(f=>f.id));
       const added = files.filter(f=>!oldIds.has(f.id)).length, removed = old.filter(f=>!newIds.has(f.id)).length;
@@ -1303,35 +1330,39 @@ function drivePanel(b){
     <div class="inline-form"><label class="field"><span>ابحث عن مجلد باسم آخر</span><input id="dFq" placeholder="جزء من اسم المجلد"></label><button class="btn ghost" id="dFs">بحث</button></div>
     ${st.error?`<div class="err">${esc(st.error)}</div>`:''}</div>`;
   const all = st.files || dv.cache?.files || null;
-  const files = (all||[]).filter(f=>!st.q || normTok(f.name).includes(normTok(st.q)));
+  const cwd = st.trail?.length ? st.trail[st.trail.length-1].id : dv.folderId;
+  const inDir = f => (f.parent || dv.folderId) === cwd;
+  const files = (all||[]).filter(f=> st.q ? (f.mimeType!==DRIVE_FOLDER && normTok(f.name).includes(normTok(st.q))) : inDir(f));
+  const crumbs = [{id:dv.folderId, name:dv.folderName}, ...(st.trail||[])];
   const sorters = {date:(a,c)=>(c.modifiedTime||'').localeCompare(a.modifiedTime||''), name:(a,c)=>a.name.localeCompare(c.name,'ar'), size:(a,c)=>(Number(c.size)||0)-(Number(a.size)||0)};
   files.sort((a,c)=> (a.mimeType===DRIVE_FOLDER)-(c.mimeType===DRIVE_FOLDER) || sorters[st.sort||'date'](a,c));
   return `<div class="panel">${head}
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="btn" id="dUpBtn" style="flex:1;min-width:170px;font-size:1.05rem;padding:14px">⬆️ رفع ملف إلى «${esc(dv.folderName)}»</button>
+      <button class="btn" id="dUpBtn" style="flex:1;min-width:170px;font-size:1.05rem;padding:14px">⬆️ رفع ملف إلى «${esc(crumbs[crumbs.length-1].name)}»</button>
       <button class="btn ghost" id="dRef" aria-label="تحديث">${st.loading?'⏳':'↻'} تحديث</button>
     </div>
     <div class="small-note" style="margin-top:6px">🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''}</div>
     <input type="file" id="dUp" multiple class="hidden">
     ${st.upload?`<div class="warn info">⬆️ ${esc(st.upload.name)} — ${Math.round(st.upload.p*100)}%<div class="bar" style="margin:6px 0 0"><i style="width:${Math.round(st.upload.p*100)}%"></i></div></div>`:''}
     ${st.error?`<div class="warn red">⚠️ ${esc(st.error)}</div>`:''}
+    ${!st.q && crumbs.length>1 ? `<div class="city-btns" style="margin-top:10px">${crumbs.map((c,i)=>`<button class="btn small ${i===crumbs.length-1?'':'ghost'}" data-crumb="${i}">${i?'📂':'📁'} ${esc(c.name)}</button>`).join('<span style="align-self:center;color:var(--muted)">‹</span>')}</div>`:''}
     <div class="inline-form">
-      <label class="field" style="min-width:160px"><span>بحث</span><input id="dQ" placeholder="🔍 ابحث باسم الملف" value="${esc(st.q||'')}"></label>
+      <label class="field" style="min-width:160px"><span>بحث في كل المجلد</span><input id="dQ" placeholder="🔍 ابحث باسم الملف" value="${esc(st.q||'')}"></label>
       <label class="field" style="max-width:150px"><span>ترتيب</span><select id="dSort"><option value="date" ${st.sort==='date'?'selected':''}>الأحدث</option><option value="name" ${st.sort==='name'?'selected':''}>الاسم</option><option value="size" ${st.sort==='size'?'selected':''}>الحجم</option></select></label>
     </div>
     ${all==null ? `<div class="empty" style="margin-top:10px">${st.loading?'جارٍ سحب الملفات من Drive…':'اضغط «تحديث» لسحب الملفات.'}</div>`
       : !files.length ? `<div class="empty" style="margin-top:10px">${st.q?'لا توجد ملفات مطابقة.':`المجلد فارغ. ارفع أول ملف أو ضعه في مجلد «${esc(dv.folderName)}» في Drive.`}</div>`
       : files.map(f=>{ const [kl, ki] = fileKind(f); const folder = f.mimeType===DRIVE_FOLDER;
-        return `<div class="fitem" data-fid="${esc(f.id)}" data-open="${esc(f.webViewLink||'')}" style="cursor:pointer"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${ki}</span>
+        return `<div class="fitem" data-fid="${esc(f.id)}" data-open="${folder?'':esc(f.webViewLink||'')}" ${folder?'data-folder="1"':''} style="cursor:pointer"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${ki}</span>
           <div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">${esc(kl)} · ${folder?'—':fmtSize(f.size)} · ${f.modifiedTime?fmtDateY.format(new Date(f.modifiedTime)):''}</div></div></div>
-          <div class="links">${f.webViewLink?`<a class="btn small" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">فتح ↗</a>`:''}
-          ${folder?'':`<button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button>`}</div></div>`; }).join('')}
-    <div class="small-note">${all?`${all.length} ملف · `:''}🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''} · يتحدث تلقائياً كل 5 دقائق · ${dv.private?'🔒 أوراق خاصة: لا تظهر أسماؤها خارج هذا المربع. ':''}الملفات تبقى في Drive الخاص بك ولا تُنشر ولا تُغيَّر صلاحياتها. · <button class="link" id="dChange" style="font-size:.78rem;padding:0">تغيير المجلد</button></div>
+          ${folder ? `<div class="links"><button class="btn small" data-into>📂 فتح المجلد (${fileCount((all||[]).filter(x=>x.parent===f.id))} ملف)</button></div></div>` : `<div class="links">${f.webViewLink?`<a class="btn small" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">فتح ↗</a>`:''}
+          <button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button></div></div>`}`; }).join('')}
+    <div class="small-note">${all?`${fileCount(all)} ملف${all.length>fileCount(all)?` في ${all.length-fileCount(all)+1} مجلد`:''} · `:''}🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''} · يتحدث تلقائياً كل 5 دقائق · ${dv.private?'🔒 أوراق خاصة: لا تظهر أسماؤها خارج هذا المربع. ':''}الملفات تبقى في Drive الخاص بك ولا تُنشر ولا تُغيَّر صلاحياتها. · <button class="link" id="dChange" style="font-size:.78rem;padding:0">تغيير المجلد</button></div>
   </div>`;
 }
 function bindDrive(b){
   const dv = b.extra?.drive; if(!dv) return; const st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
-  const c = $('#dConnect'); if(c) c.onclick = ()=>openSettings();
+  const c = $('#dConnect'); if(c) c.onclick = ()=>openDriveConnect(b);
   if(!driveOn()) return;
   if(!window.google?.accounts?.oauth2) loadGis().then(()=>{ if(!st.at) driveRefresh(b); }).catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; rerenderDrive(b); });
   else if(!gTokenValid([SC_DRIVE]) && !st.renewTried){ st.renewTried = true; gToken([SC_DRIVE]).then(()=>driveRefresh(b, true)).catch(e=>{ st.error = driveErr(e); rerenderDrive(b); }); }
@@ -1339,7 +1370,8 @@ function bindDrive(b){
   const r = $('#dRef'); if(r) r.onclick = ()=>{ st.at = 0; driveRefresh(b, true); };
   const q = $('#dQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#dQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
   const so = $('#dSort'); if(so) so.onchange = ()=>{ st.sort = so.value; renderBox(); };
-  const ch = $('#dChange'); if(ch) ch.onclick = ()=>{ st.folders = null; st.pick = null; st.files = null; st.at = 0; dv.folderId = null; dv.folderPath = ''; dv.cache = null; save(); driveRefresh(b, true); };
+  document.querySelectorAll('[data-crumb]').forEach(bt=>bt.onclick = ()=>{ st.trail = (st.trail||[]).slice(0, +bt.dataset.crumb); renderBox(); });
+  const ch = $('#dChange'); if(ch) ch.onclick = ()=>{ st.folders = null; st.pick = null; st.files = null; st.trail = []; st.at = 0; dv.folderId = null; dv.folderPath = ''; dv.cache = null; save(); driveRefresh(b, true); };
   document.querySelectorAll('[data-pickf]').forEach(bt=>bt.onclick = ()=>{ const f = st.folders[+bt.dataset.pickf]; dv.folderId = f.id; dv.folderPath = f.path; dv.cache = null; save(); st.pick = null; st.folders = null; st.at = 0; toast('تم اختيار المجلد ✔', `«${f.name}» داخل ${f.path}`); driveRefresh(b, true); });
   const fs = $('#dFs'); if(fs) fs.onclick = async ()=>{ const v = $('#dFq').value.trim(); if(!v) return; st.loading = true;
     try{ st.folders = await driveFindFolders(v, true); st.pick = st.folders.length ? 'many' : 'none'; st.error = st.folders.length ? '' : 'لا توجد مجلدات بهذا الاسم.'; }catch(e){ st.error = driveErr(e); } st.loading = false; rerenderDrive(b); };
@@ -1352,8 +1384,9 @@ function bindDrive(b){
     const list = [...up.files]; up.value = ''; if(!list.length) return; let ok = 0;
     for(const f of list){
       st.upload = {name:f.name, p:0}; rerenderDrive(b);
-      try{ const res = await driveUpload(f, dv.folderId, p=>{ st.upload = {name:f.name, p}; const el = document.querySelector('.warn.info .bar i'); if(el) el.style.width = Math.round(p*100)+'%'; });
-        const cur = st.files || dv.cache?.files || []; st.files = [slimFile(res), ...cur.filter(x=>x.id!==res.id)]; dv.cache = {files: st.files, at: Date.now()}; save(); ok++; }
+      const target = st.trail?.length ? st.trail[st.trail.length-1].id : dv.folderId;
+      try{ const res = await driveUpload(f, target, p=>{ st.upload = {name:f.name, p}; const el = document.querySelector('.warn.info .bar i'); if(el) el.style.width = Math.round(p*100)+'%'; });
+        const cur = st.files || dv.cache?.files || []; st.files = [slimFile(res, target), ...cur.filter(x=>x.id!==res.id)]; dv.cache = {files: st.files, at: Date.now()}; save(); ok++; }
       catch(e){ toast('تعذّر رفع ' + f.name, driveErr(e), 'yellow'); }
     }
     st.upload = null; rerenderDrive(b);
@@ -1361,10 +1394,47 @@ function bindDrive(b){
   };
   document.querySelectorAll('.fitem[data-fid]').forEach(el=>{
     const f = (st.files || dv.cache?.files || []).find(x=>x.id===el.dataset.fid); if(!f) return;
+    const into = ()=>{ st.trail = [...(st.trail||[]), {id:f.id, name:f.name}]; st.q=''; renderBox(); window.scrollTo(0, (document.querySelector('#dUpBtn')?.getBoundingClientRect().top||0)+window.scrollY-80); };
+    const it = el.querySelector('[data-into]'); if(it) it.onclick = e=>{ e.stopPropagation(); into(); };
+    if(el.dataset.folder) el.addEventListener('click', e=>{ if(!e.target.closest('button,a')) into(); });
     el.addEventListener('click', e=>{ if(e.target.closest('button,a,input,select') || !el.dataset.open) return; const l = document.createElement('a'); l.href = el.dataset.open; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); });
     const dl = el.querySelector('[data-dl]'); if(dl) dl.onclick = async ()=>{ dl.disabled = true; dl.textContent = '⏳ جارٍ التحميل…';
       try{ saveBlob(await driveBlob(f)); toast('⬇️ تم التحميل', f.name); }catch(e){ toast('تعذّر التحميل', driveErr(e), 'yellow'); } dl.disabled = false; dl.textContent = '⬇️ تحميل'; };
     const sh = el.querySelector('[data-share]'); if(sh) sh.onclick = ()=>shareDriveFile(f);
+  });
+}
+function openDriveConnect(b){
+  loadGis().catch(()=>{});
+  const has = /^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId());
+  openModal(`<div class="ask-ic">📁</div><div class="ask-title">ربط Google Drive</div>
+    <div class="ask-sub">لسحب ملفات «كتب» و«شهاداتي» و«الأوراق الرسمية» إلى مساعد</div>
+    <label class="field"><span>بريد حساب Google</span><input id="cEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(data.google?.email || (/@gmail\.com$/i.test(user.email||'')?user.email:''))}"></label>
+    <label class="field ${has?'':'ask'}"><span>${has?'':'❓ '}معرّف العميل (Client ID) — تجيبه مرة واحدة من Google Cloud</span><input id="cId" dir="ltr" placeholder="الصق هنا… ينتهي بـ apps.googleusercontent.com" value="${esc(googleClientId())}"></label>
+    ${has?'':`<details class="warn" style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700">من وين أجيب Client ID؟ (خطوات مختصرة)</summary>
+      <ol style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9">
+        <li>افتح <b dir="ltr">console.cloud.google.com</b> بحسابك واختر مشروع <b dir="ltr">almusaed-ec0d2</b>.</li>
+        <li>APIs &amp; Services ← Library: فعّل <b>Google Drive API</b> و<b>Google Calendar API</b>.</li>
+        <li>Google Auth Platform ← Get started: الاسم «مساعد»، بريدك، Audience = External.</li>
+        <li>Audience ← Test users ← أضف بريدك.</li>
+        <li>Clients ← Create client ← Web application، وفي Authorized JavaScript origins اكتب: <b dir="ltr">https://saad7021-code.github.io</b></li>
+        <li>انسخ Client ID والصقه هنا.</li></ol></details>`}
+    <div class="err" id="cErr"></div>
+    <div class="actions"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn" id="cGo">🔗 ربط الآن</button></div>`, m=>{
+    m.querySelector('#cNo').onclick = closeModal;
+    m.querySelector('#cGo').onclick = ()=>{
+      const id = m.querySelector('#cId').value.trim(), em = m.querySelector('#cEm').value.trim(), e = m.querySelector('#cErr');
+      if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent = 'الصق معرّف العميل الحقيقي من Google Cloud، ينتهي بـ .apps.googleusercontent.com. بدونه ما يقدر Google يفتح نافذة الدخول.'; return; }
+      data.google = Object.assign({}, data.google, {clientId:id, email:em}); data.gdrive = Object.assign({}, data.gdrive, {enabled:true}); GA.client = null; save();
+      if(!window.google?.accounts?.oauth2){ e.textContent = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط «ربط الآن» مرة ثانية.'; loadGis().catch(()=>{ e.textContent='تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; }); return; }
+      e.textContent = 'افتح نافذة Google واختر حسابك ووافق…';
+      gToken([SC_DRIVE], true).then(async ()=>{
+        const acc = await gAccountEmail(); if(acc){ data.google.account = acc; save(); }
+        closeModal();
+        if(acc && em && acc.toLowerCase()!==em.toLowerCase()) toast('⚠️ حساب مختلف', `ربطت ${acc} بدلاً من ${em}. من الإعدادات اقطع الربط وأعد الربط بالحساب الصحيح.`, 'red');
+        else toast('📁 تم ربط Google Drive', 'جارٍ سحب الملفات…');
+        driveSyncAll(); render();
+      }).catch(x=>{ data.gdrive.enabled = false; save(); e.textContent = driveErr(x) + (x?.error==='idpiframe_initialization_failed'||x?.type==='unknown' ? '' : ''); });
+    };
   });
 }
 function shareDriveFile(f){
@@ -1550,9 +1620,9 @@ function boxTile(b){
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
   if(k==='drive'){ const dv=b.extra?.drive||{}; const st=driveState[b.id];
     meta = dv.private ? '🔒 أوراق خاصة · من Google Drive' : `📁 مجلد «${esc(dv.folderName||'')}» في Drive`;
-    const n = (st?.files || dv.cache?.files)?.length; nx = !driveOn() ? 'اربط Google Drive للعرض' : st?.pick ? '⚠️ اختر المجلد الصحيح' : n!=null ? `${n} ملف · 🔄 ${driveLast(b)}` : st?.loading ? 'جارٍ السحب من Drive…' : 'افتح المربع للسحب'; }
+    const lst = (st?.files || dv.cache?.files); const n = lst ? fileCount(lst) : null; nx = !driveOn() ? 'اربط Google Drive للعرض' : st?.pick ? '⚠️ اختر المجلد الصحيح' : n!=null ? `${n} ملف · 🔄 ${driveLast(b)}` : st?.loading ? 'جارٍ السحب من Drive…' : 'افتح المربع للسحب'; }
   if(k==='traffic'){ const tr = trafficNow(); meta = `<b style="color:var(--${TR_LEVELS[tr.level].c})">● الآن: ${TR_LEVELS[tr.level].l}</b> (تقدير)`; nx = tr.next ? esc(tr.next) : ''; }
-  if(k==='books'){ const bk=b.extra?.books||[]; const rd=bk.filter(x=>x.status==='reading'); meta = `${bk.length} كتاب · أقرأ الآن ${rd.length}`; nx = rd[0] ? `📖 ${esc(rd[0].title)}${rd[0].pages?` · ${Math.min(100,Math.round((+rd[0].page||0)/rd[0].pages*100))}%`:''}` : ''; const dc = (driveState[b.id]?.files || b.extra?.drive?.cache?.files); if(driveOn() && dc) meta = `📁 ${dc.length} ملف من Drive · 🔄 ${driveLast(b)}`; else if(driveOn() && driveState[b.id]?.pick) meta = '⚠️ اختر مجلد «كتب»'; }
+  if(k==='books'){ const bk=b.extra?.books||[]; const rd=bk.filter(x=>x.status==='reading'); meta = `${bk.length} كتاب · أقرأ الآن ${rd.length}`; nx = rd[0] ? `📖 ${esc(rd[0].title)}${rd[0].pages?` · ${Math.min(100,Math.round((+rd[0].page||0)/rd[0].pages*100))}%`:''}` : ''; const dc = (driveState[b.id]?.files || b.extra?.drive?.cache?.files); if(driveOn() && dc) meta = `📁 ${fileCount(dc)} ملف من Drive · 🔄 ${driveLast(b)}`; else if(driveOn() && driveState[b.id]?.pick) meta = '⚠️ اختر مجلد «كتب»'; }
   if(k==='sites'){ const it=b.extra?.items||[]; meta = `${it.length} موقع`; nx = it.slice(0,3).map(i=>esc(i.name)).join(' · '); }
   if(k==='weather'){ const w = wxCached(b); meta = b.extra?.city ? esc(b.extra.city) : 'اختر مدينتك'; nx = w ? `${wxIcon(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}° · ${wxName(w.current.weather_code)}` : ''; const al = w ? wxAlerts(w) : []; if(al.length) nx = `${al[0].icon} ${esc(al[0].text)}`; }
   const overdue = tasks.some(t=>stateOf(t)==='overdue');
