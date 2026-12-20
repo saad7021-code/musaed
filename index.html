@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f3ee">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="المساعد الشخصي">
-<title>المساعد الشخصي</title>
-<meta name="claude:search" content="تطبيق مساعد شخصي عربي لتنظيم المهام والمواعيد في مربعات كبيرة ملوّنة. يسجّل المستخدم حسابه ويختار مربعاته مثل المواعيد والديون والمشي وصيانة السيارة، ويضيف مهام بتاريخ وأهمية وتكرار وتنبيه. يولّع المربع بالأحمر أو الأصفر أو الأخضر عند قرب الموعد ويسأل بعد انتهاء الوقت هل تم الإنجاز. يشبه تطبيقات قوائم المهام والتقويم.">
-
+<meta name="apple-mobile-web-app-title" content="مساعد">
+<title>مساعد</title>
+<meta name="claude:search" content="تطبيق «مساعد» عربي لتنظيم المهام والمواعيد في مربعات كبيرة ملوّنة، مع إدخال سريع بالصوت أو الكتابة يفهم أوامر مثل سجل في مواعيدي اجتماع بكرة الساعة عشر. فيه جداول سداد للديون والأقساط، ومصروف المشتريات، واقتراحات يومية، ومربع للطقس ومتابعة المنتجات. يشبه تطبيقات قوائم المهام والمساعدات الشخصية.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -18,31 +17,55 @@
   --red:#d9534f; --yellow:#e0a800; --green:#3c9a5f;
   --radius:18px; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;overflow-x:clip}
 button,input,select,textarea{font-family:inherit;font-size:1rem;color:inherit}
 button{cursor:pointer}
+a{color:var(--accent)}
 .wrap{max-width:1100px;margin:0 auto;padding:16px 16px 90px}
 .hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* header */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.top h1{font-size:1.45rem;margin:0;font-weight:800}
+.top h1{font-size:1.5rem;margin:0;font-weight:800}
 .top .sub{color:var(--muted);font-size:.9rem;margin-top:2px}
 .top .grow{flex:1}
 .icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:1.15rem}
 .save-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-inline-start:6px;vertical-align:middle;opacity:.6}
 .save-dot.saving{background:var(--yellow)}
 
-.search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);outline:none}
+/* quick input */
+.quick{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:10px;border:2px solid var(--accent-soft)}
+.mic{flex:none;width:62px;height:62px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(63,125,119,.35)}
+.mic svg{width:30px;height:30px}
+.mic.on{background:var(--red);animation:micP 1.2s infinite}
+@keyframes micP{0%,100%{box-shadow:0 0 0 0 rgba(217,83,79,.5)}50%{box-shadow:0 0 0 14px rgba(217,83,79,0)}}
+.qin{flex:1;border:none;outline:none;background:transparent;font-size:1.05rem;padding:8px 4px}
+.qsend{flex:none;width:44px;height:44px;border-radius:14px;border:none;background:var(--accent-soft);color:var(--accent);font-size:1.2rem;font-weight:800}
+.qhint{font-size:.8rem;color:var(--muted);margin:6px 8px 0}
+.qhint.live{color:var(--red);font-weight:700}
+
+.search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);outline:none;margin-top:12px}
 .search:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
 .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin:14px 0}
 .panel h2{font-size:1.05rem;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .panel h2 .count{background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:1px 10px;font-size:.85rem}
 .empty{color:var(--muted);font-size:.92rem;padding:6px 0}
+.small-note{font-size:.78rem;color:var(--muted);margin-top:8px;line-height:1.6}
 
-/* grid of boxes */
+/* suggestions */
+.sugg{background:linear-gradient(160deg,#ffffff 0%,#eef6f4 100%);border:1px solid #d9e9e6}
+.sugg h2{justify-content:space-between}
+.sugg .toggle{border:none;background:none;color:var(--accent);font-weight:700;font-size:.85rem}
+.sline{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.93rem;align-items:flex-start}
+.sline:last-of-type{border-bottom:none}
+.sline .i{flex:none;width:26px;text-align:center}
+.sline b{font-weight:700}
+.prio-list{margin:8px 0 0;padding-inline-start:22px}
+.prio-list li{padding:3px 0;font-size:.92rem}
+
+/* grid */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 .box{position:relative;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 14px 14px;min-height:150px;display:flex;flex-direction:column;gap:6px;cursor:pointer;border:2px solid transparent;transition:transform .15s}
@@ -52,11 +75,9 @@ button{cursor:pointer}
 .box .meta{color:var(--muted);font-size:.82rem}
 .box .nx{font-size:.82rem;color:var(--ink);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .box .more{position:absolute;top:8px;left:8px;width:32px;height:32px;border:none;background:transparent;border-radius:10px;font-size:1.2rem;color:var(--muted)}
-.box .more:hover{background:var(--bg)}
 .box.add{border:2px dashed #cfcabd;background:transparent;box-shadow:none;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
 .box.add .plus{font-size:2rem}
 .box .badge{position:absolute;top:12px;left:44px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}
-
 .glow-red{border-color:var(--red);animation:pulseR 1.6s infinite}
 .glow-yellow{border-color:var(--yellow);animation:pulseY 1.6s infinite}
 .glow-green{border-color:var(--green);animation:pulseG 1.6s infinite}
@@ -72,6 +93,8 @@ button{cursor:pointer}
 .task.done .chk{background:var(--green);border-color:var(--green)}
 .task.done{opacity:.45}
 .task.done .tt{text-decoration:line-through}
+.task.done.expense{opacity:1}
+.task.done.expense .tt{text-decoration:none}
 .task .body{flex:1;min-width:0}
 .task .tt{font-weight:700;word-break:break-word}
 .task .tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:.8rem;color:var(--muted);align-items:center}
@@ -80,31 +103,28 @@ button{cursor:pointer}
 .chip.p-mid{background:#fdf3d6;color:#a67c00}
 .chip.p-low{background:#e1f2e7;color:var(--green)}
 .chip.box-chip{background:var(--bg);color:var(--ink);font-weight:500}
+.chip.money{background:#e8f0fb;color:#2f5d93}
 .task .notes{font-size:.83rem;color:var(--muted);margin-top:4px;white-space:pre-wrap}
 .task .acts{display:flex;gap:2px}
 .task .acts button{border:none;background:transparent;width:34px;height:34px;border-radius:10px;color:var(--muted);font-size:1rem}
-.task .acts button:hover{background:var(--bg)}
 .task.near{border-inline-start:4px solid var(--c,var(--yellow));padding-inline-start:10px;border-radius:4px}
 .task .late{color:var(--red);font-weight:700}
 .task.clickable{cursor:pointer}
 
-/* box page */
-.box-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.box-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .box-head .ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:1.7rem}
 .box-head h1{margin:0;font-size:1.3rem}
-.btn{border:none;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--accent);color:#fff}
+.btn{border:none;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--accent);color:#fff;text-decoration:none;display:inline-block;text-align:center}
 .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:#fbe5e4;color:var(--red)}
 .btn.block{width:100%}
-.btn.small{padding:8px 12px;border-radius:11px;font-size:.9rem}
-.add-row{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
-.fab{position:fixed;bottom:22px;left:22px;z-index:20;border-radius:30px;padding:14px 22px;box-shadow:0 6px 20px rgba(63,125,119,.35)}
+.btn.small{padding:8px 12px;border-radius:11px;font-size:.88rem}
+.add-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}
 
-/* special panels */
-.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .stat{background:var(--bg);border-radius:14px;padding:10px 12px}
 .stat .l{font-size:.8rem;color:var(--muted)}
-.stat .v{font-size:1.25rem;font-weight:800;margin-top:2px}
+.stat .v{font-size:1.2rem;font-weight:800;margin-top:2px}
 .bar{height:12px;background:var(--bg);border-radius:10px;overflow:hidden;margin:10px 0 4px}
 .bar>i{display:block;height:100%;background:var(--accent);border-radius:10px;transition:width .3s}
 .inline-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
@@ -115,22 +135,61 @@ button{cursor:pointer}
 .week .d.ok i{background:var(--green);opacity:1}
 .warn{background:#fdf3d6;color:#8a6700;border-radius:12px;padding:8px 12px;font-size:.88rem;margin-top:10px}
 .warn.red{background:#fbe5e4;color:var(--red)}
+.warn.info{background:var(--accent-soft);color:var(--accent)}
+
+/* payment schedule */
+details.plan{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+details.plan summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+details.plan summary::-webkit-details-marker{display:none}
+.pay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.pay:last-child{border-bottom:none}
+.pay .n{width:24px;color:var(--muted);font-weight:700}
+.pay .dt{flex:1;min-width:110px}
+.pay .am{font-weight:800;min-width:80px}
+.st{padding:2px 9px;border-radius:20px;font-size:.75rem;font-weight:700}
+.st.paid{background:#e1f2e7;color:var(--green)}
+.st.upcoming{background:#e8f0fb;color:#2f5d93}
+.st.late{background:#fbe5e4;color:var(--red)}
+.seg-mini{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;margin:8px 0}
+.seg-mini button{border:none;background:transparent;padding:5px 12px;border-radius:8px;font-size:.85rem;font-weight:700;color:var(--muted)}
+.seg-mini button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+table.yr{width:100%;border-collapse:collapse;font-size:.88rem}
+table.yr th,table.yr td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:start}
+table.yr th{color:var(--muted);font-weight:500}
+
+/* follow & weather */
+.fitem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+.fitem .h{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.fitem .links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.wx-now{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wx-now .t{font-size:3rem;font-weight:800;line-height:1}
+.wx-now .e{font-size:3rem}
+.wx-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin-top:12px}
+.wx-day{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:.82rem}
+.wx-day .e{font-size:1.5rem}
+.city-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 
 /* forms & modal */
 .field{display:block;margin-bottom:12px}
 .field>span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px;font-weight:500}
-.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
-.field textarea{min-height:70px;resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field.ask>span{color:#8a6700;font-weight:700}
+.field.ask input,.field.ask select{background:#fffbea;border-color:var(--yellow)}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none;font-size:16px}
+.field textarea{min-height:64px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{flex:1;min-width:70px;padding:9px 8px;border-radius:11px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:.9rem}
+.seg button{flex:1;min-width:64px;padding:9px 6px;border-radius:11px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:.88rem}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .seg.prio button.on[data-v=high]{background:var(--red);border-color:var(--red)}
 .seg.prio button.on[data-v=mid]{background:var(--yellow);border-color:var(--yellow)}
 .seg.prio button.on[data-v=low]{background:var(--green);border-color:var(--green)}
+.heard{background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:.92rem}
+.heard b{display:block;font-size:.78rem;color:var(--accent);margin-bottom:2px}
+.check{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:500}
+.check input{width:20px;height:20px}
 .modal-bg{position:fixed;inset:0;background:rgba(30,32,36,.4);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:700px){.modal-bg{align-items:center}}
-.modal{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.modal{background:var(--card);width:100%;max-width:540px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.modal{border-radius:22px}}
 .modal h3{margin:0 0 14px;font-size:1.2rem}
 .modal .actions{display:flex;gap:10px;margin-top:8px}
@@ -143,10 +202,9 @@ button{cursor:pointer}
 .sheet-list button{display:block;width:100%;text-align:start;padding:14px;border:none;background:transparent;border-bottom:1px solid var(--line);font-size:1rem}
 .sheet-list button:last-child{border-bottom:none}
 
-/* auth & onboarding */
 .auth{max-width:420px;margin:6vh auto;padding:0 16px}
 .logo{width:74px;height:74px;border-radius:22px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:2.2rem;margin:0 auto 12px}
-.auth h1{text-align:center;margin:0 0 4px}
+.auth h1{text-align:center;margin:0 0 4px;font-size:2rem}
 .auth p.c{text-align:center;color:var(--muted);margin:0 0 20px}
 .tabs{display:flex;background:#ebe8e0;border-radius:14px;padding:4px;margin-bottom:16px}
 .tabs button{flex:1;border:none;background:transparent;padding:10px;border-radius:11px;font-weight:700;color:var(--muted)}
@@ -159,16 +217,17 @@ button{cursor:pointer}
 .pick.on{border-color:var(--accent);background:var(--accent-soft)}
 .pick .e{font-size:1.4rem}
 
-/* toasts */
 #toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
-.toast{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:drop .25s ease;font-size:.95rem}
+.toast{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:drop .25s ease;font-size:.95rem;display:flex;align-items:center;gap:10px}
+.toast .tx{flex:1}
 .toast.alert{background:#fff;color:var(--ink);border-inline-start:6px solid var(--c,var(--red))}
 .toast b{display:block;margin-bottom:2px}
+.toast-act{flex:none;border:none;background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:800}
 @keyframes drop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
 .ask-ic{font-size:2.4rem;text-align:center}
 .ask-title{text-align:center;font-weight:800;font-size:1.15rem;margin:6px 0 2px}
 .ask-sub{text-align:center;color:var(--muted);margin-bottom:14px}
-.notif-banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.9rem}
+.notif-banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:.9rem}
 .notif-banner .grow{flex:1}
 </style>
 </head>
@@ -179,9 +238,7 @@ button{cursor:pointer}
 
 <script>
 /* =========================================================
-   إعدادات Firebase — الصق هنا بيانات مشروعك (انظر خطوات النشر)
-   إذا تُركت فارغة يعمل التطبيق في "الوضع التجريبي":
-   الحسابات والبيانات تُحفظ على هذا الجهاز فقط.
+   إعدادات Firebase (إعدادات الويب العامة، ليست كلمة مرور)
    ========================================================= */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDrNhlbqpDEq--4UQU5fwcI0TrgC7gN0Dg",
@@ -191,35 +248,43 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "817249868396",
   appId: "1:817249868396:web:0b956601d0bc4f41ea5649"
 };
+const APP_NAME = 'مساعد';
 
 /* ---------------- ثوابت ---------------- */
 const PRESETS = [
-  {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5'},
+  {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5', kind:'appt'},
   {key:'email', name:'إيميلي', icon:'📧', color:'#e4e1f3'},
   {key:'meals', name:'وجباتي', icon:'🍽️', color:'#f6e6d8'},
   {key:'visits', name:'زياراتي', icon:'🤝', color:'#e1efe4'},
   {key:'monthly', name:'أغراضي اللي بشتريها هذا الشهر', icon:'🛒', color:'#f3ecd6'},
-  {key:'debts', name:'الديون اللي عليّ', icon:'💳', color:'#f3dedd'},
+  {key:'debts', name:'الديون اللي عليّ', icon:'💳', color:'#f3dedd', kind:'debt'},
   {key:'trips', name:'رحلاتي', icon:'✈️', color:'#d9ecf0'},
   {key:'home', name:'صيانة البيت', icon:'🔧', color:'#e6e3dc'},
   {key:'shop', name:'محلّي ومبيعات المحل', icon:'🏪', color:'#e2ecdf'},
-  {key:'purchases', name:'مشترياتي', icon:'🛍️', color:'#f1e0ea'},
-  {key:'installments', name:'أقساطي', icon:'🧾', color:'#ece6f5'},
+  {key:'purchases', name:'مشترياتي', icon:'🛍️', color:'#f1e0ea', kind:'spend'},
+  {key:'installments', name:'أقساطي', icon:'🧾', color:'#ece6f5', kind:'installment'},
   {key:'groceries', name:'مقاضي', icon:'🥕', color:'#f6e8d6'},
   {key:'calls', name:'اتصالاتي', icon:'📞', color:'#dcecea'},
   {key:'car', name:'صيانة السيارة وغيار الزيت', icon:'🚗', color:'#e0e6ee', kind:'car'},
   {key:'book', name:'قراءة كتاب', icon:'📖', color:'#efe7da', kind:'book'},
   {key:'walk', name:'المشي اليومي وعدد الخطوات', icon:'🚶', color:'#dff0e6', kind:'walk'},
-  {key:'hospital', name:'مواعيد المستشفى', icon:'🏥', color:'#f5dfe0'}
+  {key:'hospital', name:'مواعيد المستشفى', icon:'🏥', color:'#f5dfe0', kind:'appt'},
+  {key:'follow', name:'متابعة الجديد', icon:'🔎', color:'#e6eef3', kind:'follow'},
+  {key:'weather', name:'المناخ', icon:'🌤️', color:'#dcebf6', kind:'weather'}
 ];
-const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','❤️','☕'];
+const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
+const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
 const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
 const PRIO = {high:{l:'عالية',c:'red'},mid:{l:'متوسطة',c:'yellow'},low:{l:'عادية',c:'green'}};
 const PRIO_RANK = {high:3,mid:2,low:1};
 const REPEAT = {once:'مرة واحدة',daily:'يومياً',weekly:'أسبوعياً',monthly:'شهرياً',yearly:'سنوياً'};
-const REMIND = {0:'بدون تنبيه',60:'قبل ساعة',1440:'قبل يوم',10080:'قبل أسبوع'};
+const REMIND = {0:'بدون',60:'قبل ساعة',1440:'قبل يوم',10080:'قبل أسبوع'};
 const DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const GLOW_DEFAULT_MIN = 60; // إذا لم يُحدد تنبيه يولّع المربع قبل ساعة
+const GLOW_DEFAULT_MIN = 60;
+const PLAN_KINDS = ['debt','installment'];
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>';
+const FOLLOW_CATS = ['سيارات','أسهم','ملابس','أطياب','إلكترونيات','عقار','أخرى'];
+const CITIES = [['الرياض',24.7136,46.6753],['جدة',21.4858,39.1925],['مكة المكرمة',21.3891,39.8579],['المدينة المنورة',24.5247,39.5692],['الدمام',26.4207,50.0888],['بريدة',26.3260,43.9750],['أبها',18.2164,42.5053],['تبوك',28.3835,36.5662],['الطائف',21.2703,40.4158],['حائل',27.5114,41.7208]];
 
 /* ---------------- أدوات ---------------- */
 const $ = s => document.querySelector(s);
@@ -228,25 +293,29 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseYmd = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
 const fmtDate = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn',{day:'numeric',month:'long'});
+const fmtDateY = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:'numeric'});
 const fmtTime = d => { let h=d.getHours(), m=pad(d.getMinutes()); const ap = h<12?'ص':'م'; h = h%12||12; return `${h}:${m} ${ap}`; };
-const num = n => Number(n||0).toLocaleString('en-US');
+const num = n => Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const money = n => num(n) + ' ريال';
+const todayStr = () => ymd(new Date());
+const daysInMonth = (y,m) => new Date(y, m+1, 0).getDate();
+function addMonthsKeep(d, n, day){ const y=d.getFullYear(), m=d.getMonth()+n; const nd=new Date(y, m, 1); nd.setDate(Math.min(day ?? d.getDate(), daysInMonth(nd.getFullYear(), nd.getMonth()))); return nd; }
+const memStore = {};
 function safeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return memStore[k] ?? null; } }
 function safeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ memStore[k]=v; } }
 function safeDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete memStore[k]; } }
-const memStore = {};
 async function sha(s){ try{ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return 'p:'+s.split('').reverse().join(''); } }
 
-/* ---------------- طبقة الحفظ ---------------- */
+/* ---------------- طبقة الحفظ (لم تتغير: users/{uid}) ---------------- */
 const USE_FIREBASE = !!FIREBASE_CONFIG.apiKey;
 let fb = null;
-
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
-
 const Backend = {
   async init(){
     if(!USE_FIREBASE) return;
-    const v='10.12.2', base=`https://www.gstatic.com/firebasejs/${v}/`;
+    const base='https://www.gstatic.com/firebasejs/10.12.2/';
     await loadScript(base+'firebase-app-compat.js');
     await loadScript(base+'firebase-auth-compat.js');
     await loadScript(base+'firebase-firestore-compat.js');
@@ -285,7 +354,6 @@ const Backend = {
     safeSet('pa_data_'+id, json);
   }
 };
-
 function authMsg(e){
   const c = e && e.code || '';
   if(c.includes('email-already-in-use')) return 'هذا البريد مسجّل من قبل، جرّب تسجيل الدخول.';
@@ -299,7 +367,8 @@ function authMsg(e){
 
 /* ---------------- الحالة ---------------- */
 let user = null, data = null, view = {name:'loading'}, saveTimer = null, askQueue = [], askOpen = false, searchQ = '';
-let pendingName = '';
+let pendingName = '', quickText = '', listening = false, recog = null;
+const planView = {};
 
 function save(){
   const dot = $('#saveDot'); if(dot) dot.classList.add('saving');
@@ -309,20 +378,26 @@ function save(){
     const d = $('#saveDot'); if(d) d.classList.remove('saving');
   }, 500);
 }
-
 function newBoxFromPreset(p){
   const b = {id:uid(), preset:p.key, name:p.name, icon:p.icon, color:p.color, kind:p.kind||'list', hidden:false};
   if(p.kind==='walk') b.extra = {goal:8000, log:{}};
   if(p.kind==='car') b.extra = {nextOilDate:'', currentKm:'', nextOilKm:''};
   if(p.kind==='book') b.extra = {title:'', page:'', total:''};
+  if(p.kind==='follow') b.extra = {items:[]};
+  if(p.kind==='weather') b.extra = {city:'', lat:null, lon:null};
   return b;
 }
+const boxById = id => data.boxes.find(b=>b.id===id);
+const kindOfBox = b => b ? (b.kind || KIND_BY_PRESET[b.preset] || 'list') : 'list';
 
 /* ---------------- منطق المواعيد ---------------- */
+const nextPay = t => t.plan?.payments?.find(p=>!p.paid);
 function dueOf(t){
   if(t.snoozedUntil) return new Date(t.snoozedUntil);
-  if(!t.date) return null;
-  const [y,m,d] = t.date.split('-').map(Number);
+  let date = t.date;
+  if(t.plan){ const p = nextPay(t); if(!p) return null; date = p.date; }
+  if(!date) return null;
+  const [y,m,d] = date.split('-').map(Number);
   const [hh,mm] = (t.time || '23:59').split(':').map(Number);
   return new Date(y, m-1, d, hh, mm);
 }
@@ -334,19 +409,20 @@ function stateOf(t, now=Date.now()){
   const win = (Number(t.remind) || GLOW_DEFAULT_MIN) * 60000;
   return ms <= win ? 'near' : 'later';
 }
+function dayLabel(d){
+  const today = todayStr(), tm = new Date(); tm.setDate(tm.getDate()+1);
+  const s = ymd(d); return s===today ? 'اليوم' : s===ymd(tm) ? 'غداً' : `${DAYS[d.getDay()]} ${fmtDate.format(d)}`;
+}
 function dueText(t){
-  const due = dueOf(t); if(!due) return 'بدون موعد';
-  const today = ymd(new Date()), tm = new Date(); tm.setDate(tm.getDate()+1);
-  const dStr = ymd(due);
-  let day = dStr===today ? 'اليوم' : dStr===ymd(tm) ? 'غداً' : `${DAYS[due.getDay()]} ${fmtDate.format(due)}`;
+  const due = dueOf(t);
+  if(!due){ if(t.done && t.date) return dayLabel(parseYmd(t.date)); return 'بدون موعد'; }
   const timePart = (t.time || t.snoozedUntil) ? ' · ' + fmtTime(due) : '';
-  return day + timePart + (t.snoozedUntil ? ' (مؤجّلة)' : '');
+  return dayLabel(due) + timePart + (t.snoozedUntil ? ' (مؤجّلة)' : '');
 }
 function sortTasks(list){
-  const now = Date.now();
   return list.slice().sort((a,b)=>{
     if(a.done !== b.done) return a.done ? 1 : -1;
-    if(a.done) return (b.doneAt||0) - (a.doneAt||0);
+    if(a.done) return (b.date||'').localeCompare(a.date||'') || (b.doneAt||0) - (a.doneAt||0);
     const da = dueOf(a), db = dueOf(b);
     if(!da && !db) return (PRIO_RANK[b.priority]||0) - (PRIO_RANK[a.priority]||0);
     if(!da) return 1; if(!db) return -1;
@@ -356,18 +432,17 @@ function sortTasks(list){
 function boxGlow(box){
   const now = Date.now(); let best = 0;
   data.tasks.filter(t=>t.boxId===box.id).forEach(t=>{ if(stateOf(t,now)==='near') best = Math.max(best, PRIO_RANK[t.priority]||1); });
-  if(box.kind==='car' && box.extra){
-    const s = carStatus(box.extra); if(s.level==='red') best=Math.max(best,3); else if(s.level==='yellow') best=Math.max(best,2);
-  }
+  const k = kindOfBox(box);
+  if(k==='car' && box.extra){ const s = carStatus(box.extra); if(s.level==='red') best=Math.max(best,3); else if(s.level==='yellow') best=Math.max(best,2); }
+  if(k==='weather'){ const w = wxCached(box); if(w){ const al = wxAlerts(w); if(al.some(a=>a.level==='red')) best=Math.max(best,3); else if(al.length) best=Math.max(best,2); } }
   return best===3?'red':best===2?'yellow':best===1?'green':'';
 }
 function nextOccurrence(t){
-  const due = dueOf(t) || new Date();
-  const base = t.date ? (()=>{const [y,m,d]=t.date.split('-').map(Number); return new Date(y,m-1,d);})() : new Date();
+  const base = t.date ? parseYmd(t.date) : new Date();
   const step = d => { const n = new Date(d);
     if(t.repeat==='daily') n.setDate(n.getDate()+1);
     else if(t.repeat==='weekly') n.setDate(n.getDate()+7);
-    else if(t.repeat==='monthly') n.setMonth(n.getMonth()+1);
+    else if(t.repeat==='monthly') return addMonthsKeep(n,1,base.getDate());
     else if(t.repeat==='yearly') n.setFullYear(n.getFullYear()+1);
     return n; };
   let n = step(base); const today = new Date(); today.setHours(0,0,0,0);
@@ -375,6 +450,7 @@ function nextOccurrence(t){
   return ymd(n);
 }
 function completeTask(t){
+  if(t.plan){ const i = t.plan.payments.findIndex(p=>!p.paid); if(i>=0) payPayment(t, i); return; }
   if(t.repeat && t.repeat!=='once'){
     t.date = nextOccurrence(t); t.snoozedUntil = null; t.remindedKey = null; t.askedKey = null;
     t.doneCount = (t.doneCount||0)+1; t.lastDoneAt = Date.now();
@@ -383,16 +459,46 @@ function completeTask(t){
   save();
 }
 
-/* ---------------- السيارة والمشي والكتاب ---------------- */
+/* ---------------- الديون والأقساط ---------------- */
+function buildPlan(kind, amount, count, freq, firstDate, old){
+  count = Math.max(1, Math.min(600, Math.round(count||1)));
+  const first = parseYmd(firstDate); const day = first.getDate();
+  const per = kind==='debt' ? Math.round(amount/count*100)/100 : amount;
+  const payments = [...Array(count)].map((_,i)=>{
+    const d = freq==='yearly' ? addMonthsKeep(first, 12*i, day) : addMonthsKeep(first, i, day);
+    const o = old?.payments?.[i];
+    return {date: ymd(d), amount: per, paid: !!o?.paid, paidAt: o?.paidAt || null};
+  });
+  if(kind==='debt' && count>1) payments[count-1].amount = Math.round((amount - per*(count-1))*100)/100;
+  return {kind, freq, count, total: kind==='debt' ? amount : Math.round(amount*count*100)/100, payments};
+}
+function planStats(plan){
+  const paid = plan.payments.filter(p=>p.paid).reduce((s,p)=>s+p.amount,0);
+  const total = plan.payments.reduce((s,p)=>s+p.amount,0);
+  return {total, paid, remaining: Math.max(0,total-paid), pct: total ? Math.round(paid/total*100) : 0,
+    late: plan.payments.filter(p=>payStatus(p)==='late').length};
+}
+function payStatus(p){ if(p.paid) return 'paid'; return p.date < todayStr() ? 'late' : 'upcoming'; }
+const PAY_LABEL = {paid:'مدفوعة', upcoming:'قادمة', late:'متأخرة'};
+function payPayment(t, i){
+  const p = t.plan.payments[i]; if(!p) return;
+  p.paid = true; p.paidAt = Date.now();
+  t.snoozedUntil = null; t.remindedKey = null; t.askedKey = null;
+  if(t.plan.payments.every(x=>x.paid)){ t.done = true; t.doneAt = Date.now(); toast('🎉 اكتمل السداد', t.title); }
+  else { const n = nextPay(t); toast('تم تسجيل الدفعة ✔', `المتبقي ${money(planStats(t.plan).remaining)} · القادمة ${fmtDate.format(parseYmd(n.date))}`); }
+  save();
+}
+function unpayPayment(t, i){ const p = t.plan.payments[i]; p.paid=false; p.paidAt=null; t.done=false; t.doneAt=null; save(); }
+
+/* ---------------- السيارة ---------------- */
 function carStatus(x){
   const out = {level:'', msgs:[]};
   if(x.nextOilDate){
-    const [y,m,d]=x.nextOilDate.split('-').map(Number); const dt=new Date(y,m-1,d); const now=new Date(); now.setHours(0,0,0,0);
+    const dt=parseYmd(x.nextOilDate); const now=new Date(); now.setHours(0,0,0,0);
     const days = Math.round((dt-now)/86400000);
     if(days<0){ out.level='red'; out.msgs.push(`فات موعد غيار الزيت منذ ${-days} يوم`); }
     else if(days<=3){ out.level='red'; out.msgs.push(days===0?'غيار الزيت اليوم':`باقي ${days} يوم على غيار الزيت`); }
     else if(days<=7){ out.level = out.level||'yellow'; out.msgs.push(`باقي ${days} أيام على غيار الزيت`); }
-    out.days = days;
   }
   if(x.currentKm && x.nextOilKm){
     const left = Number(x.nextOilKm) - Number(x.currentKm); out.kmLeft = left;
@@ -400,6 +506,295 @@ function carStatus(x){
     else if(left<=500){ out.level = out.level==='red'?'red':'yellow'; out.msgs.push(`باقي ${num(left)} كم على غيار الزيت`); }
   }
   return out;
+}
+
+/* ---------------- المشتريات والمواعيد ---------------- */
+function spendTotals(){
+  const today = todayStr(), month = today.slice(0,7);
+  let d=0, m=0, cnt=0;
+  data.tasks.forEach(t=>{ const b=boxById(t.boxId); if(kindOfBox(b)!=='spend' || !t.amount || !t.date) return;
+    if(t.date===today) d+=Number(t.amount); if(t.date.slice(0,7)===month){ m+=Number(t.amount); cnt++; } });
+  return {today:d, month:m, count:cnt};
+}
+function apptConflicts(extra){
+  const list = data.tasks.filter(t=>!t.done && t.time && kindOfBox(boxById(t.boxId))==='appt' && dueOf(t) && dueOf(t) > Date.now()-3600000);
+  if(extra) list.push(extra);
+  const items = list.map(t=>({t, d:dueOf(t)})).sort((a,b)=>a.d-b.d);
+  const out = [];
+  for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++){
+    if(items[j].d - items[i].d < 3600000) out.push([items[i].t, items[j].t]); else break;
+  }
+  return out;
+}
+
+/* =========================================================
+   محلل الأوامر العربية (يعمل على الجهاز، لا يرسل شيئاً)
+   ========================================================= */
+function normTok(s){
+  return String(s).replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/(\D)\.|\.(\D)|^\.|\.$/g,'$1$2').replace(/[«»"'()\[\]،,!؟?؛]/g,'').toLowerCase();
+}
+const NUMW = {};
+function addN(list, v, type='add'){ list.forEach(w=>{ NUMW[normTok(w)] = {v, type}; }); }
+addN(['واحد','واحده','وحده'],1); addN(['اثنين','اثنان','اثنتين','ثنتين','اتنين'],2); addN(['ثلاث','ثلاثه','تلات','تلاته'],3);
+addN(['اربع','اربعه'],4); addN(['خمس','خمسه'],5); addN(['ست','سته'],6); addN(['سبع','سبعه'],7);
+addN(['ثمان','ثماني','ثمانيه','ثمنيه'],8); addN(['تسع','تسعه'],9); addN(['عشر','عشره'],10);
+addN(['احدعش','حدعش','احدعشر','احداعش'],11); addN(['اثنعش','اثنعشر','اثناعشر','ثنعش','اطنعش'],12); addN(['ثلطعش','ثلاثطعش','تلطعش'],13);
+addN(['اربعطعش','ربعطعش'],14); addN(['خمسطعش','خمستعش'],15); addN(['سطعش','ستطعش'],16); addN(['سبعطعش'],17); addN(['ثمنطعش','ثمانطعش'],18); addN(['تسعطعش'],19);
+addN(['عشرين','عشرون'],20); addN(['ثلاثين','ثلاثون','تلاتين'],30); addN(['اربعين','اربعون'],40); addN(['خمسين','خمسون'],50);
+addN(['ستين','ستون'],60); addN(['سبعين','سبعون'],70); addN(['ثمانين','ثمانون'],80); addN(['تسعين','تسعون'],90);
+addN(['ميه','مايه','مئه','مائه','مية'],100,'hund'); addN(['ميتين','مايتين','مئتين','مائتين','ميتان'],200);
+[['ثلاث',3],['ثلث',3],['تلت',3],['اربع',4],['خمس',5],['ست',6],['سبع',7],['ثمان',8],['ثمن',8],['تسع',9]].forEach(([p,u])=>addN(['ميه','مايه'].map(s=>p+s),u*100));
+addN(['الف','الاف','الوف'],1000,'thou'); addN(['الفين','الفان'],2000); addN(['مليون','ملايين'],1000000,'mill'); addN(['نص','نصف'],0.5,'half');
+function wordVal(w){ if(/^\d+(\.\d+)?$/.test(w)) return {v:Number(w), type:'digit'}; return NUMW[w] || null; }
+function parseNumberAt(T, i){
+  let total=0, cur=0, j=i, found=false, lastScale=0, viaBa=false;
+  while(j < T.length && !T[j].used){
+    const n = T[j].n;
+    if(n==='و' && found){ const nx=T[j+1]; if(nx && !nx.used && wordVal(nx.n.replace(/^و/,'')) && wordVal(nx.n.replace(/^و/,'')).type!=='half'){ j++; continue; } break; }
+    const cands = [n]; if(n.startsWith('و')) cands.push(n.slice(1)); if(!found && n.startsWith('ب')) cands.push(n.slice(1));
+    let v=null, w=null; for(const c of cands){ const r = wordVal(c); if(r){ v=r; w=c; break; } }
+    if(!v) break;
+    if(v.type==='half'){ if(!found || !lastScale) break; total += lastScale/2; j++; continue; }
+    if(v.type==='digit' && found && cur) break;
+    if(!found && w!==n && n.startsWith('ب')) viaBa = true;
+    if(v.type==='hund' ){ cur = (cur||1)*100; lastScale=100; }
+    else if(v.type==='thou'){ total += (cur||1)*1000; cur=0; lastScale=1000; }
+    else if(v.type==='mill'){ total = (total + (cur||1))*1000000; cur=0; lastScale=1000000; }
+    else { if(v.v===2000) lastScale=1000; cur += v.v; }
+    found = true; j++;
+  }
+  if(!found) return null;
+  return {v: total+cur, start:i, end:j, viaBa};
+}
+const S = a => new Set(a.map(normTok));
+const CMD = S(['سجل','سجلي','سجّل','اضف','أضف','ضيف','حط','اكتب','ذكرني','ذكّرني','ذكريني','نبهني','نبّهني','فكرني','ابي','ابغى','ودي']);
+const REMIND_CMD = S(['ذكرني','ذكّرني','ذكريني','نبهني','نبّهني','فكرني']);
+const CUR = S(['ريال','ريالات','ريالا','رس','ر.س','sar']);
+const TODAY_W = S(['اليوم','الليله','الحين','الان','حالا','هالحين']);
+const TOMORROW_W = S(['بكره','بكرا','باكر','غدا','غدوه','بكرة']);
+const YEST_W = S(['امس','البارحه','مبارح']);
+const AM_W = S(['الصبح','صباحا','صباح','الصباح','ص','الفجر','فجرا']);
+const PM_W = S(['مساء','مساءا','المسا','المساء','م','العصر','عصرا','المغرب','مغربا','العشا','العشاء','الليل','بالليل','ليلا','الظهر','ظهرا','الضهر','بالعصر','بالمغرب']);
+const HOUR_W = S(['الساعه','ساعه','بالساعه']);
+const REL_UNIT = {يوم:['d',1],ايام:['d',1],يومين:['d',2],اسبوع:['w',1],اسابيع:['w',1],اسبوعين:['w',2],شهر:['m',1],اشهر:['m',1],شهور:['m',1],شهرين:['m',2],سنه:['y',1],سنوات:['y',1],سنين:['y',1],سنتين:['y',2],ساعه:['h',1],ساعات:['h',1],ساعتين:['h',2],دقيقه:['min',1],دقايق:['min',1],دقيقتين:['min',2]};
+const COUNT_W = S(['قسط','اقساط','دفعه','دفعات','شهر','شهور','اشهر','مرات']);
+const MONTHS = ['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'].map(normTok);
+const WD = {'الاحد':0,'احد':0,'الاثنين':1,'الاتنين':1,'اثنين':1,'الثلاثاء':2,'الثلاثا':2,'الثلوث':2,'ثلاثاء':2,'الاربعاء':3,'الاربعا':3,'اربعاء':3,'الخميس':4,'خميس':4,'الجمعه':5,'جمعه':5,'السبت':6,'سبت':6};
+const HIGH_W = S(['مهم','مهمه','ضروري','عاجل','مستعجل','ضروريه']), MID_W = S(['متوسط','متوسطه']), LOW_W = S(['عادي','عاديه']);
+const STRIP_ANY = S(['ريال','تستحق','يستحق','تستحقه','تبدا','تبدأ','يبدا','يبدأ','ابتداء','اعتبارا','اشتريت','شريت','سجلت','بمبلغ','بقيمه','قيمته','بتاريخ','جدا','مره','واحده']);
+const STRIP_EDGE = S(['في','على','عن','لي','علي','و','ب','الى','ان','اني','يوم','من','مع','لـ','الساعه','بعد','قبل','كل','عند']);
+const BOX_WORDS = {
+  appointments:{name:['مواعيدي','المواعيد','مواعيد'], hint:['موعد','اجتماع','لقاء','مقابله','اجتماع']},
+  email:{name:['ايميلي','الايميل','ايميلات','بريدي'], hint:['ايميل','رساله','ارد']},
+  meals:{name:['وجباتي','الوجبات'], hint:['فطور','عشاء','وجبه','افطار']},
+  visits:{name:['زياراتي','الزيارات'], hint:['زياره','ازور','عزيمه']},
+  monthly:{name:['اغراضي','اغراض الشهر'], hint:['اغراض']},
+  debts:{name:['الديون','ديوني','ديون'], hint:['دين','سلف','سلفه','استلفت','تسلفت']},
+  trips:{name:['رحلاتي','الرحلات'], hint:['رحله','سفر','طيران','حجز']},
+  home:{name:['صيانه البيت','صيانه المنزل'], hint:['سباك','كهربائي','مكيف','تكييف','البيت']},
+  shop:{name:['محلي','المحل','مبيعات المحل'], hint:['مبيعات','بعت']},
+  purchases:{name:['مشترياتي','المشتريات','مشتريات'], hint:['اشتريت','شريت','شراء']},
+  installments:{name:['اقساطي','الاقساط','اقساط'], hint:['قسط']},
+  groceries:{name:['مقاضي','المقاضي'], hint:['خضار','بقاله']},
+  calls:{name:['اتصالاتي','الاتصالات'], hint:['اتصل','اكلم','مكالمه']},
+  car:{name:['صيانه السياره','غيار الزيت'], hint:['زيت','كفرات','ورشه','السياره']},
+  book:{name:['قراءه كتاب','القراءه'], hint:['كتاب']},
+  walk:{name:['المشي'], hint:['خطوات']},
+  hospital:{name:['مواعيد المستشفى','المستشفى','المستشفي'], hint:['دكتور','طبيب','عياده','مستوصف','الدكتور']},
+  follow:{name:['متابعه الجديد'], hint:[]},
+  weather:{name:['المناخ','الطقس'], hint:[]}
+};
+function tokMatch(tn, w, first){
+  if(tn===w) return true;
+  const bare = w.startsWith('ال') && w.length>4 ? w.slice(2) : w;
+  const vars = [w, bare, 'ال'+bare];
+  const pre = first ? ['','ب','و','ل','ف','وب','بال','وال','لل','في','وفي'] : ['','ال'];
+  for(const v of vars) for(const p of pre){ if(tn===p+v) return true; }
+  return false;
+}
+function matchPhrase(T, i, words){
+  for(let k=0;k<words.length;k++){ const t=T[i+k]; if(!t || t.used || !tokMatch(t.n, words[k], k===0)) return false; }
+  return true;
+}
+function boxCandidates(){
+  const out = [];
+  data.boxes.forEach(b=>{
+    const names = new Set([normTok(b.name)]); const hints = [];
+    if(b.preset && BOX_WORDS[b.preset]){ BOX_WORDS[b.preset].name.forEach(n=>names.add(normTok(n))); BOX_WORDS[b.preset].hint.forEach(h=>hints.push(normTok(h))); }
+    out.push({ref:'id:'+b.id, kind:kindOfBox(b), phrases:[...names].map(n=>n.split(' ')), hints});
+  });
+  PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key)).forEach(p=>{
+    const names = new Set([normTok(p.name), ...BOX_WORDS[p.key].name.map(normTok)]);
+    out.push({ref:'preset:'+p.key, kind:p.kind||'list', phrases:[...names].map(n=>n.split(' ')), hints:BOX_WORDS[p.key].hint.map(normTok)});
+  });
+  return out;
+}
+function refKind(ref){
+  if(!ref) return 'list';
+  if(ref.startsWith('id:')) return kindOfBox(boxById(ref.slice(3)));
+  return KIND_BY_PRESET[ref.slice(7)] || 'list';
+}
+function refName(ref){
+  if(!ref) return '';
+  if(ref.startsWith('id:')) return boxById(ref.slice(3))?.name || '';
+  return PRESETS.find(p=>p.key===ref.slice(7))?.name || '';
+}
+
+function parseCommand(text, ctxBoxId){
+  const raw = String(text||'').trim();
+  const T = raw.replace(/[،,!؟?؛«»"()]/g,' ').split(/\s+/).filter(Boolean).map(o=>({o:o.replace(/^ـ+|ـ+$/g,''), n:normTok(o), used:false}));
+  const N = i => (T[i] && !T[i].used) ? T[i].n : '';
+  const use = (...ix) => ix.forEach(i=>{ if(T[i]) T[i].used = true; });
+  const now = new Date(); const t0 = new Date(); t0.setHours(0,0,0,0);
+  const R = {heard:raw, repeat:'once', missing:[]};
+  let date=null, time=null, dom=null, wd=null, remind=null, prio=null, amount=null, count=null, person=null, direction=null, boxPhrase='';
+
+  // 1) أوامر
+  T.forEach(t=>{ if(CMD.has(t.n)){ t.used=true; if(REMIND_CMD.has(t.n)) R.remindIntent=true; } });
+
+  // 2) المربع: الاسم الصريح أولاً (الأبكر ثم الأطول)
+  const cands = boxCandidates(); let best=null;
+  for(let i=0;i<T.length;i++){ if(T[i].used) continue;
+    for(const c of cands) for(const ph of c.phrases){
+      if(matchPhrase(T,i,ph) && (!best || i<best.i || (i===best.i && ph.length>best.len))) best={i,len:ph.length,ref:c.ref,kind:c.kind};
+    }
+  }
+  if(best){
+    boxPhrase = T.slice(best.i, best.i+best.len).map(t=>t.o).join(' ').replace(/^(وب|بال|وال|في|ب|و|لل)(?=\S{3})/,'');
+    for(let k=0;k<best.len;k++) use(best.i+k);
+    if(['في','ب','ل'].includes(N(best.i-1))) use(best.i-1);
+    R.boxRef = best.ref;
+  } else {
+    let hb=null;
+    T.forEach((t,i)=>{ if(t.used) return; for(const c of cands) for(const h of c.hints){ if(tokMatch(t.n,h,true) && (!hb||i<hb.i)) hb={i,ref:c.ref}; } });
+    if(hb) R.boxRef = hb.ref;
+    else if(ctxBoxId) R.boxRef = 'id:'+ctxBoxId;
+    else R.ambiguousBox = true;
+  }
+  if(!best && ctxBoxId && R.boxRef && R.boxRef!=='id:'+ctxBoxId){ /* تلميح فقط: أعطِ الأولوية للمربع الحالي */ R.boxRef = 'id:'+ctxBoxId; }
+  const kind = refKind(R.boxRef);
+
+  // 3) كلمات التاريخ والتكرار والتنبيه
+  const setRel = (u, n) => { const d = new Date(now);
+    if(u==='d') d.setDate(d.getDate()+n); else if(u==='w') d.setDate(d.getDate()+7*n);
+    else if(u==='m') return {date: ymd(addMonthsKeep(d,n))}; else if(u==='y') d.setFullYear(d.getFullYear()+n);
+    else if(u==='h'){ d.setHours(d.getHours()+n); return {date:ymd(d), time:hm(d)}; }
+    else if(u==='min'){ d.setMinutes(d.getMinutes()+n); return {date:ymd(d), time:hm(d)}; }
+    return {date: ymd(d)}; };
+  for(let i=0;i<T.length;i++){
+    const n = N(i); if(!n) continue;
+    if(n==='بعد' && TOMORROW_W.has(N(i+1))){ const d=new Date(t0); d.setDate(d.getDate()+2); date=ymd(d); use(i,i+1); continue; }
+    if(TODAY_W.has(n)){ date = todayStr(); use(i); continue; }
+    if(TOMORROW_W.has(n)){ const d=new Date(t0); d.setDate(d.getDate()+1); date=ymd(d); use(i); continue; }
+    if(YEST_W.has(n)){ const d=new Date(t0); d.setDate(d.getDate()-1); date=ymd(d); use(i); continue; }
+    if(n==='بعد' && REL_UNIT[N(i+1)] && !wordVal(N(i+1))){ const [u,k]=REL_UNIT[N(i+1)]; const r=setRel(u,k); date=r.date; if(r.time) time=r.time; use(i,i+1); continue; }
+    if(n==='قبل' && R.remindIntent !== undefined || n==='قبل'){
+      const u = N(i+1).replace(/^ب/,''); const map = {ساعه:60,ساعتين:60,يوم:1440,يومين:1440,اسبوع:10080};
+      if(map[u]){ remind=map[u]; use(i,i+1); continue; }
+    }
+    if(['نهايه','اخر','نهاية'].includes(n) && ['الشهر','شهر'].includes(N(i+1))){ date = ymd(new Date(now.getFullYear(), now.getMonth()+1, 0)); use(i,i+1); continue; }
+    if(['اول','بدايه','مطلع','ببدايه','باول'].includes(n) && ['الشهر','شهر'].includes(N(i+1))){
+      date = now.getDate()===1 ? todayStr() : ymd(new Date(now.getFullYear(), now.getMonth()+1, 1)); use(i,i+1);
+      if(['الجاي','القادم','الياي'].includes(N(i+2))) use(i+2); continue; }
+    if(n==='الشهر' && ['الجاي','القادم','الياي'].includes(N(i+1))){ date = ymd(addMonthsKeep(now,1)); use(i,i+1); continue; }
+    if(n==='الاسبوع' && ['الجاي','القادم','الياي'].includes(N(i+1))){ const d=new Date(t0); d.setDate(d.getDate()+7); date=ymd(d); use(i,i+1); continue; }
+    const wdn = n.replace(/^(يوم|ب|وال)(?=ال)/,'');
+    if(WD[wdn]!==undefined || WD[n]!==undefined){
+      wd = WD[wdn] ?? WD[n]; use(i);
+      if(N(i-1)==='يوم') use(i-1);
+      if(T[i-1]?.n==='كل' || T[i-2]?.n==='كل'){ R.repeat='weekly'; use(i-1); if(T[i-2]?.n==='كل') use(i-2); }
+      if(['الجاي','القادم','الياي'].includes(N(i+1))) use(i+1); continue; }
+    if(n==='كل'){ const m = {يوم:'daily',اسبوع:'weekly',شهر:'monthly',سنه:'yearly',عام:'yearly'}[N(i+1)]; if(m){ R.repeat=m; use(i,i+1); continue; } }
+    const rw = {يوميا:'daily',اسبوعيا:'weekly',شهريا:'monthly',سنويا:'yearly'}[n]; if(rw){ R.repeat=rw; use(i); continue; }
+    let mt = n.match(/^(\d{1,2}):(\d{2})$/); if(mt){ let h=+mt[1]; const nx=N(i+1); if(PM_W.has(nx)&&h<12){h+=12;use(i+1);} else if(AM_W.has(nx)){use(i+1); if(h===12)h=0;} else if(h>=1&&h<=6) h+=12; time=`${pad(h)}:${mt[2]}`; use(i); if(HOUR_W.has(N(i-1))) use(i-1); continue; }
+    mt = n.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/); if(mt){ let y = mt[3] ? (+mt[3] < 100 ? 2000 + +mt[3] : +mt[3]) : now.getFullYear(); let d = new Date(y, +mt[2]-1, +mt[1]); if(!mt[3] && d < t0) d.setFullYear(y+1); date=ymd(d); use(i); continue; }
+    if(HIGH_W.has(n)){ prio='high'; use(i); if(N(i+1)==='جدا') use(i+1); continue; }
+    if(MID_W.has(n)){ prio='mid'; use(i); continue; }
+  }
+
+  // 4) الأرقام
+  for(let i=0;i<T.length;i++){
+    if(T[i].used) continue;
+    const r = parseNumberAt(T, i); if(!r) continue;
+    const p = N(r.start-1), q = N(r.end);
+    if(HOUR_W.has(p) || ((AM_W.has(q)||PM_W.has(q)) && r.v>=1 && r.v<=12 && !CUR.has(q))){
+      let h = Math.floor(r.v), m = 0, e = r.end;
+      if(['ونص','ونصف'].includes(N(e))){ m=30; use(e); e++; }
+      else if(N(e)==='وربع'){ m=15; use(e); e++; }
+      else if(N(e)==='الا' && N(e+1)==='ربع'){ h-=1; m=45; use(e,e+1); e+=2; }
+      else if(N(e)==='وثلث'){ m=20; use(e); e++; }
+      const per = N(e);
+      if(PM_W.has(per)){ if(h<12) h+=12; use(e); } else if(AM_W.has(per)){ if(h===12) h=0; use(e); }
+      else if(h>=1 && h<=6) h+=12;
+      time = `${pad(h%24)}:${pad(m)}`; for(let k=r.start;k<r.end;k++) use(k); if(HOUR_W.has(p)) use(r.start-1);
+      i = e-1; continue;
+    }
+    if(p==='بعد' && REL_UNIT[q]){ const [u]=REL_UNIT[q]; const res=setRel(u, r.v); date=res.date; if(res.time) time=res.time; for(let k=r.start-1;k<=r.end;k++) use(k); i=r.end; continue; }
+    if(p==='يوم' && r.v>=1 && r.v<=31 && Number.isInteger(r.v)){ dom=r.v; for(let k=r.start-1;k<r.end;k++) use(k); i=r.end-1; continue; }
+    if(MONTHS.includes(q.replace(/^(ب|في)/,'')) && r.v<=31){ const mo = MONTHS.indexOf(q.replace(/^(ب|في)/,'')); let d=new Date(now.getFullYear(), mo, r.v); if(d<t0) d.setFullYear(d.getFullYear()+1); date=ymd(d); for(let k=r.start;k<=r.end;k++) use(k); i=r.end; continue; }
+    if(COUNT_W.has(q) && (['على','لمده','مده','خلال','عدد'].includes(T[r.start-1]?.n) || ['اقساط','دفعات','قسط','دفعه'].includes(q))){
+      count = Math.round(r.v); for(let k=r.start;k<=r.end;k++) use(k); if(['على','لمده','مده','خلال','عدد'].includes(T[r.start-1]?.n)) use(r.start-1); i=r.end; continue; }
+    if(CUR.has(q)){ amount = r.v; for(let k=r.start;k<=r.end;k++) use(k); i=r.end; continue; }
+    if(r.viaBa || (amount===null && ['spend','debt','installment'].includes(kind))){ amount = r.v; for(let k=r.start;k<r.end;k++) use(k); i=r.end-1; continue; }
+    i = r.end-1;
+  }
+  // "على سنة/سنتين" لعدد الدفعات
+  for(let i=0;i<T.length;i++){ if(['على','لمده','مده','خلال'].includes(N(i)) && {سنه:12,سنتين:24,شهرين:2}[N(i+1)]){ count={سنه:12,سنتين:24,شهرين:2}[N(i+1)]; use(i,i+1); } }
+  T.forEach(t=>{ if(!t.used && CUR.has(t.n)) t.used=true; });
+
+  // 5) الشخص واتجاه الدين
+  const isPlan = PLAN_KINDS.includes(kind);
+  for(let i=0;i<T.length;i++){
+    const n = N(i); if(!n) continue;
+    if(isPlan && (n==='علي' || n==='عليا')){ direction='owe'; use(i); continue; }
+    if(isPlan && n==='لي' && ['عند','على'].includes(N(i+1))){ direction='owed'; use(i,i+1); continue; }
+    if(!person && isPlan && n.length>=3 && n.startsWith('ل') && !n.startsWith('لل') && !wordVal(n.slice(1)) && !STRIP_EDGE.has(n) && !CMD.has(n)){
+      let nm = T[i].o.replace(/^لـ?/,''); use(i);
+      if(['ابو','ام','بن','بنت','عبد','ابن'].includes(normTok(nm)) && N(i+1)){ nm += ' ' + T[i+1].o; use(i+1); }
+      person = nm; continue; }
+    if(!person && ['من','عند','مع'].includes(n) && N(i+1) && !wordVal(N(i+1)) && !STRIP_EDGE.has(N(i+1))){
+      let nm = T[i+1].o; if(['ابو','ام','بن','عبد'].includes(N(i+1)) && N(i+2)){ nm += ' ' + T[i+2].o; }
+      person = nm; if(isPlan){ use(i,i+1); if(nm.includes(' ')) use(i+2); } continue; }
+  }
+
+  // 6) العنوان
+  let words = T.filter(t=>!t.used && !STRIP_ANY.has(t.n)).map(t=>t);
+  while(words.length && STRIP_EDGE.has(words[0].n)) words.shift();
+  while(words.length && STRIP_EDGE.has(words[words.length-1].n)) words.pop();
+  let title = words.map(t=>t.o).join(' ').trim();
+  if(!title){
+    if(kind==='debt') title = 'دين' + (person ? ' ل' + person : '');
+    else if(kind==='installment') title = 'قسط';
+    else if(kind==='spend') title = 'مشتريات';
+    else title = boxPhrase || refName(R.boxRef) || '';
+  }
+
+  // 7) حساب التاريخ النهائي
+  if(!date && wd!==null){ const d=new Date(t0); do{ d.setDate(d.getDate()+1); }while(d.getDay()!==wd); date=ymd(d); }
+  if(!date && dom){ let d=new Date(t0.getFullYear(), t0.getMonth(), Math.min(dom, daysInMonth(t0.getFullYear(), t0.getMonth()))); if(d<t0) d=addMonthsKeep(d,1,dom); date=ymd(d); if(R.repeat==='once' && !isPlan) R.repeat='monthly'; }
+  if(time && !date){ const d=new Date(t0); const [h,m]=time.split(':').map(Number); d.setHours(h,m); if(d<now) d.setDate(d.getDate()+1); date=ymd(d); }
+
+  // 8) حسب نوع المربع
+  R.title=title; R.amount=amount; R.person=person; R.date=date||''; R.time=time||''; R.dom=dom;
+  R.priority = prio || (kind==='hospital'?'high': isPlan ? 'mid' : (R.boxRef==='preset:hospital' || refName(R.boxRef).includes('مستشف')) ? 'high' : 'low');
+  if(kind==='spend'){ if(!R.date) R.date=todayStr(); R.remind=0; R.bought = R.date<=todayStr(); if(amount===null) R.missing.push('amount'); }
+  else if(isPlan){
+    R.freq = R.repeat==='yearly' ? 'yearly' : 'monthly';
+    R.count = count || (kind==='debt' && R.repeat==='once' ? 1 : null);
+    R.repeat='once'; R.direction = direction || 'owe'; R.remind = remind ?? 1440;
+    if(amount===null) R.missing.push('amount'); if(!R.date) R.missing.push('date'); if(!R.count) R.missing.push('count');
+  }
+  else {
+    if(R.remindIntent && R.date && !R.time) R.time='09:00';
+    R.remind = remind ?? (R.time ? 60 : 0);
+    if(!R.date && (kind==='appt' || R.remindIntent)) R.missing.push('date');
+  }
+  if(R.ambiguousBox) R.missing.push('box');
+  if(!R.title) R.missing.push('title');
+  return R;
 }
 
 /* ---------------- الواجهة: عام ---------------- */
@@ -411,16 +806,15 @@ function render(){
   if(view.name==='box') return renderBox();
   return renderHome();
 }
-
-function toast(title, body, color){
+function toast(title, body, color, action){
   const el = document.createElement('div');
   el.className = 'toast' + (color ? ' alert' : '');
   if(color) el.style.setProperty('--c', `var(--${color})`);
-  el.innerHTML = `<b>${esc(title)}</b>${body?esc(body):''}`;
+  el.innerHTML = `<div class="tx"><b>${esc(title)}</b>${body?esc(body):''}</div>`;
+  if(action){ const b=document.createElement('button'); b.className='toast-act'; b.textContent=action.label; b.onclick=()=>{ action.fn(); el.remove(); }; el.appendChild(b); }
   $('#toasts').appendChild(el);
-  setTimeout(()=>el.remove(), color ? 9000 : 3500);
+  setTimeout(()=>el.remove(), action ? 8000 : color ? 9000 : 3500);
 }
-
 function openModal(html, mount){
   const root = $('#modal-root');
   root.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
@@ -428,7 +822,7 @@ function openModal(html, mount){
   bg.addEventListener('click', e=>{ if(e.target===bg && !bg.dataset.lock) closeModal(); });
   if(mount) mount(root.querySelector('.modal'), bg);
 }
-function closeModal(){ $('#modal-root').innerHTML=''; if(askOpen){ askOpen=false; setTimeout(processAsk, 300); } }
+function closeModal(){ $('#modal-root').innerHTML=''; if(askOpen){ askOpen=false; } setTimeout(processAsk, 300); }
 
 /* ---------------- تسجيل الدخول ---------------- */
 function renderAuth(mode){
@@ -436,8 +830,8 @@ function renderAuth(mode){
   $('#app').innerHTML = `
   <div class="auth">
     <div class="logo">✦</div>
-    <h1>المساعد الشخصي</h1>
-    <p class="c">نظّم مواعيدك ومهامك في مكان واحد</p>
+    <h1>${APP_NAME}</h1>
+    <p class="c">نظّم مواعيدك ومهامك ومصاريفك بصوتك</p>
     <div class="tabs"><button data-m="in" class="${mode==='in'?'on':''}">تسجيل الدخول</button><button data-m="up" class="${mode==='up'?'on':''}">حساب جديد</button></div>
     <form id="authForm" class="panel" style="margin:0">
       ${mode==='up'?`<label class="field"><span>الاسم</span><input id="aName" required autocomplete="name"></label>`:''}
@@ -447,7 +841,7 @@ function renderAuth(mode){
       <button class="btn block" id="aBtn">${mode==='up'?'إنشاء الحساب':'دخول'}</button>
       ${mode==='in' && USE_FIREBASE ? `<div style="text-align:center"><button type="button" class="link" id="forgot">نسيت كلمة المرور؟</button></div>`:''}
     </form>
-    <div class="mode-note">${USE_FIREBASE ? '🔒 بياناتك محفوظة في حسابك ولا يراها غيرك.' : 'الوضع التجريبي: الحسابات والبيانات تُحفظ على هذا الجهاز فقط. بعد ربط Firebase تصبح محفوظة في السحابة وتفتح من أي جهاز.'}</div>
+    <div class="mode-note">${USE_FIREBASE ? '🔒 بياناتك محفوظة في حسابك ولا يراها غيرك.' : 'الوضع التجريبي: الحسابات والبيانات تُحفظ على هذا الجهاز فقط.'}</div>
   </div>`;
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>renderAuth(b.dataset.m));
   const f = $('#forgot'); if(f) f.onclick = async ()=>{
@@ -463,22 +857,30 @@ function renderAuth(mode){
     }catch(err){ $('#aErr').textContent = authMsg(err); btn.disabled=false; }
   };
 }
-
 async function afterAuth(u){
   user = u;
   if(!u){ data=null; view={name:'auth'}; render(); return; }
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now()};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true};
     view={name:'onboard'};
-  } else { data.tasks = data.tasks||[]; view={name:'home'}; }
+  } else {
+    data.tasks = data.tasks||[];
+    data.boxes.forEach(b=>{ if(b.preset && KIND_BY_PRESET[b.preset] && (!b.kind || b.kind==='list')) b.kind = KIND_BY_PRESET[b.preset]; });
+    if(!data.v2){
+      ['follow','weather'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
+      data.v2 = true; save(); setTimeout(()=>toast('مربعات جديدة','أضفنا «متابعة الجديد» و«المناخ»، وتقدر تخفيهما من قائمة المربع.'), 800);
+    }
+    view={name:'home'};
+  }
   render(); tick();
+  setTimeout(askNotifFirstTime, 1200);
 }
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['appointments','monthly','debts','hospital','walk']);
+  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -494,22 +896,131 @@ function renderOnboard(){
   $('#obGo').onclick=()=>{
     const nm=$('#obName'); if(nm && nm.value.trim()) data.profile.name = nm.value.trim();
     data.boxes = PRESETS.filter(p=>chosen.has(p.key)).map(newBoxFromPreset);
-    save(); view={name:'home'}; render();
+    save(); view={name:'home'}; render(); setTimeout(askNotifFirstTime, 600);
   };
+}
+
+/* ---------------- الإدخال السريع بالصوت والكتابة ---------------- */
+function quickBar(ctx){
+  const ex = ctx ? 'اكتب أو تكلّم… مثال: ' + (kindOfBox(boxById(ctx))==='spend' ? 'قهوة بخمسة وثلاثين ريال اليوم' : 'موعد بكرة الساعة عشر') : 'اكتب أو تكلّم…';
+  return `<div class="quick"><button class="mic" id="micBtn" aria-label="تكلّم">${MIC_SVG}</button>
+    <input class="qin" id="qIn" placeholder="${esc(ex)}" value="${esc(quickText)}" enterkeyhint="send">
+    <button class="qsend" id="qSend" aria-label="إرسال">➤</button></div>
+    <div class="qhint" id="qHint">🎤 اضغط المايك وقل مثلاً: «سجل في مواعيدي اجتماع بكرة الساعة عشر»</div>`;
+}
+function bindQuick(ctx){
+  const inp = $('#qIn'), mic = $('#micBtn');
+  inp.oninput = ()=>{ quickText = inp.value; };
+  inp.onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); runQuick(inp.value, ctx); } };
+  $('#qSend').onclick = ()=>runQuick(inp.value, ctx);
+  mic.onclick = ()=>startVoice(inp, mic, ctx);
+}
+function startVoice(inp, mic, ctx){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    openModal(`<h3>🎤 الإدخال بالصوت</h3><p style="margin-top:0;line-height:1.8">متصفحك لا يدعم التعرف على الصوت داخل الصفحة. اكتب الأمر في خانة «اكتب أو تكلّم»، أو اضغط على الخانة ثم استخدم <b>زر المايك في لوحة مفاتيح الجوال</b> للإملاء، ثم اضغط ➤.</p><div class="actions"><button class="btn" id="okV">حسناً</button></div>`,
+      m=>{ m.querySelector('#okV').onclick=()=>{ closeModal(); inp.focus(); }; });
+    return;
+  }
+  if(listening && recog){ try{ recog.stop(); }catch(e){} return; }
+  const hint = $('#qHint');
+  recog = new SR(); recog.lang = 'ar-SA'; recog.interimResults = true; recog.continuous = false; recog.maxAlternatives = 1;
+  let finalText = '', lastText = '';
+  recog.onresult = e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript; }
+    lastText = (finalText + interim).trim(); inp.value = lastText; quickText = lastText; };
+  recog.onerror = e=>{
+    if(e.error==='not-allowed' || e.error==='service-not-allowed') toast('المايك غير مسموح','اسمح للموقع باستخدام المايك من إعدادات المتصفح، أو اكتب الأمر.');
+    else if(e.error==='no-speech') toast('لم أسمع شيئاً','اضغط المايك وتكلّم بوضوح.');
+    else if(e.error==='network') toast('يحتاج إنترنت','التعرف على الصوت في المتصفح يحتاج اتصالاً بالإنترنت.');
+    else if(e.error!=='aborted') toast('تعذّر التعرف على الصوت','اكتب الأمر بدلاً من ذلك.');
+  };
+  recog.onend = ()=>{ listening=false; mic.classList.remove('on'); if(hint){ hint.classList.remove('live'); hint.textContent='🎤 اضغط المايك وتكلّم، أو اكتب ثم ➤'; }
+    const txt = (finalText || lastText).trim(); if(txt) runQuick(txt, ctx); };
+  try{ recog.start(); listening=true; mic.classList.add('on'); if(hint){ hint.classList.add('live'); hint.textContent='● أستمع الآن… تكلّم ثم توقّف، أو اضغط المايك للإنهاء'; } }
+  catch(e){ toast('تعذّر تشغيل المايك','اكتب الأمر بدلاً من ذلك.'); }
+}
+function runQuick(text, ctx){
+  text = String(text||'').trim();
+  if(!text){ toast('اكتب أو تكلّم أولاً','مثال: سجل في مشترياتي قهوة بخمسة وثلاثين ريال اليوم'); return; }
+  const p = parseCommand(text, ctx);
+  quickText = ''; const inp=$('#qIn'); if(inp) inp.value='';
+  openTaskForm({prefill:p, heard:text, missing:p.missing, fromVoice:true, boxId:ctx});
+}
+
+/* ---------------- الإشعارات ---------------- */
+function askNotifFirstTime(){
+  if(!('Notification' in window) || Notification.permission!=='default' || safeGet('pa_notif_asked') || view.name!=='home' || $('#modal-root').innerHTML) return;
+  safeSet('pa_notif_asked','1');
+  openModal(`<div class="ask-ic">🔔</div><div class="ask-title">السماح بالإشعارات</div>
+    <p class="ask-sub" style="line-height:1.8">ليصلك تنبيه «حلّ الموعد» وسؤال «هل تم إنجاز المهمة؟» حتى لو كنت في تبويب آخر.<br><b style="color:var(--ink)">تنبيه:</b> الإشعارات تعمل ما دام المتصفح يسمح بها وصفحة التطبيق مفتوحة على جهازك. في الآيفون يلزم إضافة التطبيق للشاشة الرئيسية أولاً.</p>
+    <div class="actions"><button class="btn ghost" id="nLater">لاحقاً</button><button class="btn" id="nAllow">السماح</button></div>`, m=>{
+    m.querySelector('#nLater').onclick=closeModal;
+    m.querySelector('#nAllow').onclick=async ()=>{ try{ await Notification.requestPermission(); }catch(e){} closeModal(); render(); };
+  });
+}
+
+/* ---------------- الاقتراحات ---------------- */
+function suggestions(){
+  const now = Date.now(), today = todayStr(); const wk = new Date(); wk.setDate(wk.getDate()+7); const wkS = ymd(wk);
+  const m30 = new Date(); m30.setDate(m30.getDate()+30); const m30S = ymd(m30);
+  const live = data.tasks.filter(t=>boxById(t.boxId));
+  const pending = live.filter(t=>!t.done);
+  const overdue = sortTasks(pending.filter(t=>stateOf(t,now)==='overdue'));
+  const future = sortTasks(pending.filter(t=>{ const d=dueOf(t); return d && d.getTime()>now; }));
+  const nearestAppt = future.find(t=>kindOfBox(boxById(t.boxId))==='appt') || future.find(t=>t.time);
+  let weekPays=[], debtRem=0, instNext=0, latePays=0;
+  live.filter(t=>t.plan).forEach(t=>{
+    const k = kindOfBox(boxById(t.boxId));
+    t.plan.payments.forEach(p=>{ if(p.paid) return;
+      if(p.date>=today && p.date<=wkS) weekPays.push({t,p});
+      if(p.date<today) latePays++;
+      if(k==='debt') debtRem += p.amount;
+      if(k==='installment' && p.date<=m30S) instNext += p.amount; });
+  });
+  const sp = spendTotals();
+  const prio = pending.filter(t=>{ const d=dueOf(t); return d && (ymd(d)===today || d.getTime()<now); })
+    .sort((a,b)=>{ const oa=stateOf(a,now)==='overdue', ob=stateOf(b,now)==='overdue'; if(oa!==ob) return oa?-1:1;
+      const pr=(PRIO_RANK[b.priority]||0)-(PRIO_RANK[a.priority]||0); if(pr) return pr; return dueOf(a)-dueOf(b); }).slice(0,5);
+  const conflicts = apptConflicts();
+  const wxAl = []; data.boxes.filter(b=>!b.hidden && kindOfBox(b)==='weather').forEach(b=>{ const w=wxCached(b); if(w) wxAlerts(w).forEach(a=>wxAl.push(a)); });
+  return {overdue, nearestAppt, weekPays, debtRem, instNext, latePays, sp, prio, conflicts, wxAl};
+}
+function suggCard(){
+  const s = suggestions(); const collapsed = safeGet('pa_sugg_c')==='1';
+  const lines = [];
+  if(s.overdue.length) lines.push(['⏰', `<b style="color:var(--red)">${s.overdue.length} مهمة متأخرة</b>: ${s.overdue.slice(0,3).map(t=>esc(t.title)).join('، ')}`]);
+  if(s.nearestAppt) lines.push(['📅', `أقرب موعد: <b>${esc(s.nearestAppt.title)}</b> — ${esc(dueText(s.nearestAppt))}`]);
+  if(s.weekPays.length) lines.push(['💳', `دفعات هذا الأسبوع: <b>${s.weekPays.length}</b> بمجموع <b>${money(s.weekPays.reduce((a,x)=>a+x.p.amount,0))}</b>`]);
+  if(s.latePays) lines.push(['⚠️', `<b style="color:var(--red)">${s.latePays} دفعة متأخرة</b> لم تُسجَّل كمدفوعة`]);
+  if(s.debtRem || s.instNext) lines.push(['🧾', `المتبقي من الديون: <b>${money(s.debtRem)}</b> · أقساط خلال 30 يوماً: <b>${money(s.instNext)}</b>`]);
+  if(s.sp.month) lines.push(['🛍️', `مشتريات الشهر: <b>${money(s.sp.month)}</b> (اليوم ${money(s.sp.today)})`]);
+  if(s.conflicts.length) lines.push(['⚡', `<b style="color:#a67c00">تعارض في المواعيد</b>: ${esc(s.conflicts[0][0].title)} و${esc(s.conflicts[0][1].title)}`]);
+  s.wxAl.slice(0,2).forEach(a=>lines.push([a.icon, esc(a.text)]));
+  const shown = collapsed ? lines.slice(0,2) : lines;
+  return `<div class="panel sugg"><h2><span>✨ اقتراحات المساعد</span>${lines.length>2||s.prio.length?`<button class="toggle" id="suggT">${collapsed?'عرض الكل':'تصغير'}</button>`:''}</h2>
+    ${lines.length ? shown.map(([i,t])=>`<div class="sline"><span class="i">${i}</span><span>${t}</span></div>`).join('') : '<div class="empty">كل شيء تحت السيطرة 🌿 أضف مهامك بالصوت وسأرتبها لك.</div>'}
+    ${!collapsed && s.prio.length ? `<div style="margin-top:10px;font-weight:700">🎯 ترتيب مقترح لأولويات اليوم</div><ol class="prio-list">${s.prio.map(t=>`<li>${esc(t.title)} <span style="color:var(--muted);font-size:.8rem">· ${PRIO[t.priority]?.l||''} · ${esc(dueText(t))}</span></li>`).join('')}</ol>`:''}
+    <div class="small-note">🔒 الاقتراحات تُحسب على جهازك من بياناتك فقط ولا تُرسل لأي جهة. 🔔 الإشعارات تعمل ما دام المتصفح يسمح بها والتطبيق مفتوح.</div>
+  </div>`;
 }
 
 /* ---------------- الصفحة الرئيسية ---------------- */
 function taskRow(t, opts={}){
-  const st = stateOf(t); const box = data.boxes.find(b=>b.id===t.boxId);
+  const st = stateOf(t); const box = boxById(t.boxId); const k = kindOfBox(box);
   const pc = PRIO[t.priority]||PRIO.low;
-  return `<div class="task ${t.done?'done':''} ${st==='near'?'near':''} ${opts.clickable?'clickable':''}" style="--c:var(--${pc.c})" data-id="${t.id}">
+  let planTxt = '';
+  if(t.plan){ const s = planStats(t.plan); const n = nextPay(t); planTxt = `<span class="chip money">المتبقي ${money(s.remaining)} من ${money(s.total)}</span>${n?`<span>القادمة: ${money(n.amount)}</span>`:''}`; }
+  return `<div class="task ${t.done?'done':''} ${k==='spend'?'expense':''} ${st==='near'?'near':''} ${opts.clickable?'clickable':''}" style="--c:var(--${pc.c})" data-id="${t.id}">
     <button class="chk" data-act="done" aria-label="إنجاز">${t.done?'✓':''}</button>
     <div class="body" ${opts.clickable?'data-act="open"':''}>
       <div class="tt">${esc(t.title)}</div>
       <div class="tm">
         ${opts.showBox && box ? `<span class="chip box-chip">${box.icon} ${esc(box.name)}</span>`:''}
         <span class="${st==='overdue'?'late':''}">${st==='overdue'?'⏰ انتهى الوقت · ':''}${esc(dueText(t))}</span>
-        <span class="chip p-${t.priority||'low'}">${pc.l}</span>
+        ${t.amount && !t.plan ? `<span class="chip money">${money(t.amount)}</span>`:''}
+        ${planTxt}
+        ${t.person ? `<span>👤 ${esc(t.person)}</span>`:''}
+        ${k!=='spend' ? `<span class="chip p-${t.priority||'low'}">${pc.l}</span>`:''}
         ${t.repeat && t.repeat!=='once' ? `<span>🔁 ${REPEAT[t.repeat]}</span>`:''}
         ${Number(t.remind) ? `<span>🔔 ${REMIND[t.remind]||''}</span>`:''}
       </div>
@@ -519,47 +1030,53 @@ function taskRow(t, opts={}){
   </div>`;
 }
 function bindTaskRows(container, rerender){
-  container.querySelectorAll('.task').forEach(row=>{
+  if(!container) return;
+  container.querySelectorAll('.task[data-id]').forEach(row=>{
     const t = data.tasks.find(x=>x.id===row.dataset.id); if(!t) return;
     row.querySelectorAll('[data-act]').forEach(el=>el.onclick=e=>{
       e.stopPropagation(); const a = el.dataset.act;
       if(a==='done'){ if(t.done){ t.done=false; t.doneAt=null; save(); } else completeTask(t); rerender(); }
-      if(a==='edit') openTaskForm(t.boxId, t);
-      if(a==='del') confirmBox('حذف المهمة؟', `«${t.title}» ستُحذف نهائياً.`, ()=>{ data.tasks=data.tasks.filter(x=>x.id!==t.id); save(); rerender(); });
+      if(a==='edit') openTaskForm({task:t, boxId:t.boxId});
+      if(a==='del') confirmBox('حذف المهمة؟', `«${t.title}» ستُحذف.`, ()=>{ const copy=JSON.parse(JSON.stringify(t)); const idx=data.tasks.indexOf(t); data.tasks=data.tasks.filter(x=>x.id!==t.id); save(); rerender();
+        toast('تم الحذف', t.title, null, {label:'تراجع', fn:()=>{ data.tasks.splice(idx,0,copy); save(); render(); }}); });
       if(a==='open'){ view={name:'box', id:t.boxId}; render(); window.scrollTo(0,0); }
     });
   });
 }
-
 function renderHome(){
   const visible = data.boxes.filter(b=>!b.hidden);
-  const today = ymd(new Date());
+  const today = todayStr();
   const todays = sortTasks(data.tasks.filter(t=>{
-    if(!data.boxes.find(b=>b.id===t.boxId)) return false;
-    if(t.done) return t.doneAt && ymd(new Date(t.doneAt))===today;
+    const b = boxById(t.boxId); if(!b) return false;
+    if(t.done) return kindOfBox(b)!=='spend' && t.doneAt && ymd(new Date(t.doneAt))===today;
     const d = dueOf(t); return d && (ymd(d)===today || d < new Date());
   }));
-  const notifAsk = ('Notification' in window) && Notification.permission==='default' && !safeGet('pa_notif_dismiss');
+  const showBanner = ('Notification' in window) && Notification.permission==='default' && safeGet('pa_notif_asked') && !safeGet('pa_notif_dismiss');
   const hr = new Date().getHours();
   $('#app').innerHTML = `
   <div class="wrap">
     <div class="top">
-      <div class="grow"><h1>المساعد الشخصي<span class="save-dot" id="saveDot" title="الحفظ"></span></h1>
+      <div class="grow"><h1>${APP_NAME}<span class="save-dot" id="saveDot" title="الحفظ"></span></h1>
       <div class="sub">${hr<12?'صباح الخير':'مساء الخير'}${data.profile.name?'، '+esc(data.profile.name):''} · ${DAYS[new Date().getDay()]} ${fmtDate.format(new Date())}</div></div>
       <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙️</button>
     </div>
-    ${notifAsk?`<div class="notif-banner"><span>🔔</span><span class="grow">فعّل الإشعارات ليصلك تنبيه «حلّ الموعد» حتى لو كنت في تبويب آخر.</span><button class="btn small" id="nOn">تفعيل</button><button class="link" id="nNo">لاحقاً</button></div>`:''}
+    ${quickBar(null)}
+    ${showBanner?`<div class="notif-banner"><span>🔔</span><span class="grow">فعّل الإشعارات ليصلك «حلّ الموعد». تعمل ما دام المتصفح يسمح بها.</span><button class="btn small" id="nOn">تفعيل</button><button class="link" id="nNo">لاحقاً</button></div>`:''}
     <input class="search" id="search" placeholder="🔍 بحث سريع في كل المهام…" value="${esc(searchQ)}">
     <div id="searchRes"></div>
-    <div class="panel" id="todayPanel">
-      <h2>📌 مهام اليوم <span class="count">${todays.filter(t=>!t.done).length}</span></h2>
-      <div id="todayList">${todays.length ? todays.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('') : '<div class="empty">لا توجد مهام لليوم. استمتع بيومك 🌿</div>'}</div>
+    <div id="homeMain">
+      ${suggCard()}
+      <div class="panel" id="todayPanel">
+        <h2>📌 مهام اليوم <span class="count">${todays.filter(t=>!t.done).length}</span></h2>
+        <div id="todayList">${todays.length ? todays.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('') : '<div class="empty">لا توجد مهام لليوم. استمتع بيومك 🌿</div>'}</div>
+      </div>
     </div>
     <div class="grid" id="grid">
       ${visible.map(boxTile).join('')}
       <div class="box add" id="addBox"><div class="plus">＋</div><div>مربع جديد</div></div>
     </div>
   </div>`;
+  bindQuick(null);
   bindTaskRows($('#todayList'), renderHome);
   document.querySelectorAll('.box[data-id]').forEach(el=>{
     el.onclick = ()=>{ view={name:'box', id:el.dataset.id}; render(); window.scrollTo(0,0); };
@@ -567,18 +1084,20 @@ function renderHome(){
   });
   $('#addBox').onclick = ()=>openBoxForm();
   $('#settingsBtn').onclick = openSettings;
+  const st = $('#suggT'); if(st) st.onclick = ()=>{ safeSet('pa_sugg_c', safeGet('pa_sugg_c')==='1'?'0':'1'); renderHome(); };
   const s = $('#search'); s.oninput = ()=>{ searchQ = s.value; renderSearch(); };
   if(searchQ) renderSearch();
   if($('#nOn')) $('#nOn').onclick = async ()=>{ try{ await Notification.requestPermission(); }catch(e){} renderHome(); };
   if($('#nNo')) $('#nNo').onclick = ()=>{ safeSet('pa_notif_dismiss','1'); renderHome(); };
+  visible.filter(b=>kindOfBox(b)==='weather').forEach(b=>fetchWeather(b));
 }
 function renderSearch(){
-  const q = searchQ.trim(); const res = $('#searchRes'); const tp = $('#todayPanel');
-  if(!q){ res.innerHTML=''; tp.classList.remove('hidden'); return; }
-  tp.classList.add('hidden');
-  const ql = q.toLowerCase();
-  const hits = sortTasks(data.tasks.filter(t=> data.boxes.find(b=>b.id===t.boxId) && ((t.title||'').toLowerCase().includes(ql) || (t.notes||'').toLowerCase().includes(ql))));
-  const boxes = data.boxes.filter(b=>b.name.toLowerCase().includes(ql));
+  const q = searchQ.trim(); const res = $('#searchRes'); const main = $('#homeMain');
+  if(!q){ res.innerHTML=''; main.classList.remove('hidden'); return; }
+  main.classList.add('hidden');
+  const ql = normTok(q);
+  const hits = sortTasks(data.tasks.filter(t=> boxById(t.boxId) && (normTok(t.title||'').includes(ql) || normTok(t.notes||'').includes(ql) || normTok(t.person||'').includes(ql))));
+  const boxes = data.boxes.filter(b=>normTok(b.name).includes(ql));
   res.innerHTML = `<div class="panel"><h2>نتائج البحث <span class="count">${hits.length+boxes.length}</span></h2>
     ${boxes.map(b=>`<div class="task clickable" data-box="${b.id}"><span style="font-size:1.4rem">${b.icon}</span><div class="body"><div class="tt">${esc(b.name)}</div><div class="tm">مربع${b.hidden?' (مخفي)':''}</div></div></div>`).join('')}
     <div id="hitList">${hits.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('')}</div>
@@ -589,16 +1108,20 @@ function renderSearch(){
 function boxTile(b){
   const tasks = data.tasks.filter(t=>t.boxId===b.id);
   const pending = sortTasks(tasks.filter(t=>!t.done));
-  const glow = boxGlow(b);
+  const glow = boxGlow(b); const k = kindOfBox(b);
   let meta = `${pending.length} مهمة`;
   let nx = pending[0] ? `⏱ ${esc(pending[0].title)} — ${esc(dueText(pending[0]))}` : '';
-  if(b.kind==='walk'){ const s = Number(b.extra?.log?.[ymd(new Date())]||0); meta = `اليوم: ${num(s)} / ${num(b.extra?.goal)} خطوة`; }
-  if(b.kind==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
-  if(b.kind==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(new Date(b.extra.nextOilDate+'T00:00')); }
+  if(k==='walk'){ const s = Number(b.extra?.log?.[todayStr()]||0); meta = `اليوم: ${num(s)} / ${num(b.extra?.goal)} خطوة`; }
+  if(k==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
+  if(k==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(parseYmd(b.extra.nextOilDate)); }
+  if(k==='spend'){ let d=0,m=0; const today=todayStr(); tasks.forEach(t=>{ if(!t.amount||!t.date) return; if(t.date===today) d+=+t.amount; if(t.date.slice(0,7)===today.slice(0,7)) m+=+t.amount; }); meta = `اليوم ${money(d)} · الشهر ${money(m)}`; }
+  if(PLAN_KINDS.includes(k)){ const rem = tasks.filter(t=>t.plan).reduce((s,t)=>s+planStats(t.plan).remaining,0); meta = `المتبقي ${money(rem)}`; }
+  if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
+  if(k==='weather'){ const w = wxCached(b); meta = b.extra?.city ? esc(b.extra.city) : 'اختر مدينتك'; nx = w ? `${wxIcon(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}° · ${wxName(w.current.weather_code)}` : ''; const al = w ? wxAlerts(w) : []; if(al.length) nx = `${al[0].icon} ${esc(al[0].text)}`; }
   const overdue = tasks.some(t=>stateOf(t)==='overdue');
   return `<div class="box ${glow?'glow-'+glow:''}" data-id="${b.id}">
     <button class="more" aria-label="خيارات">⋯</button>
-    ${glow?`<span class="badge bg-${glow}">${glow==='red'?'عاجل':glow==='yellow'?'قريب':'قريب'}</span>`: overdue?`<span class="badge bg-red" style="opacity:.75">متأخر</span>`:''}
+    ${glow?`<span class="badge bg-${glow}">${glow==='red'?'عاجل':'قريب'}</span>`: overdue?`<span class="badge bg-red" style="opacity:.75">متأخر</span>`:''}
     <div class="ic" style="background:${b.color}">${b.icon}</div>
     <div class="nm">${esc(b.name)}</div>
     <div class="meta">${meta}</div>
@@ -608,7 +1131,7 @@ function boxTile(b){
 
 /* ---------------- إدارة المربعات ---------------- */
 function boxMenu(id){
-  const b = data.boxes.find(x=>x.id===id);
+  const b = boxById(id);
   openModal(`<h3>${b.icon} ${esc(b.name)}</h3><div class="sheet-list">
     <button data-a="edit">✏️ تعديل الاسم واللون والأيقونة</button>
     <button data-a="hide">🙈 إخفاء المربع</button>
@@ -652,11 +1175,12 @@ function openSettings(){
   openModal(`<h3>⚙️ الإعدادات</h3>
     <div class="panel" style="margin-top:0"><div style="font-weight:700">${esc(data.profile.name||'')}</div><div style="color:var(--muted);font-size:.9rem" dir="ltr">${esc(user.email)}</div></div>
     <label class="field"><span>الاسم الظاهر</span><input id="sName" value="${esc(data.profile.name||'')}"></label>
-    <div class="field"><span>الإشعارات</span>${perm==='granted'?'<div class="empty">✅ مفعّلة</div>': perm==='denied'?'<div class="empty">محظورة من إعدادات المتصفح، فعّلها من إعدادات الموقع.</div>': perm==='unsupported'?'<div class="empty">متصفحك لا يدعم الإشعارات، ستظهر التنبيهات داخل الصفحة.</div>':'<button class="btn small" id="sNotif">تفعيل الإشعارات</button>'}</div>
+    <div class="field"><span>الإشعارات</span>${perm==='granted'?'<div class="empty">✅ مفعّلة</div>': perm==='denied'?'<div class="empty">محظورة من إعدادات المتصفح، فعّلها من إعدادات الموقع.</div>': perm==='unsupported'?'<div class="empty">متصفحك لا يدعم الإشعارات، ستظهر التنبيهات داخل الصفحة.</div>':'<button class="btn small" id="sNotif">تفعيل الإشعارات</button>'}
+      <div class="small-note">🔔 الإشعارات تعمل ما دام المتصفح يسمح بها وصفحة التطبيق مفتوحة على جهازك. في الآيفون أضف التطبيق للشاشة الرئيسية أولاً.</div></div>
     <div class="field"><span>المربعات المخفية</span>${hidden.length? hidden.map(b=>`<div class="task"><span style="font-size:1.3rem">${b.icon}</span><div class="body"><div class="tt">${esc(b.name)}</div></div><button class="btn small ghost" data-show="${b.id}">إظهار</button></div>`).join('') : '<div class="empty">لا يوجد</div>'}</div>
     ${missing.length?`<div class="field"><span>إضافة مربعات جاهزة</span>${missing.map(p=>`<div class="task"><span style="font-size:1.3rem">${p.icon}</span><div class="body"><div class="tt">${esc(p.name)}</div></div><button class="btn small ghost" data-add="${p.key}">إضافة</button></div>`).join('')}</div>`:''}
     <div class="actions"><button class="btn danger" id="sOut">تسجيل الخروج</button><button class="btn" id="sClose">تم</button></div>`, m=>{
-    m.querySelectorAll('[data-show]').forEach(x=>x.onclick=()=>{ data.boxes.find(b=>b.id===x.dataset.show).hidden=false; save(); openSettings(); render(); });
+    m.querySelectorAll('[data-show]').forEach(x=>x.onclick=()=>{ boxById(x.dataset.show).hidden=false; save(); openSettings(); render(); });
     m.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{ data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===x.dataset.add))); save(); openSettings(); render(); });
     const n = m.querySelector('#sNotif'); if(n) n.onclick = async ()=>{ try{ await Notification.requestPermission(); }catch(e){} openSettings(); };
     m.querySelector('#sClose').onclick=()=>{ const nm=m.querySelector('#sName').value.trim(); if(nm!==data.profile.name){ data.profile.name=nm; save(); } closeModal(); render(); };
@@ -666,32 +1190,34 @@ function openSettings(){
 
 /* ---------------- صفحة المربع ---------------- */
 function renderBox(){
-  const b = data.boxes.find(x=>x.id===view.id); if(!b){ view={name:'home'}; return render(); }
+  const b = boxById(view.id); if(!b){ view={name:'home'}; return render(); }
+  const k = kindOfBox(b);
   const tasks = sortTasks(data.tasks.filter(t=>t.boxId===b.id));
   const pending = tasks.filter(t=>!t.done).length;
+  const noTasks = ['follow','weather'].includes(k);
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
-    <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1><div class="sub" style="color:var(--muted);font-size:.9rem">${pending} مهمة قائمة</div></div></div>
+    <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1>${noTasks?'':`<div class="sub" style="color:var(--muted);font-size:.9rem">${pending} ${PLAN_KINDS.includes(k)?'جدول قائم':k==='spend'?'غير مُشترى':'مهمة قائمة'}</div>`}</div></div>
+    ${noTasks?'':quickBar(b.id)}
     ${specialPanel(b)}
-    <div class="panel">
-      <div class="add-row"><h2 style="margin:0">قائمة المهام</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
-      <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا توجد مهام بعد. اضغط «＋ إضافة».</div>'}</div>
-    </div>
+    ${noTasks?'':`<div class="panel">
+      <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
+      <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا يوجد شيء بعد. اضغط المايك أو «＋ إضافة».</div>'}</div>
+    </div>`}
   </div>`;
   $('#back').onclick=()=>{ view={name:'home'}; render(); };
   $('#bMore').onclick=()=>boxMenu(b.id);
-  $('#addTask').onclick=()=>openTaskForm(b.id);
-  bindTaskRows($('#taskList'), renderBox);
+  if(!noTasks){ bindQuick(b.id); $('#addTask').onclick=()=>openTaskForm({boxId:b.id}); bindTaskRows($('#taskList'), renderBox); }
   bindSpecial(b);
 }
 
 function specialPanel(b){
-  const x = b.extra || {};
-  if(b.kind==='walk'){
-    const today = ymd(new Date()); const s = Number(x.log?.[today]||0); const goal = Number(x.goal)||1;
+  const x = b.extra || {}; const k = kindOfBox(b);
+  if(k==='walk'){
+    const today = todayStr(); const s = Number(x.log?.[today]||0); const goal = Number(x.goal)||1;
     const pct = Math.min(100, Math.round(s/goal*100));
-    const days = [...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); const k=ymd(d); return {k, d, v:Number(x.log?.[k]||0)}; });
+    const days = [...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); const kk=ymd(d); return {d, v:Number(x.log?.[kk]||0)}; });
     const mx = Math.max(goal, ...days.map(d=>d.v));
     return `<div class="panel"><h2>🚶 المشي اليومي</h2>
       <div class="stat-row"><div class="stat"><div class="l">خطوات اليوم</div><div class="v">${num(s)}</div></div><div class="stat"><div class="l">الهدف اليومي</div><div class="v">${num(x.goal)}</div></div><div class="stat"><div class="l">الإنجاز</div><div class="v" style="color:${pct>=100?'var(--green)':'inherit'}">${pct}%</div></div></div>
@@ -706,11 +1232,11 @@ function specialPanel(b){
       <div class="inline-form"><label class="field"><span>الهدف اليومي</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${x.goal||''}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
     </div>`;
   }
-  if(b.kind==='car'){
+  if(k==='car'){
     const s = carStatus(x);
     return `<div class="panel"><h2>🛢 غيار الزيت</h2>
       <div class="stat-row">
-        <div class="stat"><div class="l">الموعد القادم</div><div class="v" style="font-size:1.05rem">${x.nextOilDate?fmtDate.format(new Date(x.nextOilDate+'T00:00')):'—'}</div></div>
+        <div class="stat"><div class="l">الموعد القادم</div><div class="v" style="font-size:1.05rem">${x.nextOilDate?fmtDate.format(parseYmd(x.nextOilDate)):'—'}</div></div>
         <div class="stat"><div class="l">العداد الحالي</div><div class="v">${x.currentKm?num(x.currentKm)+' كم':'—'}</div></div>
         <div class="stat"><div class="l">الغيار عند</div><div class="v">${x.nextOilKm?num(x.nextOilKm)+' كم':'—'}</div></div>
         ${s.kmLeft!=null?`<div class="stat"><div class="l">المتبقي</div><div class="v">${num(s.kmLeft)} كم</div></div>`:''}
@@ -723,7 +1249,7 @@ function specialPanel(b){
         <button class="btn" id="cSave">حفظ</button>
       </div></div>`;
   }
-  if(b.kind==='book'){
+  if(k==='book'){
     const pct = x.total ? Math.min(100, Math.round(Number(x.page||0)/Number(x.total)*100)) : null;
     return `<div class="panel"><h2>📖 الكتاب الحالي</h2>
       ${x.title?`<div style="font-weight:800;font-size:1.1rem">${esc(x.title)}</div><div style="color:var(--muted)">وصلت إلى صفحة ${esc(x.page||0)}${x.total?' من '+esc(x.total):''}</div>${pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div><div class="empty">${pct}% من الكتاب</div>`:''}`:'<div class="empty">اكتب اسم الكتاب الذي تقرؤه.</div>'}
@@ -734,103 +1260,332 @@ function specialPanel(b){
         <button class="btn" id="kSave">حفظ</button>
       </div></div>`;
   }
+  if(k==='spend'){
+    const today = todayStr(), month = today.slice(0,7);
+    const ts = data.tasks.filter(t=>t.boxId===b.id && t.amount && t.date);
+    const d = ts.filter(t=>t.date===today).reduce((s,t)=>s+ +t.amount,0);
+    const m = ts.filter(t=>t.date.slice(0,7)===month);
+    const ms = m.reduce((s,t)=>s+ +t.amount,0);
+    const days = [...Array(7)].map((_,i)=>{ const dd=new Date(); dd.setDate(dd.getDate()-(6-i)); const kk=ymd(dd); return {d:dd, v:ts.filter(t=>t.date===kk).reduce((s,t)=>s+ +t.amount,0)}; });
+    const mx = Math.max(1,...days.map(x=>x.v));
+    return `<div class="panel"><h2>💰 المصروف</h2>
+      <div class="stat-row"><div class="stat"><div class="l">مصروف اليوم</div><div class="v">${money(d)}</div></div><div class="stat"><div class="l">مصروف الشهر</div><div class="v">${money(ms)}</div></div><div class="stat"><div class="l">عدد مشتريات الشهر</div><div class="v">${m.length}</div></div></div>
+      <div class="week">${days.map(x=>`<div class="d"><i style="height:${Math.round(x.v/mx*60)}px" title="${money(x.v)}"></i>${DAYS[x.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
+    </div>`;
+  }
+  if(k==='appt'){
+    const c = apptConflicts().filter(([a,bb])=>a.boxId===b.id||bb.boxId===b.id);
+    return c.length ? `<div class="panel"><h2>⚡ تعارض في المواعيد</h2>${c.map(([a,bb])=>`<div class="warn">«${esc(a.title)}» (${esc(dueText(a))}) و«${esc(bb.title)}» (${esc(dueText(bb))}) بينهما أقل من ساعة.</div>`).join('')}</div>` : '';
+  }
+  if(PLAN_KINDS.includes(k)){
+    const plans = data.tasks.filter(t=>t.boxId===b.id && t.plan);
+    if(!plans.length) return `<div class="panel"><h2>📊 جدول السداد</h2><div class="empty">سجّل ${k==='debt'?'ديناً':'قسطاً'} بالصوت أو «＋ إضافة» وسيظهر جدول السداد هنا.<br>مثال: «${k==='debt'?'سجل في الديون عليّ ألفين لفلان تستحق أول الشهر':'قسط السيارة ألف وخمس مئة كل شهر يوم خمسة وعشرين على 12 قسط'}»</div></div>`;
+    let tot=0, paid=0, monthDue=0; const month = todayStr().slice(0,7);
+    plans.forEach(t=>{ const s=planStats(t.plan); tot+=s.total; paid+=s.paid; t.plan.payments.forEach(p=>{ if(!p.paid && p.date.slice(0,7)<=month) monthDue+=p.amount; }); });
+    const pct = tot ? Math.round(paid/tot*100) : 0;
+    return `<div class="panel"><h2>📊 جدول السداد</h2>
+      <div class="stat-row"><div class="stat"><div class="l">المجموع الكلي</div><div class="v">${money(tot)}</div></div><div class="stat"><div class="l">المدفوع</div><div class="v" style="color:var(--green)">${money(paid)}</div></div><div class="stat"><div class="l">المتبقي</div><div class="v">${money(tot-paid)}</div></div><div class="stat"><div class="l">مستحق حتى نهاية الشهر</div><div class="v">${money(monthDue)}</div></div></div>
+      <div class="bar"><i style="width:${pct}%;background:var(--green)"></i></div><div class="empty">نسبة الإنجاز ${pct}%</div>
+      ${plans.map((t,i)=>planBlock(t, i===0)).join('')}
+    </div>`;
+  }
+  if(k==='follow') return followPanel(b);
+  if(k==='weather') return weatherPanel(b);
   return '';
 }
+function planBlock(t, open){
+  const s = planStats(t.plan); const vw = planView[t.id] || 'm';
+  const years = {}; t.plan.payments.forEach(p=>{ const y=p.date.slice(0,4); years[y]=years[y]||{n:0,tot:0,paid:0}; years[y].n++; years[y].tot+=p.amount; if(p.paid) years[y].paid+=p.amount; });
+  return `<details class="plan" ${open?'open':''} data-plan="${t.id}">
+    <summary><span>${esc(t.title)}${t.person?` · 👤 ${esc(t.person)}`:''}${t.plan.kind==='debt'?` · ${t.direction==='owed'?'لي':'عليّ'}`:''}</span><span style="color:${s.late?'var(--red)':'var(--muted)'};font-weight:500;font-size:.88rem">${s.pct}% · المتبقي ${money(s.remaining)}${s.late?` · ${s.late} متأخرة`:''}</span></summary>
+    <div class="stat-row" style="margin-top:10px"><div class="stat"><div class="l">الكلي</div><div class="v">${money(s.total)}</div></div><div class="stat"><div class="l">المدفوع</div><div class="v" style="color:var(--green)">${money(s.paid)}</div></div><div class="stat"><div class="l">المتبقي</div><div class="v">${money(s.remaining)}</div></div><div class="stat"><div class="l">الدفعات</div><div class="v">${t.plan.payments.filter(p=>p.paid).length} / ${t.plan.count}</div></div></div>
+    <div class="bar"><i style="width:${s.pct}%;background:var(--green)"></i></div>
+    <div class="seg-mini"><button data-vw="m" class="${vw==='m'?'on':''}">شهري</button><button data-vw="y" class="${vw==='y'?'on':''}">سنوي</button></div>
+    ${vw==='m' ? t.plan.payments.map((p,i)=>{ const st=payStatus(p); return `<div class="pay"><span class="n">${i+1}</span><span class="dt">${fmtDateY.format(parseYmd(p.date))}</span><span class="am">${money(p.amount)}</span><span class="st ${st}">${PAY_LABEL[st]}</span>${p.paid?`<button class="link" data-unpay="${i}" style="font-size:.8rem">تراجع</button>`:`<button class="btn small ${i===t.plan.payments.findIndex(z=>!z.paid)?'':'ghost'}" data-pay="${i}">✓ تم دفع هذه الدفعة</button>`}</div>`; }).join('')
+      : `<table class="yr"><thead><tr><th>السنة</th><th>الدفعات</th><th>المجموع</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${Object.entries(years).map(([y,v])=>`<tr><td>${y}</td><td>${v.n}</td><td>${num(v.tot)}</td><td>${num(v.paid)}</td><td>${num(v.tot-v.paid)}</td></tr>`).join('')}</tbody></table>`}
+  </details>`;
+}
+function followPanel(b){
+  const items = b.extra?.items || [];
+  return `<div class="panel"><h2>🔎 أتابع الجديد في…</h2>
+    <div class="inline-form">
+      <label class="field" style="min-width:160px"><span>ماذا تتابع؟</span><input id="fName" placeholder="مثال: لكزس LX 2027"></label>
+      <label class="field"><span>الفئة</span><select id="fCat">${FOLLOW_CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    </div>
+    <div class="inline-form">
+      <label class="field" style="min-width:200px"><span>الرابط (Google أو Amazon أو أي موقع) — اختياري</span><input id="fUrl" type="url" dir="ltr" placeholder="https://"></label>
+      <label class="field"><span>ملاحظة</span><input id="fNote" placeholder="السعر المستهدف مثلاً"></label>
+      <button class="btn" id="fAdd">إضافة</button>
+    </div>
+    ${items.length ? items.map(it=>`<div class="fitem"><div class="h"><div><b>${esc(it.name)}</b> <span class="chip box-chip">${esc(it.cat)}</span></div><button class="link" data-fdel="${it.id}" style="color:var(--red)">حذف</button></div>
+      ${it.note?`<div class="small-note" style="margin-top:4px">${esc(it.note)}</div>`:''}
+      <div class="links">${it.url?`<a class="btn small" href="${esc(it.url)}" target="_blank" rel="noopener">🔗 فتح الرابط</a>`:''}
+      <a class="btn small ghost" href="https://www.google.com/search?q=${encodeURIComponent(it.name+' جديد')}" target="_blank" rel="noopener">Google</a>
+      <a class="btn small ghost" href="https://www.google.com/search?tbm=nws&q=${encodeURIComponent(it.name)}" target="_blank" rel="noopener">الأخبار</a>
+      <a class="btn small ghost" href="https://www.amazon.sa/s?k=${encodeURIComponent(it.name)}" target="_blank" rel="noopener">Amazon</a></div></div>`).join('')
+      : '<div class="empty" style="margin-top:10px">أضف ما تتابعه: سيارات، أسهم، ملابس، أطياب… وتفتح آخر الجديد عنه بضغطة.</div>'}
+  </div>`;
+}
+
+/* ---------------- الطقس (Open-Meteo مجاني وبدون مفتاح) ---------------- */
+const WX = {0:['صحو','☀️'],1:['صحو غالباً','🌤️'],2:['غائم جزئياً','⛅'],3:['غائم','☁️'],45:['ضباب','🌫️'],48:['ضباب','🌫️'],51:['رذاذ خفيف','🌦️'],53:['رذاذ','🌦️'],55:['رذاذ كثيف','🌦️'],56:['رذاذ متجمد','🌧️'],57:['رذاذ متجمد','🌧️'],61:['مطر خفيف','🌧️'],63:['مطر','🌧️'],65:['مطر غزير','🌧️'],66:['مطر متجمد','🌧️'],67:['مطر متجمد','🌧️'],71:['ثلج خفيف','🌨️'],73:['ثلج','🌨️'],75:['ثلج كثيف','❄️'],77:['حبيبات ثلج','🌨️'],80:['زخات مطر','🌦️'],81:['زخات مطر','🌧️'],82:['زخات غزيرة','⛈️'],85:['زخات ثلج','🌨️'],86:['زخات ثلج','🌨️'],95:['عاصفة رعدية','⛈️'],96:['عاصفة رعدية وبَرَد','⛈️'],99:['عاصفة رعدية وبَرَد','⛈️']};
+const wxName = c => (WX[c]||['—'])[0], wxIcon = c => (WX[c]||['','🌡️'])[1];
+const wxMem = {}, wxBusy = {};
+function wxCached(b){ if(wxMem[b.id]) return wxMem[b.id].d; try{ const c = JSON.parse(safeGet('pa_wx_'+b.id)||'null'); if(c && c.city===b.extra?.city){ wxMem[b.id]=c; return c.d; } }catch(e){} return null; }
+async function fetchWeather(b, force){
+  const x = b.extra||{}; if(x.lat==null || wxBusy[b.id]) return;
+  const c = wxMem[b.id] || (()=>{ try{ return JSON.parse(safeGet('pa_wx_'+b.id)||'null'); }catch(e){ return null; } })();
+  if(!force && c && c.city===x.city && Date.now()-c.at < 30*60000) return;
+  wxBusy[b.id] = true;
+  try{
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${x.lat}&longitude=${x.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7`;
+    const r = await fetch(url); if(!r.ok) throw 0; const d = await r.json();
+    const rec = {at:Date.now(), city:x.city, d}; wxMem[b.id] = rec; safeSet('pa_wx_'+b.id, JSON.stringify(rec));
+    if(view.name==='box' && view.id===b.id) renderBox(); else if(view.name==='home' && !document.activeElement?.matches('input,textarea,select') && !listening && !$('#modal-root').innerHTML) renderHome();
+  }catch(e){ if(view.name==='box' && view.id===b.id){ const el=$('#wxErr'); if(el) el.textContent='تعذّر جلب الطقس الآن، تحقق من الإنترنت.'; } }
+  wxBusy[b.id] = false;
+}
+function wxAlerts(d){
+  const out = []; if(!d?.daily) return out; const dl = d.daily;
+  for(let i=0;i<Math.min(3, dl.time.length);i++){
+    const day = i===0?'اليوم':i===1?'غداً':DAYS[parseYmd(dl.time[i]).getDay()];
+    const pr = dl.precipitation_probability_max?.[i] ?? 0, code = dl.weather_code[i];
+    if(pr>=50 || [61,63,65,80,81,82,95,96,99].includes(code)){ out.push({level: pr>=75||code>=95?'red':'yellow', icon:'🌧️', text:`تنبيه مطر ${day}: احتمال ${pr}%${code>=95?' مع عواصف رعدية':''}`}); break; }
+  }
+  const mx = dl.temperature_2m_max[0], mn = dl.temperature_2m_min[0];
+  if(mx>=45) out.push({level:'red', icon:'🔥', text:`حر شديد اليوم: العظمى ${Math.round(mx)}°، تجنّب الشمس وقت الظهر`});
+  else if(mx>=41) out.push({level:'yellow', icon:'☀️', text:`حر اليوم: العظمى ${Math.round(mx)}°`});
+  if(mn<=4) out.push({level:'red', icon:'🥶', text:`برد شديد: الصغرى ${Math.round(mn)}°`});
+  else if(mn<=10) out.push({level:'yellow', icon:'🧥', text:`برد: الصغرى ${Math.round(mn)}°، البس ثقيل`});
+  if((dl.wind_speed_10m_max?.[0]||0)>=40) out.push({level:'yellow', icon:'💨', text:`رياح قوية اليوم ${Math.round(dl.wind_speed_10m_max[0])} كم/س، وقد تثير الغبار`});
+  return out;
+}
+function weatherPanel(b){
+  const x = b.extra||{}; const w = wxCached(b);
+  const cityPick = `<div class="field" style="margin-top:6px"><span>اختر مدينتك</span>
+    <div class="city-btns">${CITIES.map(([n])=>`<button class="btn small ghost" data-city="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="inline-form"><label class="field"><span>أو ابحث عن مدينة</span><input id="cityQ" placeholder="مثال: عنيزة"></label><button class="btn" id="citySearch">بحث</button></div>
+    <div id="cityRes"></div></div>`;
+  if(x.lat==null) return `<div class="panel"><h2>🌤️ المناخ</h2>${cityPick}</div>`;
+  if(!w) return `<div class="panel"><h2>🌤️ المناخ · ${esc(x.city)}</h2><div class="empty" id="wxErr">جارٍ جلب الطقس…</div><details style="margin-top:10px"><summary class="link">تغيير المدينة</summary>${cityPick}</details></div>`;
+  const c = w.current, dl = w.daily; const al = wxAlerts(w);
+  return `<div class="panel"><h2>🌤️ المناخ · ${esc(x.city)}</h2>
+    <div class="wx-now"><span class="e">${wxIcon(c.weather_code)}</span><div><div class="t">${Math.round(c.temperature_2m)}°</div><div style="color:var(--muted)">${wxName(c.weather_code)} · المحسوسة ${Math.round(c.apparent_temperature)}°</div></div></div>
+    <div class="stat-row" style="margin-top:12px"><div class="stat"><div class="l">الرطوبة</div><div class="v">${Math.round(c.relative_humidity_2m)}%</div></div><div class="stat"><div class="l">الرياح</div><div class="v">${Math.round(c.wind_speed_10m)} كم/س</div></div><div class="stat"><div class="l">العظمى / الصغرى</div><div class="v">${Math.round(dl.temperature_2m_max[0])}° / ${Math.round(dl.temperature_2m_min[0])}°</div></div></div>
+    ${al.map(a=>`<div class="warn ${a.level==='red'?'red':''}">${a.icon} ${esc(a.text)}</div>`).join('')}
+    <div class="wx-days">${dl.time.map((t,i)=>`<div class="wx-day"><div>${i===0?'اليوم':DAYS[parseYmd(t).getDay()]}</div><div class="e">${wxIcon(dl.weather_code[i])}</div><div><b>${Math.round(dl.temperature_2m_max[i])}°</b> / ${Math.round(dl.temperature_2m_min[i])}°</div><div style="color:#2f5d93">💧${dl.precipitation_probability_max?.[i]??0}%</div></div>`).join('')}</div>
+    <div class="small-note" id="wxErr">آخر تحديث: ${fmtTime(new Date(wxMem[b.id]?.at||Date.now()))} · المصدر Open-Meteo (يُرسل اسم المدينة فقط)</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn small ghost" id="wxRef">تحديث</button></div>
+    <details style="margin-top:10px"><summary class="link">تغيير المدينة</summary>${cityPick}</details>
+  </div>`;
+}
 function bindSpecial(b){
-  b.extra = b.extra || {};
-  const x = b.extra;
-  if(b.kind==='walk'){
+  b.extra = b.extra || {}; const x = b.extra; const k = kindOfBox(b);
+  if(k==='walk'){
     x.log = x.log||{};
     $('#wDate').onchange=()=>{ $('#wSteps').value = x.log[$('#wDate').value]||''; };
     $('#wSave').onclick=()=>{ const v=Number($('#wSteps').value); if(isNaN(v)||v<0) return; x.log[$('#wDate').value]=v; save(); toast('تم حفظ الخطوات', `${num(v)} خطوة`); renderBox(); };
     $('#wGoalSave').onclick=()=>{ const g=Number($('#wGoal').value); if(g>0){ x.goal=g; save(); renderBox(); } };
   }
-  if(b.kind==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
-  if(b.kind==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
+  if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
+  if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
+  if(PLAN_KINDS.includes(k)){
+    document.querySelectorAll('details.plan').forEach(dt=>{
+      const t = data.tasks.find(z=>z.id===dt.dataset.plan); if(!t) return;
+      dt.querySelectorAll('[data-vw]').forEach(bt=>bt.onclick=e=>{ e.preventDefault(); planView[t.id]=bt.dataset.vw; renderBox(); });
+      dt.querySelectorAll('[data-pay]').forEach(bt=>bt.onclick=()=>{ payPayment(t, +bt.dataset.pay); renderBox(); });
+      dt.querySelectorAll('[data-unpay]').forEach(bt=>bt.onclick=()=>{ unpayPayment(t, +bt.dataset.unpay); renderBox(); });
+    });
+  }
+  if(k==='follow'){
+    x.items = x.items||[];
+    $('#fAdd').onclick=()=>{
+      const name=$('#fName').value.trim(); if(!name){ toast('اكتب ما تتابعه'); return; }
+      let url=$('#fUrl').value.trim(); if(url && !/^https?:\/\//i.test(url)) url='https://'+url;
+      if(url){ try{ const u=new URL(url); if(!/^https?:$/.test(u.protocol)) url=''; }catch(e){ url=''; } }
+      x.items.unshift({id:uid(), name, cat:$('#fCat').value, url, note:$('#fNote').value.trim(), created:Date.now()}); save(); renderBox(); };
+    document.querySelectorAll('[data-fdel]').forEach(bt=>bt.onclick=()=>{ x.items=x.items.filter(i=>i.id!==bt.dataset.fdel); save(); renderBox(); });
+  }
+  if(k==='weather'){
+    const setCity = (name, lat, lon)=>{ x.city=name; x.lat=lat; x.lon=lon; delete wxMem[b.id]; safeDel('pa_wx_'+b.id); save(); renderBox(); fetchWeather(b, true); };
+    document.querySelectorAll('[data-city]').forEach(bt=>bt.onclick=()=>{ const c=CITIES.find(z=>z[0]===bt.dataset.city); setCity(c[0],c[1],c[2]); });
+    const cs=$('#citySearch'); if(cs) cs.onclick=async ()=>{
+      const q=$('#cityQ').value.trim(); if(!q) return; const res=$('#cityRes'); res.innerHTML='<div class="empty">جارٍ البحث…</div>';
+      try{ const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ar`); const d=await r.json();
+        if(!d.results?.length){ res.innerHTML='<div class="empty">لم أجد المدينة، جرّب اسماً آخر.</div>'; return; }
+        res.innerHTML = d.results.map((c,i)=>`<button class="btn small ghost" style="margin:4px" data-gi="${i}">${esc(c.name)}${c.admin1?' · '+esc(c.admin1):''}${c.country?' · '+esc(c.country):''}</button>`).join('');
+        res.querySelectorAll('[data-gi]').forEach(bt=>bt.onclick=()=>{ const c=d.results[+bt.dataset.gi]; setCity(c.name, c.latitude, c.longitude); });
+      }catch(e){ res.innerHTML='<div class="empty">تعذّر البحث، تحقق من الإنترنت.</div>'; } };
+    const rf=$('#wxRef'); if(rf) rf.onclick=()=>fetchWeather(b, true);
+    fetchWeather(b);
+  }
 }
 
-/* ---------------- نموذج المهمة ---------------- */
-function openTaskForm(boxId, t){
+/* ---------------- نموذج المهمة / بطاقة التأكيد ---------------- */
+function boxOptions(cur){
+  const own = data.boxes.map(b=>`<option value="id:${b.id}" ${cur==='id:'+b.id?'selected':''}>${b.icon} ${esc(b.name)}${b.hidden?' (مخفي)':''}</option>`).join('');
+  const miss = PRESETS.filter(p=>!data.boxes.some(b=>b.preset===p.key) && !['follow','weather'].includes(p.key)).map(p=>`<option value="preset:${p.key}" ${cur==='preset:'+p.key?'selected':''}>${p.icon} ${esc(p.name)} (مربع جديد)</option>`).join('');
+  return (cur ? '' : '<option value="">— اختر المربع —</option>') + own + miss;
+}
+function openTaskForm(opts={}){
+  const t = opts.task; const P = opts.prefill;
+  const f = {};
+  if(t){
+    Object.assign(f, {boxRef:'id:'+t.boxId, title:t.title, date:t.date||'', time:t.time||'', priority:t.priority||'low', repeat:t.repeat||'once', remind:t.remind??0, notes:t.notes||'', amount:t.amount??'', person:t.person||'', bought:!!t.done, direction:t.direction||'owe'});
+    if(t.snoozedUntil){ const d=new Date(t.snoozedUntil); f.date=ymd(d); f.time=hm(d); }
+    if(t.plan){ f.count=t.plan.count; f.freq=t.plan.freq; f.date=t.plan.payments[0]?.date||f.date; f.amount = t.plan.kind==='debt' ? t.plan.total : t.plan.payments[0]?.amount; f.snoozed=null; }
+  } else if(P){
+    Object.assign(f, {boxRef:P.boxRef||'', title:P.title||'', date:P.date||'', time:P.time||'', priority:P.priority||'low', repeat:P.repeat||'once', remind:P.remind??0, notes:'', amount:P.amount??'', person:P.person||'', count:P.count||'', freq:P.freq||'monthly', bought:P.bought!==false, direction:P.direction||'owe'});
+  } else {
+    const kk = kindOfBox(boxById(opts.boxId));
+    Object.assign(f, {boxRef: opts.boxId?'id:'+opts.boxId:'', title:'', date:todayStr(), time:'', priority:PLAN_KINDS.includes(kk)?'mid':'low', repeat:'once', remind:PLAN_KINDS.includes(kk)?1440:kk==='spend'?0:60, notes:'', amount:'', person:'', count:kk==='debt'?1:'', freq:'monthly', bought:true, direction:'owe'});
+  }
+  const missing = new Set(opts.missing||[]);
   const isNew = !t;
-  const v = t ? {...t} : {title:'', date:ymd(new Date()), time:'', priority:'low', repeat:'once', notes:'', remind:60};
-  if(t && t.snoozedUntil){ const d=new Date(t.snoozedUntil); v.date=ymd(d); v.time=hm(d); }
-  const seg = (name, opts, cur, cls='') => `<div class="seg ${cls}" data-name="${name}">${Object.entries(opts).map(([k,l])=>`<button type="button" data-v="${k}" class="${String(k)===String(cur)?'on':''}">${typeof l==='object'?l.l:l}</button>`).join('')}</div>`;
-  const dayOf = d => d ? DAYS[new Date(d+'T00:00').getDay()] : '';
-  openModal(`<h3>${isNew?'＋ مهمة جديدة':'تعديل المهمة'}</h3>
-    <label class="field"><span>اسم المهمة</span><input id="tTitle" value="${esc(v.title)}" placeholder="مثال: موعد الأسنان"></label>
-    <div class="two">
-      <label class="field"><span>التاريخ</span><input type="date" id="tDate" value="${esc(v.date||'')}"></label>
-      <label class="field"><span>اليوم</span><select id="tDay"><option value="">—</option>${DAYS.map((d,i)=>`<option value="${i}" ${dayOf(v.date)===d?'selected':''}>${d}</option>`).join('')}</select></label>
-    </div>
-    <label class="field"><span>الوقت</span><input type="time" id="tTime" value="${esc(v.time||'')}"></label>
-    <div class="field"><span>الأهمية</span>${seg('priority', PRIO, v.priority, 'prio')}</div>
-    <div class="field"><span>التكرار</span>${seg('repeat', REPEAT, v.repeat||'once')}</div>
-    <div class="field"><span>التنبيه قبل الموعد</span>${seg('remind', REMIND, v.remind??0)}</div>
-    <label class="field"><span>ملاحظات</span><textarea id="tNotes">${esc(v.notes||'')}</textarea></label>
-    <div class="err" id="tErr"></div>
-    <div class="actions"><button class="btn ghost" id="tCancel">إلغاء</button><button class="btn" id="tSave">${isNew?'إضافة':'حفظ'}</button></div>`, m=>{
-    const vals = {priority:v.priority, repeat:v.repeat||'once', remind:v.remind??0};
-    m.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{
-      vals[sg.dataset.name]=bt.dataset.v; sg.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===bt)); }));
-    const dEl=m.querySelector('#tDate'), dayEl=m.querySelector('#tDay');
-    dEl.onchange=()=>{ dayEl.value = dEl.value ? new Date(dEl.value+'T00:00').getDay() : ''; };
-    dayEl.onchange=()=>{ if(dayEl.value==='') return; const want=Number(dayEl.value); const d=new Date(); d.setHours(0,0,0,0);
-      while(d.getDay()!==want) d.setDate(d.getDate()+1); dEl.value = ymd(d); };
-    m.querySelector('#tCancel').onclick=closeModal;
-    m.querySelector('#tSave').onclick=()=>{
-      const title=m.querySelector('#tTitle').value.trim(); if(!title){ m.querySelector('#tErr').textContent='اكتب اسم المهمة.'; return; }
-      const nt = {title, date:dEl.value, time:m.querySelector('#tTime').value, priority:vals.priority, repeat:vals.repeat, remind:Number(vals.remind), notes:m.querySelector('#tNotes').value.trim()};
-      if(isNew) data.tasks.push({id:uid(), boxId, done:false, created:Date.now(), ...nt});
-      else Object.assign(t, nt, {snoozedUntil:null, remindedKey:null, askedKey:null});
-      save(); closeModal(); render(); tick();
+
+  const draw = ()=>{
+    const k = refKind(f.boxRef); const plan = PLAN_KINDS.includes(k);
+    const ask = key => missing.has(key) && !(f[key==='box'?'boxRef':key]) ? 'ask' : '';
+    const dayOf = d => d ? parseYmd(d).getDay() : '';
+    const seg = (name, o, cur, cls='') => `<div class="seg ${cls}" data-name="${name}">${Object.entries(o).map(([kk,l])=>`<button type="button" data-v="${kk}" class="${String(kk)===String(cur)?'on':''}">${typeof l==='object'?l.l:l}</button>`).join('')}</div>`;
+    const askedList = [...missing].filter(m=>!(f[m==='box'?'boxRef':m]));
+    const askLabels = {box:'في أي مربع؟', title:'ما اسم المهمة؟', amount:'كم المبلغ؟', date:'ما التاريخ؟', count:'كم عدد الدفعات؟'};
+    return `<h3>${opts.fromVoice?'✅ تأكيد ما فهمته':isNew?'＋ إضافة':'تعديل'}</h3>
+      ${opts.heard?`<div class="heard"><b>سمعت / قرأت:</b>«${esc(opts.heard)}»</div>`:''}
+      ${askedList.length?`<div class="warn" style="margin:0 0 12px">❓ أحتاج منك: ${askedList.map(m=>askLabels[m]).join(' · ')}</div>`:''}
+      <label class="field ${ask('box')}"><span>${ask('box')?'❓ ':''}المربع</span><select id="fBox">${boxOptions(f.boxRef)}</select></label>
+      <label class="field ${ask('title')}"><span>${ask('title')?'❓ ':''}${k==='spend'?'ماذا اشتريت؟':plan?'العنوان':'اسم المهمة'}</span><input id="fTitle" value="${esc(f.title)}" placeholder="${k==='spend'?'مثال: قهوة':plan?'مثال: قسط السيارة':'مثال: موعد الأسنان'}"></label>
+      ${(k==='spend'||plan||f.amount!=='')?`<div class="two">
+        <label class="field ${ask('amount')}"><span>${ask('amount')?'❓ ':''}${k==='installment'?'مبلغ القسط (ريال)':plan?'مبلغ الدين (ريال)':'المبلغ (ريال)'}</span><input id="fAmount" type="number" inputmode="decimal" min="0" step="any" value="${esc(f.amount)}"></label>
+        <label class="field"><span>${plan?'الشخص / الجهة':'الشخص'}</span><input id="fPerson" value="${esc(f.person)}" placeholder="اختياري"></label></div>`
+        : (f.person?`<label class="field"><span>الشخص</span><input id="fPerson" value="${esc(f.person)}"></label>`:'')}
+      ${plan?`<div class="two">
+        <label class="field ${ask('count')}"><span>${ask('count')?'❓ ':''}عدد الدفعات</span><input id="fCount" type="number" inputmode="numeric" min="1" max="600" value="${esc(f.count)}" placeholder="مثال: 12"></label>
+        <label class="field"><span>الدورية</span><select id="fFreq"><option value="monthly" ${f.freq!=='yearly'?'selected':''}>شهري</option><option value="yearly" ${f.freq==='yearly'?'selected':''}>سنوي</option></select></label></div>
+        ${k==='debt'?`<div class="field"><span>نوع الدين</span>${seg('direction',{owe:'عليّ',owed:'لي عند غيري'},f.direction)}</div>`:''}
+        <div class="warn info" id="planPrev" style="margin:-2px 0 12px"></div>`:''}
+      <div class="two">
+        <label class="field ${ask('date')}"><span>${ask('date')?'❓ ':''}${plan?'تاريخ أول دفعة':k==='spend'?'تاريخ الشراء':'التاريخ'}</span><input type="date" id="fDate" value="${esc(f.date)}"></label>
+        <label class="field"><span>اليوم</span><select id="fDay"><option value="">—</option>${DAYS.map((d,i)=>`<option value="${i}" ${dayOf(f.date)===i?'selected':''}>${d}</option>`).join('')}</select></label>
+      </div>
+      ${k==='spend'?`<label class="check"><input type="checkbox" id="fBought" ${f.bought?'checked':''}> تم الشراء (يُحسب في المصروف ولا يُسأل عنه)</label>`:`<label class="field"><span>الوقت</span><input type="time" id="fTime" value="${esc(f.time)}"></label>`}
+      ${k==='spend'?'':`<div class="field"><span>الأهمية</span>${seg('priority', PRIO, f.priority, 'prio')}</div>`}
+      ${plan||k==='spend'?'':`<div class="field"><span>التكرار</span>${seg('repeat', REPEAT, f.repeat)}</div>`}
+      ${k==='spend'?'':`<div class="field"><span>التنبيه قبل الموعد</span>${seg('remind', REMIND, f.remind)}</div>`}
+      <label class="field"><span>ملاحظات</span><textarea id="fNotes">${esc(f.notes)}</textarea></label>
+      <div id="fWarn"></div>
+      <div class="err" id="fErr"></div>
+      <div class="actions"><button class="btn ghost" id="fCancel">إلغاء</button><button class="btn" id="fSave">${opts.fromVoice?'احفظ':isNew?'إضافة':'حفظ'}</button></div>`;
+  };
+
+  const mount = (m)=>{
+    const g = id => m.querySelector('#'+id);
+    const k = () => refKind(f.boxRef);
+    const updWarn = ()=>{
+      const w = []; const nt = normTok(f.title||'').trim();
+      if(nt && f.date){ const dup = data.tasks.find(x=>x!==t && normTok(x.title||'').trim()===nt && (x.date===f.date || x.plan?.payments?.[0]?.date===f.date)); if(dup) w.push(`<div class="warn">⚠️ توجد مهمة مشابهة بنفس العنوان والتاريخ في «${esc(boxById(dup.boxId)?.name||'')}»، تأكد حتى لا تتكرر.</div>`); }
+      if(k()==='appt' && f.date && f.time){ const fake = {id:'__new', title:f.title||'الموعد الجديد', date:f.date, time:f.time, boxId:'x'};
+        const others = data.tasks.filter(x=>x!==t && !x.done && x.time && kindOfBox(boxById(x.boxId))==='appt' && dueOf(x));
+        const d0 = dueOf(fake); const c = others.find(x=>Math.abs(dueOf(x)-d0) < 3600000);
+        if(c) w.push(`<div class="warn red">⚡ تعارض: لديك «${esc(c.title)}» ${esc(dueText(c))}.</div>`); }
+      g('fWarn').innerHTML = w.join('');
+      const pp = g('planPrev'); if(pp){ const a=Number(f.amount)||0, n=Math.max(1,Number(f.count)||1);
+        pp.textContent = a ? (k()==='debt' ? `سيُقسَّم ${money(a)} على ${n} ${n>1?'دفعات':'دفعة'} × ${money(Math.round(a/n*100)/100)} ${f.freq==='yearly'?'سنوياً':'شهرياً'}` : `${n} قسط × ${money(a)} = ${money(a*n)} ${f.freq==='yearly'?'سنوياً':'شهرياً'}`) + (!f.count?' (إذا تركت العدد فارغاً: '+(k()==='debt'?'1':'12')+')':'') : 'اكتب المبلغ وعدد الدفعات لإنشاء جدول السداد.'; }
     };
-  });
+    const bind = ()=>{
+      g('fBox').onchange = ()=>{ f.boxRef = g('fBox').value; const kk=k();
+        if(PLAN_KINDS.includes(kk)){ f.remind=f.remind||1440; if(kk==='debt' && !f.count) f.count=1; }
+        m.innerHTML = draw(); bind(); };
+      [['fTitle','title'],['fAmount','amount'],['fPerson','person'],['fCount','count'],['fNotes','notes'],['fTime','time']].forEach(([id,key])=>{ const el=g(id); if(el) el.oninput=()=>{ f[key]=el.value; updWarn(); }; });
+      const fr=g('fFreq'); if(fr) fr.onchange=()=>{ f.freq=fr.value; updWarn(); };
+      const bo=g('fBought'); if(bo) bo.onchange=()=>{ f.bought=bo.checked; };
+      const dEl=g('fDate'), dayEl=g('fDay');
+      dEl.oninput = dEl.onchange = ()=>{ f.date=dEl.value; dayEl.value = dEl.value ? parseYmd(dEl.value).getDay() : ''; updWarn(); };
+      dayEl.onchange=()=>{ if(dayEl.value==='') return; const want=Number(dayEl.value); const d=new Date(); d.setHours(0,0,0,0); while(d.getDay()!==want) d.setDate(d.getDate()+1); dEl.value=ymd(d); f.date=dEl.value; updWarn(); };
+      m.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ f[sg.dataset.name] = sg.dataset.name==='remind' ? Number(bt.dataset.v) : bt.dataset.v; sg.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===bt)); }));
+      g('fCancel').onclick = closeModal;
+      g('fSave').onclick = ()=>doSave(m);
+      updWarn();
+    };
+    m.innerHTML = draw(); bind();
+  };
+
+  const doSave = (m)=>{
+    const err = m.querySelector('#fErr'); const kk = refKind(f.boxRef); const plan = PLAN_KINDS.includes(kk);
+    f.title = (f.title||'').trim();
+    if(!f.boxRef){ err.textContent='اختر المربع.'; return; }
+    if(!f.title){ err.textContent='اكتب الاسم.'; return; }
+    if((kk==='spend'||plan) && !(Number(f.amount)>0)){ err.textContent='اكتب المبلغ.'; return; }
+    if((plan || kk==='spend') && !f.date){ err.textContent='اختر التاريخ.'; return; }
+    let createdBox = null, box;
+    if(f.boxRef.startsWith('preset:')){ const key=f.boxRef.slice(7); box = data.boxes.find(b=>b.preset===key); if(!box){ box = newBoxFromPreset(PRESETS.find(p=>p.key===key)); data.boxes.push(box); createdBox = box; } }
+    else box = boxById(f.boxRef.slice(3));
+    if(box.hidden) box.hidden = false;
+    const fields = {boxId:box.id, title:f.title, date:f.date, time:kk==='spend'?'':(f.time||''), priority:kk==='spend'?'low':f.priority, repeat:(plan||kk==='spend')?'once':f.repeat, remind:kk==='spend'?0:Number(f.remind)||0, notes:(f.notes||'').trim(),
+      amount: f.amount!=='' && f.amount!=null ? Number(f.amount) : null, person:(f.person||'').trim(), direction: kk==='debt' ? f.direction : undefined, snoozedUntil:null, remindedKey:null, askedKey:null};
+    if(plan){ const cnt = Number(f.count) || (kk==='debt'?1:12); fields.plan = buildPlan(kk, Number(f.amount), cnt, f.freq||'monthly', f.date, t?.plan); fields.done = fields.plan.payments.every(p=>p.paid); }
+    else { fields.plan = null; if(kk==='spend'){ fields.done = !!f.bought; fields.doneAt = f.bought ? (t?.doneAt||Date.now()) : null; } }
+    const before = t ? JSON.parse(JSON.stringify(t)) : null;
+    let task;
+    if(t){ Object.assign(t, fields); task = t; }
+    else { task = {id:uid(), done:false, created:Date.now(), ...fields}; data.tasks.push(task); }
+    save(); closeModal(); render(); tick();
+    const summary = `${task.title}${task.amount?` · ${money(task.amount)}`:''} · ${dueText(task)} · ${box.name}`;
+    toast(t ? 'تم الحفظ ✔' : 'تم التسجيل ✔', summary, null, {label:'تراجع', fn:()=>{
+      if(before){ Object.keys(t).forEach(key=>delete t[key]); Object.assign(t, before); }
+      else data.tasks = data.tasks.filter(x=>x.id!==task.id);
+      if(createdBox) data.boxes = data.boxes.filter(b=>b.id!==createdBox.id);
+      save(); render(); toast('تم التراجع'); }});
+  };
+
+  openModal('', mount);
 }
 
 /* ---------------- المتابعة والتنبيهات ---------------- */
 function notify(title, body){
   try{ if('Notification' in window && Notification.permission==='granted'){ new Notification(title,{body, tag:title+body}); } }catch(e){}
-  try{ const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain();
-    o.frequency.value=880; g.gain.setValueAtTime(.15,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.6);
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.6); }catch(e){}
+  try{ const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), gg=ctx.createGain();
+    o.frequency.value=880; gg.gain.setValueAtTime(.15,ctx.currentTime); gg.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.6);
+    o.connect(gg); gg.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.6); }catch(e){}
 }
 function tick(){
-  if(!data || !user || view.name==='auth' || view.name==='onboard') return;
+  if(!data || !user || view.name==='auth' || view.name==='onboard' || view.name==='loading') return;
   const now = Date.now(); let changed=false;
   data.tasks.forEach(t=>{
-    if(t.done || !data.boxes.find(b=>b.id===t.boxId)) return;
+    if(t.done || !boxById(t.boxId)) return;
     const due = dueOf(t); if(!due) return; const key = due.getTime();
     const r = Number(t.remind)||0;
-    if(r && now >= key - r*60000 && now < key && t.remindedKey !== key){
+    const fire = (r && now >= key - r*60000 && now < key) || (!r && now >= key && now < key + 6*3600000);
+    if(fire && t.remindedKey !== key){
       t.remindedKey = key; changed = true;
-      const box = data.boxes.find(b=>b.id===t.boxId);
-      const c = PRIO[t.priority]?.c || 'green';
-      toast('🔔 حلّ الموعد', `${t.title} — ${dueText(t)}`, c);
-      notify('🔔 حلّ الموعد', `${box?box.icon+' ':''}${t.title} — ${dueText(t)}`);
+      const box = boxById(t.boxId); const c = PRIO[t.priority]?.c || 'green';
+      const extra = t.plan && nextPay(t) ? ` · ${money(nextPay(t).amount)}` : '';
+      toast('🔔 حلّ الموعد', `${t.title}${extra} — ${dueText(t)}`, c);
+      notify('🔔 حلّ الموعد', `${box?box.icon+' ':''}${t.title}${extra} — ${dueText(t)}`);
     }
     if(now >= key && t.askedKey !== key && !askQueue.includes(t.id)) askQueue.push(t.id);
   });
   if(changed) save();
-  // تحديث الإضاءة دون إعادة بناء النماذج المفتوحة
-  if(!$('#modal-root').innerHTML){
+  if(!$('#modal-root').innerHTML && !listening && !document.activeElement?.matches('input,textarea,select')){
     const y = window.scrollY;
-    if(view.name==='home' && document.activeElement?.id!=='search') { renderHome(); window.scrollTo(0,y); }
-    else if(view.name==='box' && !document.activeElement?.matches('input,textarea,select')) { renderBox(); window.scrollTo(0,y); }
+    if(view.name==='home'){ renderHome(); window.scrollTo(0,y); }
+    else if(view.name==='box'){ const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.plan); renderBox(); document.querySelectorAll('details.plan').forEach(d=>{ d.open = open.includes(d.dataset.plan); }); window.scrollTo(0,y); }
   }
   processAsk();
 }
 function processAsk(){
-  if(askOpen || $('#modal-root').innerHTML) return;
+  if(askOpen || $('#modal-root').innerHTML || listening) return;
   while(askQueue.length){
-    const id = askQueue[0]; const t = data.tasks.find(x=>x.id===id);
+    const t = data.tasks.find(x=>x.id===askQueue[0]);
     if(!t || t.done || stateOf(t)!=='overdue' || t.askedKey===dueOf(t)?.getTime()){ askQueue.shift(); continue; }
     break;
   }
   if(!askQueue.length) return;
-  const t = data.tasks.find(x=>x.id===askQueue[0]); const box = data.boxes.find(b=>b.id===t.boxId);
-  askOpen = true; notify('⏰ هل تم إنجاز المهمة؟', t.title);
-  openModal(`<div class="ask-ic">⏰</div><div class="ask-title">هل تم إنجاز المهمة؟</div>
-    <div class="ask-sub">${box?box.icon+' '+esc(box.name)+' · ':''}<b style="color:var(--ink)">${esc(t.title)}</b><br>${esc(dueText(t))}</div>
+  const t = data.tasks.find(x=>x.id===askQueue[0]); const box = boxById(t.boxId);
+  const isPay = !!t.plan; const np = nextPay(t);
+  askOpen = true; notify(isPay?'💳 هل تم دفع الدفعة؟':'⏰ هل تم إنجاز المهمة؟', t.title);
+  openModal(`<div class="ask-ic">${isPay?'💳':'⏰'}</div><div class="ask-title">${isPay?'هل تم دفع الدفعة؟':'هل تم إنجاز المهمة؟'}</div>
+    <div class="ask-sub">${box?box.icon+' '+esc(box.name)+' · ':''}<b style="color:var(--ink)">${esc(t.title)}</b>${np?` · ${money(np.amount)}`:''}<br>${esc(dueText(t))}</div>
     <div id="askMain" class="actions"><button class="btn" id="aDone" style="background:var(--green)">✔ تم الإنجاز</button><button class="btn ghost" id="aLater">⏳ أجّلها</button></div>
     <div id="askSnooze" class="hidden">
       <div class="seg" style="margin-bottom:12px"><button type="button" data-m="60">بعد ساعة</button><button type="button" data-m="180">بعد 3 ساعات</button><button type="button" data-m="tom">غداً</button></div>
@@ -842,7 +1597,7 @@ function processAsk(){
     const finish = ()=>{ askQueue = askQueue.filter(x=>x!==t.id); closeModal(); render(); };
     const snoozeTo = d=>{ if(!d || isNaN(d) || d<=new Date()){ toast('اختر وقتاً في المستقبل'); return; }
       t.snoozedUntil = d.toISOString(); t.remindedKey=null; t.askedKey=null; save(); toast('تم التأجيل', 'الموعد الجديد: '+dueText(t)); finish(); };
-    m.querySelector('#aDone').onclick=()=>{ t.askedKey = key; completeTask(t); if(!t.repeat||t.repeat==='once') toast('أحسنت ✔','تم إنجاز المهمة'); finish(); };
+    m.querySelector('#aDone').onclick=()=>{ t.askedKey = key; const once = !t.plan && (!t.repeat||t.repeat==='once'); completeTask(t); if(once) toast('أحسنت ✔','تم إنجاز المهمة'); finish(); };
     m.querySelector('#aLater').onclick=()=>{ m.querySelector('#askMain').classList.add('hidden'); m.querySelector('#askSnooze').classList.remove('hidden');
       const d=new Date(Date.now()+3600000); m.querySelector('#aWhen').value = `${ymd(d)}T${hm(d)}`; };
     m.querySelector('#aBack').onclick=()=>{ m.querySelector('#askSnooze').classList.add('hidden'); m.querySelector('#askMain').classList.remove('hidden'); };
