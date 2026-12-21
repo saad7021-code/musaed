@@ -1116,7 +1116,10 @@ function gClient(scopes){
   GA.client = google.accounts.oauth2.initTokenClient({
     client_id: googleClientId(), scope: scopes.join(' '), login_hint: data?.google?.email || user?.email || '', include_granted_scopes: true,
     callback: r=>{ const q = GA.pending.splice(0); if(r.error){ q.forEach(x=>x.reject(r)); return; }
-      GA.token = r.access_token; GA.exp = Date.now() + (Number(r.expires_in)||3600)*1000; GA.granted = String(r.scope||scopes.join(' ')).split(/\s+/); q.forEach(x=>x.resolve(GA.token)); },
+      GA.token = r.access_token; GA.exp = Date.now() + (Number(r.expires_in)||3600)*1000;
+      GA.granted = String(r.scope||'').split(/\s+/).filter(Boolean);
+      if(!GA.granted.length) GA.granted = scopes.filter(x=>{ try{ return google.accounts.oauth2.hasGrantedAnyScope(r, x); }catch(e){ return true; } });
+      q.forEach(x=>{ const miss = (x.need||[]).filter(n=>!GA.granted.includes(n)); if(miss.length) x.reject({error:'scope_denied', missing:miss}); else x.resolve(GA.token); }); },
     error_callback: e=>{ GA.pending.splice(0).forEach(x=>x.reject(e)); }
   });
   GA.clientKey = key; return GA.client;
@@ -1125,15 +1128,19 @@ function gClient(scopes){
 function gToken(need=[], consent){
   if(!consent && gTokenValid(need)) return Promise.resolve(GA.token);
   if(!window.google?.accounts?.oauth2) return Promise.reject({error:'gis'});
-  return new Promise((resolve, reject)=>{ GA.pending.push({resolve, reject}); gClient(wantedScopes(need)).requestAccessToken({prompt: consent ? 'consent' : ''}); });
+  return new Promise((resolve, reject)=>{ GA.pending.push({resolve, reject, need}); gClient(wantedScopes(need)).requestAccessToken({prompt: consent ? 'consent' : ''}); });
 }
 const gcalToken = consent => gToken([SC_CAL], consent);
 async function gcalApi(method, path, body){
   const tok = await gcalToken();
   const r = await fetch('https://www.googleapis.com/calendar/v3/'+path, {method, headers:{Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
-  if(r.status===401){ GA.token=null; throw {error:'auth'}; }
   if(r.status===204 || r.status===410) return null;
-  if(!r.ok) throw {error:'http', status:r.status};
+  if(!r.ok){
+    let j = null; try{ j = await r.json(); }catch(e){}
+    const ge = j?.error || {}; const reason = ge.errors?.[0]?.reason || ge.status || '';
+    if(r.status===401) GA.token = null;
+    throw {error: r.status===401 ? 'auth' : 'http', status:r.status, reason, message: ge.message || ''};
+  }
   return r.json();
 }
 function gcalWindow(t){
@@ -1162,13 +1169,24 @@ async function gcalSync(t){
   t.gcalId = ev.id; t.gcalPending = false; save(); return 'created';
 }
 function gcalErr(e){
-  if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، اضغط «مزامنة» من الإعدادات.';
+  const why = e?.message ? ` (Google: ${e.message})` : '';
+  if(e?.error==='scope_denied') return 'لم تُمنح صلاحية التقويم: في نافذة Google يجب وضع علامة ✓ أمام «عرض أحداث التقويم وتعديلها». اضغط «منح صلاحية التقويم» وفعّلها.';
+  if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، انتظر ثانيتين واضغط «تحديث».';
   if(e?.error==='popup_closed' || e?.type==='popup_closed') return 'أُغلقت نافذة Google قبل الموافقة.';
-  if(e?.type==='popup_failed_to_open') return 'المتصفح حجب نافذة Google، اسمح بالنوافذ المنبثقة.';
-  if(e?.error==='access_denied') return 'لم تُمنح صلاحية التقويم.';
-  if(e?.status===403) return 'تأكد من تفعيل Google Calendar API في مشروعك.';
-  return 'تحقق من الاتصال، وسيبقى الموعد محفوظاً في مساعد.';
+  if(e?.type==='popup_failed_to_open') return 'المتصفح حجب نافذة Google، اسمح بالنوافذ المنبثقة لهذا الموقع.';
+  if(e?.error==='access_denied') return 'رفضت Google منح صلاحية التقويم.';
+  if(e?.error==='auth') return 'انتهت جلسة Google، اضغط «تحديث» لتسجيل الدخول من جديد.' + why;
+  if(e?.status===403 && /accessNotConfigured|SERVICE_DISABLED|has not been used|disabled/i.test((e.reason||'')+' '+(e.message||''))) return 'Google Calendar API غير مفعّل في مشروع almusaed-ec0d2: من Google Cloud ← APIs & Services ← Library فعّل «Google Calendar API» ثم انتظر دقائق.';
+  if(e?.status===403 && /insufficient|PERMISSION|scope/i.test((e.reason||'')+' '+(e.message||''))) return 'الصلاحية الممنوحة لا تكفي لقراءة التقويم. اضغط «منح صلاحية التقويم».' + why;
+  if(e?.status===403) return 'رفضت Google الطلب (403).' + why;
+  if(e?.status===404) return 'التقويم غير موجود أو لا تملك صلاحية عليه.' + why;
+  if(e?.status===400) return 'طلب غير صحيح إلى Google (400).' + why;
+  if(e?.status===429) return 'طلبات كثيرة إلى Google، حاول بعد دقيقة.';
+  if(e?.status) return `خطأ من Google (${e.status}).` + why;
+  if(e instanceof TypeError || e?.name==='TypeError') return 'تعذّر الاتصال بـ Google، تحقق من الإنترنت.';
+  return 'تعذّر الجلب.' + why + ' تحقق من الاتصال وحاول مرة أخرى.';
 }
+
 function gcalPush(t){
   gcalSync(t).then(r=>{ toast('📅 Google Calendar', r==='created'?'أُضيف الموعد إلى تقويمك.':r==='exists'?'الموعد موجود في تقويمك مسبقاً، لم يُكرَّر.':'حُدِّث الموعد في تقويمك.'); render(); })
     .catch(e=>{ t.gcalPending = true; save(); render(); toast('لم يُضف إلى Google Calendar', gcalErr(e), 'yellow'); });
@@ -1271,6 +1289,7 @@ function fileKind(f){
   return [ext || 'ملف','📄'];
 }
 function driveErr(e){
+  if(e?.error==='scope_denied') return 'لم تُمنح صلاحية Drive: في نافذة Google ضع علامة ✓ أمام Google Drive ثم وافق.';
   if(e?.error==='invalid_client' || /invalid_client|origin/i.test(e?.message||'')) return 'Google رفض المعرّف: تأكد أن Client ID صحيح وأن Authorized JavaScript origins فيها https://saad7021-code.github.io';
   if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، اضغط «تحديث» بعد ثوانٍ.';
   if(e?.type==='popup_failed_to_open') return 'المتصفح حجب نافذة Google، اسمح بالنوافذ المنبثقة ثم حاول.';
@@ -1456,7 +1475,7 @@ function openGoogleConnect(feature){
         closeModal();
         if(acc && em && acc.toLowerCase()!==em.toLowerCase()) toast('⚠️ حساب مختلف', `ربطت ${acc} بدلاً من ${em}. من الإعدادات اقطع الربط وأعد الربط بالحساب الصحيح.`, 'red');
         else toast(cal?'📅 تم ربط التقويم':'📁 تم ربط Google Drive', cal?'جارٍ جلب مواعيدك…':'جارٍ سحب الملفات…');
-        if(cal) calRefresh(true); else driveSyncAll(); render();
+        if(cal){ calState.error=''; calRun(Promise.resolve()); } else driveSyncAll(); render();
       }).catch(x=>{ if(cal) data.gcal.enabled = false; else data.gdrive.enabled = false; save(); e.textContent = cal ? gcalErr(x) : driveErr(x); });
     };
   });
@@ -1577,35 +1596,60 @@ function bindFiles(b){
 
 /* ---------------- «مواعيدي» ← كل أحداث تقويم Google (نفس بريد الجوال) ---------------- */
 const calState = {loading:false, error:'', at:0, all:false, renewTried:false};
-async function calRefresh(force){
-  if(!gcalOn() || calState.loading || !gTokenValid([SC_CAL])) return;
-  if(!force && calState.at && Date.now()-calState.at < 120000) return;
-  calState.loading = true; calState.error = ''; rerenderCal();
+const CAL_TZ = 'Asia/Riyadh';
+async function calFetch(){
+  const now = new Date(); const max = new Date(now.getTime() + 90*86400000);
+  const range = `timeMin=${encodeURIComponent(now.toISOString())}&timeMax=${encodeURIComponent(max.toISOString())}&timeZone=${encodeURIComponent(CAL_TZ)}`;
+  // 1) قائمة التقويمات (إن سُمح بها) — وإلا التقويم الأساسي وحده
+  let cals = [], listErr = null;
   try{
-    const min = new Date(); min.setHours(0,0,0,0); const max = new Date(min); max.setDate(max.getDate()+90);
-    let cals = [{id:'primary', summary:'تقويمي', color:'#3f7d77'}];
-    try{ const cl = await gcalApi('GET', 'users/me/calendarList?maxResults=100&fields=items(id,summary,summaryOverride,backgroundColor,selected,primary)');
-      const items = (cl?.items||[]).filter(c=>c.selected!==false); if(items.length) cals = items.map(c=>({id:c.id, summary:c.summaryOverride||c.summary||'', color:c.backgroundColor||'#3f7d77'})); }catch(e){}
-    const seen = new Set(), events = [];
-    for(const c of cals){
+    const cl = await gcalApi('GET', 'users/me/calendarList?maxResults=250&fields=' + encodeURIComponent('items(id,summary,summaryOverride,backgroundColor,selected,primary,hidden)'));
+    cals = (cl?.items||[]).filter(c=>c.primary || (c.selected!==false && !c.hidden)).map(c=>({id:c.primary?'primary':c.id, summary:c.primary?'التقويم الأساسي':(c.summaryOverride||c.summary||''), color:c.backgroundColor||'#3f7d77', primary:!!c.primary}));
+  }catch(e){ listErr = e; }
+  if(!cals.some(c=>c.primary || c.id==='primary')) cals.unshift({id:'primary', summary:'التقويم الأساسي', color:'#3f7d77', primary:true});
+  // 2) أحداث كل تقويم — الأحداث المتكررة تُفرد لمرات منفصلة (singleEvents)
+  const seen = new Set(), events = []; let firstErr = null, okCals = 0;
+  for(const c of cals){
+    try{
       let pt = '';
       do{
-        const d = await gcalApi('GET', `calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(min.toISOString())}&timeMax=${encodeURIComponent(max.toISOString())}&fields=${encodeURIComponent('nextPageToken,items(id,status,summary,location,htmlLink,start,end,extendedProperties)')}${pt?'&pageToken='+encodeURIComponent(pt):''}`);
-        (d?.items||[]).forEach(e=>{ if(e.status==='cancelled' || seen.has(e.id)) return; seen.add(e.id);
-          events.push({id:e.id, title:e.summary||'(بدون عنوان)', start:e.start?.dateTime||e.start?.date||'', end:e.end?.dateTime||e.end?.date||'', allDay:!!e.start?.date, loc:e.location||'', link:e.htmlLink||'', cal:c.summary, color:c.color, mine:!!e.extendedProperties?.private?.musaedId}); });
+        const d = await gcalApi('GET', `calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&showDeleted=false&${range}&fields=${encodeURIComponent('nextPageToken,items(id,iCalUID,recurringEventId,status,summary,location,htmlLink,start,end,extendedProperties)')}${pt?'&pageToken='+encodeURIComponent(pt):''}`);
+        (d?.items||[]).forEach(e=>{
+          if(e.status==='cancelled') return;
+          const key = (e.iCalUID||e.id) + '|' + (e.start?.dateTime||e.start?.date||'');   // نفس الحدث في تقويمين لا يتكرر
+          if(seen.has(key)) return; seen.add(key);
+          events.push({id:e.id, title:e.summary||'(بدون عنوان)', start:e.start?.dateTime||e.start?.date||'', end:e.end?.dateTime||e.end?.date||'', allDay:!!e.start?.date && !e.start?.dateTime,
+            loc:e.location||'', link:e.htmlLink||'', cal:c.summary, color:c.color, recurring:!!e.recurringEventId, mine:!!e.extendedProperties?.private?.musaedId, mid:e.extendedProperties?.private?.musaedId||''});
+        });
         pt = d?.nextPageToken;
-      } while(pt && events.length < 1500);
-    }
-    events.sort((a,b)=>evStart(a)-evStart(b));
-    const changed = JSON.stringify(events) !== JSON.stringify(data.calCache?.events||[]);
-    calState.at = Date.now();
-    if(changed){ data.calCache = {at: calState.at, events}; save(); } else if(data.calCache) data.calCache.at = calState.at;
-  }catch(e){ calState.error = gcalErr(e); }
-  finally{ calState.loading = false; rerenderCal(); }
+      } while(pt && events.length < 2000);
+      okCals++;
+    }catch(e){ if(!firstErr) firstErr = e; if(c.primary || c.id==='primary') throw e; }
+  }
+  if(!okCals && firstErr) throw firstErr;
+  events.sort((a,b)=>evStart(a)-evStart(b));
+  return {events, cals:cals.length, okCals, listErr, firstErr};
+}
+async function calRefresh(force){
+  if(!gcalOn() || calState.loading) return;
+  if(!gTokenValid([SC_CAL])){ if(force==='ui') calState.error = 'تحتاج جلسة Google: اضغط «تحديث».'; return; }   // التحديث التلقائي لا يفتح نوافذ
+  if(!force && calState.at && Date.now()-calState.at < 120000) return;
+  return calRun(Promise.resolve());
+}
+function calRun(tokenPromise){
+  calState.loading = true; calState.error = ''; calState.errCode = ''; calState.note = ''; rerenderCal(true);
+  return tokenPromise.then(()=>calFetch()).then(r=>{
+      calState.at = Date.now(); calState.count = r.events.length;
+      calState.note = r.okCals < r.cals ? `تعذّر قراءة ${r.cals - r.okCals} من التقويمات: ${gcalErr(r.firstErr)}` : '';
+      const changed = JSON.stringify(r.events) !== JSON.stringify(data.calCache?.events||[]);
+      if(changed || !data.calCache){ data.calCache = {at: calState.at, events: r.events}; save(); } else data.calCache.at = calState.at;
+    })
+    .catch(e=>{ calState.error = gcalErr(e); calState.errCode = e?.error || e?.status || ''; })
+    .finally(()=>{ calState.loading = false; rerenderCal(true); });
 }
 const evStart = e => e.allDay ? parseYmd(e.start) : new Date(e.start);
-function rerenderCal(){
-  if($('#modal-root').innerHTML || listening || document.activeElement?.matches('input,textarea,select')) return;
+function rerenderCal(fromUi){
+  if($('#modal-root').innerHTML || listening || (!fromUi && document.activeElement?.matches('input,textarea,select'))) return;
   const y = window.scrollY;
   if(view.name==='home'){ renderHome(); window.scrollTo(0,y); }
   else if(view.name==='box' && kindOfBox(boxById(view.id))==='appt'){ renderBox(); window.scrollTo(0,y); }
@@ -1621,30 +1665,41 @@ function calPanel(){
   if(!gcalOn()) return `<div class="panel"><h2>📅 مواعيد تقويمك</h2>
     <div class="warn info">اربط تقويم Google (نفس البريد المرتبط بجوالك) لتظهر هنا كل أحداثك ومواعيدك تلقائياً، وأي موعد تضيفه هنا يُضاف لتقويم جوالك.</div>
     <button class="btn block" id="calConnect" style="margin-top:10px">📅 ربط التقويم</button></div>`;
-  const ev = calEvents(); const lim = new Date(); lim.setHours(0,0,0,0); lim.setDate(lim.getDate() + (calState.all ? 90 : 14));
+  const myIds = new Set(data.tasks.filter(t=>t.gcalId).map(t=>t.gcalId));
+  const ev = calEvents().filter(e=>!e.mine && !myIds.has(e.id));       // مواعيد مساعد تظهر في قائمة المهام فقط — بلا تكرار
+  const lim = new Date(Date.now() + (calState.all ? 90 : 14)*86400000);
   const shown = ev.filter(e=>evStart(e) < lim);
   let lastDay = '', html = '';
   shown.forEach(e=>{ const d = ymd(evStart(e)); if(d!==lastDay){ html += `<div class="evday">${esc(dayLabel(evStart(e)))}</div>`; lastDay = d; } html += evRow(e); });
   const last = calState.at || data.calCache?.at;
-  return `<div class="panel"><div class="add-row"><h2 style="margin:0">📅 مواعيد تقويمك <span class="count">${shown.length}</span></h2><button class="btn small ghost" id="calRef">${calState.loading?'⏳':'↻'} تحديث</button></div>
-    <div class="small-note" style="margin-top:-4px">🔄 آخر تحديث: <b>${last?esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))):'—'}</b> · كل التقويمات على حسابك${data.google?.account?` (<span dir="ltr">${esc(data.google.account)}</span>)`:''}</div>
+  const needGrant = calState.errCode==='scope_denied' || (GA.token && !GA.granted.includes(SC_CAL));
+  return `<div class="panel" id="calPanel"><div class="add-row"><h2 style="margin:0">📅 مواعيد تقويمك <span class="count">${shown.length}</span></h2><button class="btn small ${calState.loading?'':'ghost'}" id="calRef" ${calState.loading?'disabled':''}>${calState.loading?'⏳ جارٍ الجلب…':'↻ تحديث'}</button></div>
+    <div class="small-note" style="margin-top:-4px">${calState.loading ? '⏳ جارٍ جلب الأحداث من Google…' : `🔄 آخر تحديث: <b>${last?esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))):'—'}</b>${calState.at && !calState.error ? ` · ✔ جُلب ${calState.count} حدث` : ''}`} · ${calState.all?'90 يوماً':'14 يوماً'} من الآن · كل التقويمات الظاهرة${data.google?.account?` (<span dir="ltr">${esc(data.google.account)}</span>)`:''}</div>
     ${calState.error?`<div class="warn red">⚠️ ${esc(calState.error)}</div>`:''}
-    ${!gTokenValid([SC_CAL]) && !calState.loading ? `<div class="warn info" style="display:flex;gap:8px;align-items:center"><span style="flex:1">يتطلب Google ضغطة واحدة كل جلسة لتحديث التقويم.</span><button class="btn small" id="calRenew">تحديث الآن</button></div>`:''}
-    ${html || `<div class="empty">${data.calCache ? 'لا توجد أحداث خلال هذه الفترة.' : 'لم تُجلب الأحداث بعد.'}</div>`}
-    ${ev.length > shown.length || calState.all ? `<button class="link" id="calAll">${calState.all ? 'عرض أسبوعين فقط' : `عرض كل الأحداث (${ev.length}) لـ 90 يوماً`}</button>`:''}
+    ${needGrant && !calState.loading?`<button class="btn block" id="calGrant" style="margin-top:8px">🔑 منح صلاحية التقويم</button>`:''}
+    ${calState.note?`<div class="warn">${esc(calState.note)}</div>`:''}
+    ${!calState.error && !calState.loading && !gTokenValid([SC_CAL]) ? `<div class="warn info" style="display:flex;gap:8px;align-items:center"><span style="flex:1">يتطلب Google ضغطة واحدة كل جلسة لتحديث التقويم.</span><button class="btn small" id="calRenew">تحديث الآن</button></div>`:''}
+    ${html || `<div class="empty">${calState.loading ? 'جارٍ الجلب…' : data.calCache ? `لا توجد أحداث خلال ${calState.all?'90':'14'} يوماً القادمة.` : 'لم تُجلب الأحداث بعد — اضغط «تحديث».'}</div>`}
+    ${ev.length > shown.length || calState.all ? `<button class="link" id="calAll">${calState.all ? 'عرض 14 يوماً فقط' : `عرض 90 يوماً (${ev.length} حدث)`}</button>`:''}
   </div>`;
 }
 function bindCal(){
   const c = $('#calConnect'); if(c) c.onclick = ()=>openGoogleConnect('cal');
   if(!gcalOn()) return;
-  const r = $('#calRef'); if(r) r.onclick = ()=>{ if(gTokenValid([SC_CAL])) calRefresh(true); else gToken([SC_CAL]).then(()=>calRefresh(true)).catch(e=>toast('تعذّر الدخول إلى Google', gcalErr(e), 'yellow')); };
-  const rn = $('#calRenew'); if(rn) rn.onclick = ()=>{ loadGis().then(()=>gToken([SC_CAL])).then(()=>calRefresh(true)).catch(e=>toast('تعذّر الدخول إلى Google', gcalErr(e), 'yellow')); };
+  // زر التحديث: يطلب جلسة Google داخل نفس الضغطة إن لزم، ثم يجلب، ويعرض الخطأ إن وُجد
+  const go = consent => { if(calState.loading) return;
+    if(!window.google?.accounts?.oauth2){ calState.error = gcalErr({error:'gis'}); loadGis().catch(()=>{}); rerenderCal(true); return; }
+    const tp = (!consent && gTokenValid([SC_CAL])) ? Promise.resolve() : gToken([SC_CAL], consent);
+    calRun(tp); };
+  const r = $('#calRef'); if(r) r.onclick = ()=>go(false);
+  const rn = $('#calRenew'); if(rn) rn.onclick = ()=>go(false);
+  const gr = $('#calGrant'); if(gr) gr.onclick = ()=>{ GA.client = null; go(true); };
   const al = $('#calAll'); if(al) al.onclick = ()=>{ calState.all = !calState.all; renderBox(); };
-  document.querySelectorAll('.ev[data-evlink]').forEach(el=>el.onclick = ()=>{ if(!el.dataset.evlink) return; const l = document.createElement('a'); l.href = el.dataset.evlink; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); });
+  document.querySelectorAll('#calPanel .ev[data-evlink]').forEach(el=>el.onclick = ()=>{ if(!el.dataset.evlink) return; const l = document.createElement('a'); l.href = el.dataset.evlink; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); });
   if(gTokenValid([SC_CAL])) calRefresh();
-  else if(!calState.renewTried && window.google?.accounts?.oauth2){ calState.renewTried = true; gToken([SC_CAL]).then(()=>calRefresh(true)).catch(()=>{}); }
+  else if(!calState.renewTried && !calState.error && window.google?.accounts?.oauth2){ calState.renewTried = true; calRun(gToken([SC_CAL])); }
 }
-setInterval(()=>calRefresh(true), 5*60000);
+setInterval(()=>calRefresh(true), 5*60000);   // كل 5 دقائق بجلسة صالحة فقط
 
 function shareDriveFile(f){
   openModal(`<div class="ask-ic">📤</div><div class="ask-title">إرسال الملف</div><div class="ask-sub">${esc(f.name)}</div><div id="shBody" class="empty" style="text-align:center">جارٍ تجهيز الملف من Drive…</div>
@@ -1753,7 +1808,8 @@ function bindTaskRows(container, rerender){
 function renderHome(){
   const visible = data.boxes.filter(b=>!b.hidden);
   const today = todayStr();
-  const todayEv = gcalOn() ? calEvents().filter(e=>!e.mine && ymd(evStart(e))===today) : [];
+  const myGc = new Set(data.tasks.filter(t=>t.gcalId).map(t=>t.gcalId));
+  const todayEv = gcalOn() ? calEvents().filter(e=>!e.mine && !myGc.has(e.id) && ymd(evStart(e))===today) : [];
   const todays = sortTasks(data.tasks.filter(t=>{
     const b = boxById(t.boxId); if(!b || isSecretBox(b)) return false;
     if(t.done) return kindOfBox(b)!=='spend' && t.doneAt && ymd(new Date(t.doneAt))===today;
