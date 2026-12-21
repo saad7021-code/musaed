@@ -8,11 +8,6 @@
 <meta name="apple-mobile-web-app-title" content="مساعد">
 <title>مساعد</title>
 <meta name="claude:search" content="تطبيق «مساعد» عربي لتنظيم المهام والمواعيد في مربعات كبيرة ملوّنة، مع إدخال سريع بالصوت أو الكتابة يفهم أوامر مثل سجل في مواعيدي اجتماع بكرة الساعة عشر. فيه جداول سداد للديون والأقساط، ومصروف المشتريات، واقتراحات يومية، ومربع للطقس ومتابعة المنتجات. يشبه تطبيقات قوائم المهام والمساعدات الشخصية.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -186,8 +181,6 @@ table.yr th{color:var(--muted);font-weight:500}
 .evday{font-weight:800;margin:12px 0 2px;font-size:.92rem;color:var(--muted)}
 .xp-row{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
 .xp-row input{width:22px;height:22px;flex:none}
-.fact{margin-inline-start:auto;display:flex;gap:6px}
-.fact button{white-space:nowrap}
 .sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
 .site{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
 .site.dragging{opacity:.4}.site.over{border-color:var(--accent)}
@@ -282,13 +275,6 @@ const FIREBASE_CONFIG = {
   appId: "1:817249868396:web:0b956601d0bc4f41ea5649"
 };
 const APP_NAME = 'مساعد';
-/* =========================================================
-   🔔 إشعار 8 صباحاً — ضع هنا «المفتاح العام» لـ Web Push (VAPID) فقط
-   مكانه: Firebase Console ← ⚙️ Project settings ← Cloud Messaging ← Web configuration
-          ← Web Push certificates ← Generate key pair ← انسخ «Key pair» (يبدأ عادة بـ B وطوله ~88 حرفاً)
-   هذا مفتاح عام وليس سراً. لا تضع هنا أي مفتاح خاص أو ملف حساب خدمة.
-   ========================================================= */
-const FCM_VAPID_KEY = 'BD4pQdt6scYH-8uCn324TlofldIIukp43XmOWgJoZmtY6xcIhToa3tAOrEXk3bM-wykzlsuoi9oX0UCxl9RUQ0o';
 
 /* ---------------- ثوابت ---------------- */
 const PRESETS = [
@@ -1016,8 +1002,6 @@ async function afterAuth(u){
     view={name:'home'};
   }
   render(); tick();
-  if(view.name==='home' && (location.hash==='#appointments' || location.hash==='#walk')){ const h = location.hash; history.replaceState(null, '', location.pathname); h==='#walk' ? openWalk() : openAppointments(); }
-  pushState.loaded = false; setTimeout(pushRefreshToken, 3000);
   if(googleClientId() || gcalOn() || driveOn()) loadGis().catch(()=>{});
   setTimeout(askNotifFirstTime, 1200);
 }
@@ -1116,42 +1100,21 @@ function askNotifFirstTime(){
 const GOOGLE_CLIENT_ID = '';
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
-const SC_CALRO = 'https://www.googleapis.com/auth/calendar.readonly';
-const CAL_NEED = [SC_CAL, SC_CALRO];     // قراءة كل التقويمات + إضافة مواعيد مساعد
-const GA = {token:null, exp:0, granted:[], client:null, clientKey:'', pending:[], loading:null, allowUntil:0};
-/* معرّف العميل يجب أن يكون من مشروع «مساعد» نفسه: رقم المشروع = messagingSenderId */
-const MUSAED_PROJECT_NUM = FIREBASE_CONFIG.messagingSenderId;
-const APP_ORIGIN = 'https://saad7021-code.github.io';
-function clientIdProblem(id = googleClientId()){
-  id = String(id||'').trim();
-  if(!id) return 'missing';
-  if(!/^\d+-[\w]+\.apps\.googleusercontent\.com$/.test(id)) return 'format';
-  if(id.split('-')[0] !== MUSAED_PROJECT_NUM) return 'project';
-  return '';
-}
-const clientIdMsg = c => c==='project' ? `معرّف العميل (Client ID) المحفوظ ليس من مشروع «مساعد» almusaed-ec0d2 (رقمه يبدأ بـ ${MUSAED_PROJECT_NUM}-)، بل من مشروع أو نظام آخر. لهذا قد يحوّلك Google إلى صفحة دخول نظام آخر. امسح إعداد ربط Google وأدخل معرّف «مساعد».`
-  : c==='format' ? 'معرّف العميل المحفوظ ليس بصيغة صحيحة (يجب أن ينتهي بـ .apps.googleusercontent.com).' : '';
-/* لا تُفتح نافذة Google إلا بعد ضغطة صريحة على زر ربط/تحديث — أبداً تلقائياً عند فتح صفحة أو مربع */
-const G_TAP = '#cGo,#gcOn,#gdOn,#gcSync,#calRef,#calRenew,#calGrant,#calConnectGo,#dRef,#dUpBtn,#drvRenew,[data-gauth],[data-dl],[data-share],[data-dren],[data-ddel],[data-play]';
-document.addEventListener('click', e=>{ if(e.target?.closest?.(G_TAP)) GA.allowUntil = Date.now() + 2500; }, true);
-/* fetch بمهلة قصوى: لا يبقى أي طلب معلقاً */
-function tfetch(url, opts={}, ms=20000){
-  const ac = new AbortController(); const t = setTimeout(()=>ac.abort(), ms);
-  return fetch(url, Object.assign({}, opts, {signal: ac.signal})).catch(e=>{ throw e?.name==='AbortError' ? {error:'timeout'} : {error:'net', message: e?.message||''}; }).finally(()=>clearTimeout(t));
-}
+const SC_CALLIST = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+const GA = {token:null, exp:0, granted:[], client:null, clientKey:'', pending:[], loading:null};
 const googleClientId = () => (data?.google?.clientId || data?.gcal?.clientId || GOOGLE_CLIENT_ID || '').trim();
 const gcalClientId = googleClientId;
 const gcalOn = () => !!(data?.gcal?.enabled && googleClientId());
 const driveOn = () => !!(data?.gdrive?.enabled && googleClientId());
 function loadGis(){ if(window.google?.accounts?.oauth2) return Promise.resolve(); if(!GA.loading) GA.loading = loadScript('https://accounts.google.com/gsi/client').catch(e=>{ GA.loading=null; throw e; }); return GA.loading; }
 const gTokenValid = (need=[]) => !!GA.token && Date.now() < GA.exp - 60000 && need.every(x=>GA.granted.includes(x));
-const gcalTokenValid = () => gTokenValid(CAL_NEED);
-function wantedScopes(extra=[]){ const set = new Set(extra); if(data?.gcal?.enabled || extra.includes(SC_CAL)){ CAL_NEED.forEach(x=>set.add(x)); } if(data?.gdrive?.enabled) set.add(SC_DRIVE); return [...set]; }
+const gcalTokenValid = () => gTokenValid([SC_CAL]);
+function wantedScopes(extra=[]){ const set = new Set(extra); if(data?.gcal?.enabled || extra.includes(SC_CAL)){ set.add(SC_CAL); set.add(SC_CALLIST); } if(data?.gdrive?.enabled) set.add(SC_DRIVE); return [...set]; }
 function gClient(scopes){
   const key = googleClientId() + '|' + scopes.join(' ');
   if(GA.client && GA.clientKey===key) return GA.client;
   GA.client = google.accounts.oauth2.initTokenClient({
-    client_id: googleClientId(), scope: scopes.join(' '), login_hint: data?.google?.email || '', include_granted_scopes: true,
+    client_id: googleClientId(), scope: scopes.join(' '), login_hint: data?.google?.email || user?.email || '', include_granted_scopes: true,
     callback: r=>{ const q = GA.pending.splice(0); if(r.error){ q.forEach(x=>x.reject(r)); return; }
       GA.token = r.access_token; GA.exp = Date.now() + (Number(r.expires_in)||3600)*1000;
       GA.granted = String(r.scope||'').split(/\s+/).filter(Boolean);
@@ -1164,29 +1127,19 @@ function gClient(scopes){
 // يُستدعى متزامناً من داخل ضغطة زر حتى لا يحجب المتصفح نافذة Google
 function gToken(need=[], consent){
   if(!consent && gTokenValid(need)) return Promise.resolve(GA.token);
-  const cp = clientIdProblem(); if(cp) return Promise.reject({error:'client_'+cp});
-  if(Date.now() > GA.allowUntil) return Promise.reject({error:'needs_tap'});      // لا نافذة Google بلا ضغطة صريحة
-  GA.allowUntil = 0;
   if(!window.google?.accounts?.oauth2) return Promise.reject({error:'gis'});
-  return new Promise((resolve, reject)=>{
-    const item = {need, resolve:v=>{ clearTimeout(item.t); resolve(v); }, reject:e=>{ clearTimeout(item.t); reject(e); }};
-    item.t = setTimeout(()=>{ const i = GA.pending.indexOf(item); if(i>=0) GA.pending.splice(i,1); reject({error:'auth_timeout'}); }, 120000);
-    GA.pending.push(item);
-    try{ gClient(wantedScopes(need)).requestAccessToken({prompt: consent ? 'consent' : ''}); }catch(e){ GA.pending.splice(GA.pending.indexOf(item),1); item.reject({error:'gis', message:e?.message||''}); }
-  });
+  return new Promise((resolve, reject)=>{ GA.pending.push({resolve, reject, need}); gClient(wantedScopes(need)).requestAccessToken({prompt: consent ? 'consent' : ''}); });
 }
-const gcalToken = consent => gToken(CAL_NEED, consent);
+const gcalToken = consent => gToken([SC_CAL], consent);
 async function gcalApi(method, path, body){
-  if(!gTokenValid(CAL_NEED)) throw GA.token && GA.exp > Date.now() ? {error:'scope_denied'} : {error:'auth', status:401, reason:'noToken'};   // لا يفتح نافذة: الربط بالزر فقط
-  const tok = GA.token;
-  const r = await tfetch('https://www.googleapis.com/calendar/v3/'+path, {method, headers:{Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const tok = await gcalToken();
+  const r = await fetch('https://www.googleapis.com/calendar/v3/'+path, {method, headers:{Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
   if(r.status===204 || r.status===410) return null;
   if(!r.ok){
     let j = null; try{ j = await r.json(); }catch(e){}
     const ge = j?.error || {}; const reason = ge.errors?.[0]?.reason || ge.status || '';
     if(r.status===401) GA.token = null;
-    const scopeLow = r.status===403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient.*scope/i.test(reason+' '+(ge.message||'')+' '+JSON.stringify(ge.details||''));
-    throw {error: r.status===401 ? 'auth' : scopeLow ? 'scope_denied' : 'http', status:r.status, reason, message: ge.message || ''};
+    throw {error: r.status===401 ? 'auth' : 'http', status:r.status, reason, message: ge.message || ''};
   }
   return r.json();
 }
@@ -1215,23 +1168,14 @@ async function gcalSync(t){
   const ev = await gcalApi('POST', 'calendars/primary/events', body);
   t.gcalId = ev.id; t.gcalPending = false; save(); return 'created';
 }
-/* رمز الخطأ الحقيقي لعرضه في الواجهة */
-function gErrCode(e){ return [e?.status, e?.reason || (e?.error && e.error!=='http' ? e.error : ''), e?.type].filter(Boolean).join(' · ') || 'unknown'; }
 function gcalErr(e){
   const why = e?.message ? ` (Google: ${e.message})` : '';
-  if(e?.error==='client_project' || e?.error==='client_format') return clientIdMsg(e.error.slice(7));
-  if(e?.error==='client_missing') return 'لم يُضبط معرّف العميل (Client ID). اضغط «ربط/تحديث تقويم Google».';
-  if(e?.error==='needs_tap') return 'تحتاج جلسة Google جديدة: اضغط «ربط/تحديث تقويم Google».';
-  if(e?.error==='auth_timeout') return 'لم تكتمل نافذة Google خلال دقيقتين. اضغط «ربط/تحديث تقويم Google» مرة أخرى.';
-  if(e?.error==='timeout_all') return 'لم يكتمل الجلب خلال 90 ثانية. تحقق من الإنترنت ثم اضغط «تحديث».';
-  if(e?.error==='timeout') return 'انتهت المهلة (20 ثانية) دون رد من Google. تحقق من الإنترنت ثم اضغط «تحديث».';
-  if(e?.error==='net') return 'فشل الاتصال بالشبكة، تحقق من الإنترنت ثم اضغط «تحديث».';
   if(e?.error==='scope_denied') return 'لم تُمنح صلاحية التقويم: في نافذة Google يجب وضع علامة ✓ أمام «عرض أحداث التقويم وتعديلها». اضغط «منح صلاحية التقويم» وفعّلها.';
   if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، انتظر ثانيتين واضغط «تحديث».';
   if(e?.error==='popup_closed' || e?.type==='popup_closed') return 'أُغلقت نافذة Google قبل الموافقة.';
   if(e?.type==='popup_failed_to_open') return 'المتصفح حجب نافذة Google، اسمح بالنوافذ المنبثقة لهذا الموقع.';
   if(e?.error==='access_denied') return 'رفضت Google منح صلاحية التقويم.';
-  if(e?.error==='auth') return (e?.reason==='noToken' ? 'لا توجد جلسة Google صالحة' : 'انتهت صلاحية رمز Google أو رُفض') + '. اضغط «منح صلاحية التقويم».' + why;
+  if(e?.error==='auth') return 'انتهت جلسة Google، اضغط «تحديث» لتسجيل الدخول من جديد.' + why;
   if(e?.status===403 && /accessNotConfigured|SERVICE_DISABLED|has not been used|disabled/i.test((e.reason||'')+' '+(e.message||''))) return 'Google Calendar API غير مفعّل في مشروع almusaed-ec0d2: من Google Cloud ← APIs & Services ← Library فعّل «Google Calendar API» ثم انتظر دقائق.';
   if(e?.status===403 && /insufficient|PERMISSION|scope/i.test((e.reason||'')+' '+(e.message||''))) return 'الصلاحية الممنوحة لا تكفي لقراءة التقويم. اضغط «منح صلاحية التقويم».' + why;
   if(e?.status===403) return 'رفضت Google الطلب (403).' + why;
@@ -1249,7 +1193,6 @@ function gcalPush(t){
 }
 async function gcalSyncPending(){
   const list = pubTasks().filter(t=>t.gcalPending && !t.done && kindOfBox(boxById(t.boxId))==='appt'); let ok=0;
-  if(list.length && !gTokenValid(CAL_NEED)){ try{ await gToken(CAL_NEED); }catch(e){ toast('تعذّرت المزامنة', gcalErr(e), 'yellow'); return; } }
   for(const t of list){ try{ await gcalSync(t); ok++; }catch(e){ toast('تعذّرت المزامنة', gcalErr(e), 'yellow'); break; } }
   if(ok) toast('📅 تمت المزامنة', `${ok} موعد`); render();
 }
@@ -1346,9 +1289,6 @@ function fileKind(f){
   return [ext || 'ملف','📄'];
 }
 function driveErr(e){
-  if(/^client_/.test(e?.error||'')) return clientIdMsg(e.error.slice(7)) || 'لم يُضبط معرّف العميل.';
-  if(e?.error==='needs_tap') return 'تحتاج جلسة Google: اضغط «تحديث» في هذا المربع.';
-  if(e?.error==='auth_timeout') return 'لم تكتمل نافذة Google، اضغط «تحديث» مرة أخرى.';
   if(e?.error==='scope_denied') return 'لم تُمنح صلاحية Drive: في نافذة Google ضع علامة ✓ أمام Google Drive ثم وافق.';
   if(e?.error==='invalid_client' || /invalid_client|origin/i.test(e?.message||'')) return 'Google رفض المعرّف: تأكد أن Client ID صحيح وأن Authorized JavaScript origins فيها https://saad7021-code.github.io';
   if(e?.error==='gis') return 'لم تُحمَّل خدمة Google بعد، اضغط «تحديث» بعد ثوانٍ.';
@@ -1401,7 +1341,7 @@ function driveRefresh(b, force){
 }
 async function gAccountEmail(){
   try{ if(gTokenValid([SC_DRIVE])){ const a = await gdApi('about?fields=user(emailAddress)'); if(a?.user?.emailAddress) return a.user.emailAddress; } }catch(e){}
-  try{ if(gTokenValid(CAL_NEED)){ const c = await gcalApi('GET', 'calendars/primary'); if(c?.id) return c.id; } }catch(e){}
+  try{ if(gTokenValid([SC_CAL])){ const c = await gcalApi('GET', 'calendars/primary'); if(c?.id) return c.id; } }catch(e){}
   return '';
 }
 function driveSyncAll(){
@@ -1455,8 +1395,7 @@ function drivePanel(b){
         return `<div class="fitem" data-fid="${esc(f.id)}" data-open="${folder?'':esc(f.webViewLink||'')}" ${folder?'data-folder="1"':''} style="cursor:pointer"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${ki}</span>
           <div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">${esc(kl)} · ${folder?'—':fmtSize(f.size)} · ${f.modifiedTime?fmtDateY.format(new Date(f.modifiedTime)):''}</div></div></div>
           ${folder ? `<div class="links"><button class="btn small" data-into>📂 فتح المجلد (${fileCount((all||[]).filter(x=>x.parent===f.id))} ملف)</button></div></div>` : `<div class="links">${f.webViewLink?`<a class="btn small" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">فتح ↗</a>`:''}
-          ${/^(audio|video)\//.test(f.mimeType)?'<button class="btn small" data-play>▶ تشغيل</button>':''}<button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button>
-          <span class="fact"><button class="btn small ghost" data-dren>✏️ تعديل الاسم</button><button class="btn small ghost" data-ddel style="color:var(--red)">🗑️ حذف</button></span></div></div>`}`; }).join('')}
+          ${/^(audio|video)\//.test(f.mimeType)?'<button class="btn small" data-play>▶ تشغيل</button>':''}<button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button></div></div>`}`; }).join('')}
     <div class="small-note">${all?`${fileCount(all)} ملف${all.length>fileCount(all)?` في ${all.length-fileCount(all)+1} مجلد`:''} · `:''}🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''} · يتحدث تلقائياً كل 5 دقائق · ${dv.private?'🔒 أوراق خاصة: لا تظهر أسماؤها خارج هذا المربع. ':''}الملفات تبقى في Drive الخاص بك ولا تُنشر ولا تُغيَّر صلاحياتها. · <button class="link" id="dChange" style="font-size:.78rem;padding:0">تغيير المجلد</button></div>
   </div>`;
 }
@@ -1464,9 +1403,9 @@ function bindDrive(b){
   const dv = b.extra?.drive; if(!dv) return; const st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
   const c = $('#dConnect'); if(c) c.onclick = ()=>openDriveConnect(b);
   if(!driveOn()) return;
-  if(!window.google?.accounts?.oauth2) loadGis().then(()=>{ if(!st.at && gTokenValid([SC_DRIVE])) driveRefresh(b); }).catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; rerenderDrive(b); });
-  else if(gTokenValid([SC_DRIVE])) driveRefresh(b);   // جلسة صالحة: يتحدث تلقائياً عند فتح المربع
-  // بلا جلسة: تُعرض القائمة المحفوظة، ولا تُفتح نافذة Google إلا بضغط «تحديث»
+  if(!window.google?.accounts?.oauth2) loadGis().then(()=>{ if(!st.at) driveRefresh(b); }).catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; rerenderDrive(b); });
+  else if(!gTokenValid([SC_DRIVE]) && !st.renewTried){ st.renewTried = true; gToken([SC_DRIVE]).then(()=>driveRefresh(b, true)).catch(e=>{ st.error = driveErr(e); rerenderDrive(b); }); }
+  else driveRefresh(b);   // يتحدث تلقائياً عند فتح المربع
   const r = $('#dRef'); if(r) r.onclick = ()=>{ st.at = 0; driveRefresh(b, true); };
   const q = $('#dQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#dQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
   const so = $('#dSort'); if(so) so.onchange = ()=>{ st.sort = so.value; renderBox(); };
@@ -1501,15 +1440,6 @@ function bindDrive(b){
     const dl = el.querySelector('[data-dl]'); if(dl) dl.onclick = async ()=>{ dl.disabled = true; dl.textContent = '⏳ جارٍ التحميل…';
       try{ saveBlob(await driveBlob(f)); toast('⬇️ تم التحميل', f.name); }catch(e){ toast('تعذّر التحميل', driveErr(e), 'yellow'); } dl.disabled = false; dl.textContent = '⬇️ تحميل'; };
     const sh = el.querySelector('[data-share]'); if(sh) sh.onclick = ()=>shareDriveFile(f);
-    const rn = el.querySelector('[data-dren]'); if(rn) rn.onclick = e=>{ e.stopPropagation(); renameFileDialog(f.name, 'ملف في Google Drive', async nn=>{
-        await gdApi(`files/${encodeURIComponent(f.id)}?supportsAllDrives=true&fields=id,name`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:nn})});
-        driveLocalUpdate(b, f.id, x=>{ x.name = nn; }); }); };
-    const dd = el.querySelector('[data-ddel]'); if(dd) dd.onclick = e=>{ e.stopPropagation(); deleteFileDialog(f.name, 'ملف في Google Drive',
-      'ينتقل إلى <b>سلة Google Drive</b> ويمكن استرجاعه منها خلال 30 يوماً، أو بزر «تراجع» هنا الآن. لا يُحذف أي ملف آخر.',
-      async ()=>{ await gdApi(`files/${encodeURIComponent(f.id)}?supportsAllDrives=true&fields=id`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({trashed:true})});
-        const keep = Object.assign({}, f); driveLocalUpdate(b, f.id, null);
-        toast('🗑️ نُقل إلى سلة Drive', f.name, null, {label:'تراجع', fn: async ()=>{ try{ await gdApi(`files/${encodeURIComponent(keep.id)}?supportsAllDrives=true&fields=id`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({trashed:false})});
-          driveLocalUpdate(b, null, null, keep); toast('↩️ استُرجع من السلة', keep.name); }catch(err){ toast('تعذّر الاسترجاع', driveErr(err), 'yellow'); } }}); }); };
     const pl = el.querySelector('[data-play]'); if(pl) pl.onclick = async e=>{ e.stopPropagation(); pl.disabled = true; pl.textContent = '⏳';
       try{ const x = await driveBlob(f); showPlayer(el, x.blob, f.mimeType); }catch(err){ toast('تعذّر التشغيل', driveErr(err), 'yellow'); } pl.disabled = false; pl.textContent = '▶ تشغيل'; };
   });
@@ -1518,41 +1448,35 @@ function openDriveConnect(b){ return openGoogleConnect('drive'); }
 function openGoogleConnect(feature){
   const cal = feature==='cal';
   loadGis().catch(()=>{});
-  const cpNow = clientIdProblem(); const has = !cpNow;
+  const has = /^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId());
   openModal(`<div class="ask-ic">${cal?'📅':'📁'}</div><div class="ask-title">${cal?'ربط التقويم (Google Calendar)':'ربط Google Drive'}</div>
     <div class="ask-sub">${cal?'لتظهر كل مواعيد تقويم جوالك (نفس البريد) في «مواعيدي»':'لسحب ملفات «كتب» و«شهاداتي» و«الأوراق الرسمية» إلى مساعد'}</div>
     <label class="field"><span>بريد حساب Google</span><input id="cEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(data.google?.email || (/@gmail\.com$/i.test(user.email||'')?user.email:''))}"></label>
-    ${cpNow && cpNow!=='missing' ? `<div class="warn red" style="margin:0 0 10px">⚠️ ${esc(clientIdMsg(cpNow))}</div>`:''}
-    <label class="field ${has?'':'ask'}"><span>${has?'':'❓ '}معرّف العميل (Client ID) من مشروع «مساعد» almusaed-ec0d2 — يبدأ بـ <span dir="ltr">${MUSAED_PROJECT_NUM}-</span></span><input id="cId" dir="ltr" placeholder="${MUSAED_PROJECT_NUM}-….apps.googleusercontent.com" value="${esc(cpNow==='project'||cpNow==='format' ? '' : googleClientId())}"></label>
+    <label class="field ${has?'':'ask'}"><span>${has?'':'❓ '}معرّف العميل (Client ID) — تجيبه مرة واحدة من Google Cloud</span><input id="cId" dir="ltr" placeholder="الصق هنا… ينتهي بـ apps.googleusercontent.com" value="${esc(googleClientId())}"></label>
     ${has?'':`<details class="warn" style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700">من وين أجيب Client ID؟ (خطوات مختصرة)</summary>
       <ol style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9">
         <li>افتح <b dir="ltr">console.cloud.google.com</b> بحسابك واختر مشروع <b dir="ltr">almusaed-ec0d2</b>.</li>
         <li>APIs &amp; Services ← Library: فعّل <b>Google Drive API</b> و<b>Google Calendar API</b>.</li>
         <li>Google Auth Platform ← Get started: الاسم «مساعد»، بريدك، Audience = External.</li>
         <li>Audience ← Test users ← أضف بريدك.</li>
-        <li>Clients ← Create client ← Web application، وفي <b>Authorized JavaScript origins</b> اكتب بالضبط: <b dir="ltr">${APP_ORIGIN}</b> (بلا /musaed وبلا / في آخره). لا تحتاج Redirect URI.</li>
+        <li>Clients ← Create client ← Web application، وفي Authorized JavaScript origins اكتب: <b dir="ltr">https://saad7021-code.github.io</b></li>
         <li>انسخ Client ID والصقه هنا.</li></ol></details>`}
     <div class="err" id="cErr"></div>
     <div class="actions"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn" id="cGo">🔗 ربط الآن</button></div>`, m=>{
     m.querySelector('#cNo').onclick = closeModal;
     m.querySelector('#cGo').onclick = ()=>{
       const id = m.querySelector('#cId').value.trim(), em = m.querySelector('#cEm').value.trim(), e = m.querySelector('#cErr');
-      const cp = clientIdProblem(id);
-      if(cp==='missing' || cp==='format'){ e.textContent = 'الصق معرّف العميل الحقيقي من Google Cloud، ينتهي بـ .apps.googleusercontent.com. بدونه ما يقدر Google يفتح نافذة الدخول.'; return; }
-      if(cp==='project'){ e.textContent = clientIdMsg('project') + ' (افتح Google Cloud واختر مشروع almusaed-ec0d2 ثم Clients.)'; return; }
-      if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ e.textContent = 'اكتب بريد Google بشكل صحيح أو اتركه فارغاً.'; return; }
+      if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent = 'الصق معرّف العميل الحقيقي من Google Cloud، ينتهي بـ .apps.googleusercontent.com. بدونه ما يقدر Google يفتح نافذة الدخول.'; return; }
       data.google = Object.assign({}, data.google, {clientId:id, email:em}); if(cal) data.gcal = Object.assign({}, data.gcal, {enabled:true}); else data.gdrive = Object.assign({}, data.gdrive, {enabled:true}); GA.client = null; save();
       if(!window.google?.accounts?.oauth2){ e.textContent = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط «ربط الآن» مرة ثانية.'; loadGis().catch(()=>{ e.textContent='تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; }); return; }
       e.textContent = 'افتح نافذة Google واختر حسابك ووافق…';
-      gToken(cal?CAL_NEED:[SC_DRIVE], true).then(async ()=>{
+      gToken(cal?[SC_CAL]:[SC_DRIVE], true).then(async ()=>{
         const acc = await gAccountEmail(); if(acc){ data.google.account = acc; save(); }
         closeModal();
         if(acc && em && acc.toLowerCase()!==em.toLowerCase()) toast('⚠️ حساب مختلف', `ربطت ${acc} بدلاً من ${em}. من الإعدادات اقطع الربط وأعد الربط بالحساب الصحيح.`, 'red');
-        if(cal){   // ظهور البريد لا يعني نجاح الربط: النجاح = جلب الأحداث فعلاً
-          calState.error=''; render();
-          calRun(Promise.resolve()).then(()=>{ if(calState.error) toast('📅 لم يكتمل ربط التقويم', calState.error, 'yellow'); else toast('📅 تم ربط التقويم', `جُلب ${calState.count} حدث.`); });
-        } else { toast('📁 تم ربط Google Drive', 'جارٍ سحب الملفات…'); driveSyncAll(); render(); }
-      }).catch(x=>{ if(cal) data.gcal.enabled = false; else data.gdrive.enabled = false; save(); e.textContent = (cal ? gcalErr(x) : driveErr(x)) + ` [${gErrCode(x)}]`; });
+        else toast(cal?'📅 تم ربط التقويم':'📁 تم ربط Google Drive', cal?'جارٍ جلب مواعيدك…':'جارٍ سحب الملفات…');
+        if(cal){ calState.error=''; calRun(Promise.resolve()); } else driveSyncAll(); render();
+      }).catch(x=>{ if(cal) data.gcal.enabled = false; else data.gdrive.enabled = false; save(); e.textContent = cal ? gcalErr(x) : driveErr(x); });
     };
   });
 }
@@ -1584,15 +1508,7 @@ const LF = {
     const k = Vault.keys[b.id]; if(!k) throw {error:'locked'};
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(r.iv)}, k.key, await r.blob.arrayBuffer()); const m = await Vault.decrypt(k.key, r.encMeta);
     return {blob:new Blob([pt], {type:m.type}), name:m.name, type:m.type}; },
-  async del(id){ await this.req((await this.st('readwrite')).delete(id)); },
-  async raw(id){ return this.req((await this.st('readonly')).get(id)); },
-  async putRaw(rec){ await this.req((await this.st('readwrite')).put(rec)); },
-  async rename(b, id, name){
-    const r = await this.raw(id); if(!r || r.owner!==this.owner(b.id)) throw {error:'missing'};
-    if(r.enc){ const k = Vault.keys[b.id]; if(!k) throw {error:'locked'}; const m = await Vault.decrypt(k.key, r.encMeta); m.name = name; r.encMeta = await Vault.encrypt(k.key, k.salt, m); }
-    else r.name = name;
-    await this.putRaw(r);
-  }
+  async del(id){ await this.req((await this.st('readwrite')).delete(id)); }
 };
 try{ navigator.storage?.persist?.(); }catch(e){}
 const lfState = {};
@@ -1608,8 +1524,7 @@ function filesPanel(b){
       return `<div class="fitem" data-lid="${esc(f.id)}"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${/^audio|\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma)$/i.test(f.mimeType||f.name)?'🎧':ki}</span>
         <div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">${esc(kl)} · ${fmtSize(f.size)} · ${fmtDateY.format(new Date(f.added))}</div></div></div>
         <div class="links">${media?'<button class="btn small" data-lplay>▶ تشغيل</button>':''}<button class="btn small ghost" data-ldl>↓ تصدير</button><button class="btn small ghost" data-lshare>📤 إرسال</button>
-          ${b.extra?.drive && driveOn() && b.extra.drive.folderId ? '<button class="btn small ghost" data-lup>☁️ انقل إلى Drive</button>':''}
-          <span class="fact"><button class="btn small ghost" data-lren>✏️ تعديل الاسم</button><button class="btn small ghost" data-ldel style="color:var(--red)">🗑️ حذف</button></span></div></div>`; }).join('')
+          ${b.extra?.drive && driveOn() && b.extra.drive.folderId ? '<button class="btn small ghost" data-lup>☁️ انقل إلى Drive</button>':''}<button class="btn small ghost" data-ldel style="color:var(--red)">🗑️</button></div></div>`; }).join('')
       : `<div class="empty">لا توجد ملفات بعد. اضغط «↑ استيراد» واختر أي ملف: PDF، مستند، تلاوة، نشيد، فيديو…</div>`}
     <div class="small-note">${b.extra?.drive ? (driveOn() ? 'ملفات قديمة على هذا الجهاز — انقلها إلى Drive لتظهر في كل أجهزتك.' : 'ستُحفظ على هذا الجهاز حتى تربط Google Drive، وبعدها تنتقل لمجلدها.') : 'تُحفظ بصيغتها الأصلية على هذا الجهاز ولا تُرسل لأي جهة. تظهر على الجهاز الذي رفعتها منه فقط.'}</div>
   </div>`;
@@ -1675,305 +1590,7 @@ function bindFiles(b){
       try{ const x = await LF.get(b, id); const res = await driveUpload(new File([x.blob], x.name, {type:x.type}), b.extra.drive.folderId, ()=>{}); await LF.del(id);
         const dv = b.extra.drive, ds = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'}; ds.files = [slimFile(res, dv.folderId), ...(ds.files || dv.cache?.files || [])]; dv.cache = {files: ds.files, at: Date.now()}; save();
         toast('☁️ نُقل إلى Drive', x.name); lfLoad(b); }catch(e){ up.disabled = false; up.textContent = '☁️ انقل إلى Drive'; toast('تعذّر النقل', driveErr(e), 'yellow'); } };
-    q('[data-lren]').onclick = ()=>renameFileDialog(f.name, isSecretBox(b) ? 'ملف مشفّر على هذا الجهاز' : 'ملف على هذا الجهاز', async nn=>{ await LF.rename(b, id, nn); lfLoad(b); });
-    q('[data-ldel]').onclick = ()=>deleteFileDialog(f.name, isSecretBox(b) ? 'ملف مشفّر على هذا الجهاز' : 'ملف محفوظ على هذا الجهاز',
-      'يُحذف من هذا الجهاز. يمكنك التراجع خلال 10 ثوانٍ فقط، بعدها يصبح الحذف <b>نهائياً</b> ولا يمكن استرجاعه.',
-      async ()=>{ const rec = await LF.raw(id); await LF.del(id); lfLoad(b);
-        toast('🗑️ حُذف الملف', f.name + ' — نهائي بعد 10 ثوانٍ', null, {label:'تراجع', fn: async ()=>{ await LF.putRaw(rec); lfLoad(b); toast('↩️ استُرجع الملف', f.name); }}); });
-  });
-}
-
-/* ---------------- إشعار 8 صباحاً على الجوال ----------------
-   الإشعار مربوط بجهاز المستخدم (رمز FCM بعد موافقته) ويُحفظ تحت users/{uid}/devices.
-   الإعدادات في notifySettings/{uid}. الإرسال مجاناً من GitHub Actions (05:00 UTC = 8:00 الرياض تقريباً)
-   بسكربت scripts/send-daily-notification.mjs — بلا Cloud Functions وبلا ترقية Blaze. */
-const pushState = {busy:false, msg:'', err:'', devices:null, settings:null, loaded:false};
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
-const pushSupported = () => 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
-const thisDeviceId = () => safeGet('pa_push_dev_'+(user?.uid||''));
-const Push = {
-  _msg: null,
-  async swReg(){ return navigator.serviceWorker.getRegistration('./') || navigator.serviceWorker.register('firebase-messaging-sw.js', {scope:'./'}); },
-  async messaging(){
-    if(this._msg) return this._msg;
-    const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
-    if(!firebase.messaging) await loadScript(base+'firebase-messaging-compat.js');
-    this._msg = firebase.messaging();
-    this._msg.onMessage(p=>{ const d = p?.data || {}; toast(d.title || '🔔 مساعد', d.body || '', 'green'); });
-    return this._msg;
-  },
-  async token(){ const reg = await this.swReg(); await navigator.serviceWorker.ready; return (await this.messaging()).getToken({vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg}); },
-  devCol(){ return fb.db.collection('users').doc(user.uid).collection('devices'); },
-  setRef(){ return fb.db.collection('notifySettings').doc(user.uid); },
-  async saveDevice(tok){ const id = (await sha(tok)).slice(0,40);
-    // merge: لا يمس lastSentDate الذي يكتبه المرسل (يمنع تكرار إشعار اليوم)
-    await this.devCol().doc(id).set({token:tok, platform: isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'web', ua: navigator.userAgent.slice(0,180), created: Date.now(), lastSeen: Date.now()}, {merge:true});
-    return id; },
-  async removeDevice(id){ await this.devCol().doc(id).delete(); },
-  async listDevices(){ return (await this.devCol().get()).docs.map(d=>({id:d.id, ...d.data(), token:undefined})); },
-  async getSettings(){ const d = await this.setRef().get(); return d.exists ? d.data() : null; },
-  async setSettings(o){ await this.setRef().set(Object.assign({tz:'Asia/Riyadh', hour:8, appUrl: location.origin + location.pathname.replace(/[^/]*$/,''), updatedAt: Date.now()}, o), {merge:true}); },
-  // إشعار تجريبي محلي من الجهاز نفسه: يختبر إذن الإشعارات وفتح «مواعيدي» فقط — لا يمر بأي خادم
-  async localTest(){
-    const reg = await this.swReg(); await navigator.serviceWorker.ready;
-    const base = new URL('./', location.href).href;
-    await reg.showNotification('🔔 مساعد — إشعار تجريبي', {body:'إذن الإشعارات يعمل على هذا الجهاز. اضغط هنا لفتح «مواعيدي».', icon: base+'icons/icon-192.png', badge: base+'icons/badge-72.png', tag:'musaed-local-test', dir:'rtl', lang:'ar', data:{link: base+'#appointments'}});
-  },
-  async deleteToken(){ try{ await (await this.messaging()).deleteToken(); }catch(e){} }
-};
-function pushErr(e){
-  const c = e?.code || e?.message || '';
-  if(/permission-blocked|permission-default|denied/i.test(c)) return 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح/الجوال ثم حاول.';
-  if(/unsupported-browser|unsupported/i.test(c)) return 'هذا المتصفح لا يدعم إشعارات الويب.';
-  if(/unauthenticated/i.test(c)) return 'سجّل الدخول أولاً.';
-  if(/permission-denied|insufficient permissions/i.test(c)) return 'رفضت قواعد Firestore الحفظ: تأكد أنك نشرت القواعد الجديدة.';
-  if(/token-subscribe-failed|token-unsubscribe-failed|invalid.*vapid|applicationServerKey/i.test(c)) return 'مفتاح Web Push (VAPID) غير صحيح أو Cloud Messaging غير مفعّل في المشروع.';
-  return 'تعذّر التنفيذ: ' + (e?.message || c || 'خطأ غير معروف');
-}
-async function pushLoad(){
-  if(!USE_FIREBASE || !user) return;
-  try{ const [st, dv] = await Promise.all([Push.getSettings(), Push.listDevices()]); pushState.settings = st; pushState.devices = dv; }
-  catch(e){ pushState.err = pushErr(e); }
-  pushState.loaded = true; rerenderNotify();
-}
-function rerenderNotify(){ if(view.name==='box' && boxById(view.id)?.preset==='appointments' && !$('#modal-root').innerHTML){ const y = window.scrollY; renderBox(); window.scrollTo(0,y); } }
-function notifyPanel(){
-  const head = `<div class="add-row"><h2 style="margin:0">🔔 إشعار 8 صباحاً</h2></div>`;
-  if(!USE_FIREBASE) return `<div class="panel">${head}<div class="empty">متاح في النسخة المنشورة فقط.</div></div>`;
-  if(!pushSupported()) return `<div class="panel">${head}<div class="warn">${isIOS() && !isStandalone() ? '📱 في الآيفون: افتح «مساعد» من Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، ثم افتحه من أيقونته وفعّل الإشعار من هنا (يتطلب iOS 16.4 أو أحدث).' : 'هذا المتصفح لا يدعم إشعارات الويب. جرّب Chrome على أندرويد أو التطبيق المضاف للشاشة الرئيسية في الآيفون.'}</div></div>`;
-  if(!FCM_VAPID_KEY) return `<div class="panel">${head}<div class="warn">لم يُضبط مفتاح Web Push بعد (FCM_VAPID_KEY في أعلى index.html). صاحب التطبيق يضيفه مرة واحدة من إعدادات Firebase.</div></div>`;
-  const perm = Notification.permission; const st = pushState.settings || {}; const devs = pushState.devices || [];
-  const here = thisDeviceId(); const onHere = !!here && devs.some(d=>d.id===here) && perm==='granted';
-  const enabled = st.enabled === true && devs.length > 0;
-  const lr = st.lastResult; const calAt = data.calCache?.at; const calOld = gcalOn() && (!calAt || Date.now()-calAt > 36*3600e3);
-  return `<div class="panel" id="notifyPanel">${head}
-    <div class="warn ${enabled && onHere ? 'info' : ''}" style="margin-top:0">${enabled ? (onHere ? '✅ مفعّل على هذا الجهاز' : '⚪ غير مفعّل على هذا الجهاز') + ` · الأجهزة المفعّلة: <b>${devs.length}</b>` : '⚪ غير مفعّل'}${perm==='denied'?' · ⛔ الإشعارات محظورة في إعدادات المتصفح':''}</div>
-    ${!onHere ? `<button class="io-btn" id="pnOn" style="width:100%;margin-top:10px" ${pushState.busy?'disabled':''}>${pushState.busy?'⏳ جارٍ التفعيل…':'🔔 تفعيل إشعار 8 صباحاً'}</button>` : ''}
-    ${onHere ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="pnTest" style="flex:1;min-width:160px" ${pushState.busy?'disabled':''}>📨 إشعار تجريبي (محلي)</button><button class="btn danger" id="pnOff" style="flex:1;min-width:120px">إيقاف على هذا الجهاز</button></div>
-      <div class="small-note">الإشعار التجريبي <b>محلي من جهازك</b>: يختبر الإذن وفتح «مواعيدي» فقط، ولا يختبر المرسل اليومي. لاختبار المرسل الحقيقي: GitHub ← المستودع musaed ← Actions ← «إشعار مساعد اليومي» ← Run workflow.</div>` : ''}
-    <label class="check" style="margin:12px 0 0"><input type="checkbox" id="pnEmpty" ${st.sendEmpty!==false?'checked':''} ${enabled?'':'disabled'}> أرسل «لا مواعيد مسجلة اليوم» إذا لم توجد مواعيد</label>
-    ${pushState.msg?`<div class="warn info">${esc(pushState.msg)}</div>`:''}
-    ${pushState.err?`<div class="warn red">⚠️ ${esc(pushState.err)}</div>`:''}
-    <div class="small-note">كل يوم نحو 8:00 صباحاً بتوقيت الرياض (قد يتأخر دقائق لأن GitHub Actions لا يضمن الدقيقة): عدد مواعيد اليوم وأولها، من «مواعيدي» وآخر نسخة محفوظة من تقويم Google.
-      ${lr ? `<br>آخر تشغيل: ${esc(lr.date||'')} · ${lr.skipped==='empty' ? 'لا مواعيد — لم يُرسل' : `أُرسل لـ ${lr.sent||0} جهاز${lr.failed?` · تعذّر ${lr.failed}`:''}${lr.removed?` · حُذف ${lr.removed} رمز منتهٍ`:''}`}` : ''}
-      <br>📅 آخر مزامنة لتقويم Google يعتمد عليها الإشعار: <b>${calAt ? esc(dayLabel(new Date(calAt))+' '+fmtTime(new Date(calAt))) : 'لم تتم بعد'}</b>${calOld ? ' — <span style="color:#a67c00">افتح «مواعيدي» واضغط «تحديث» ليكون الإشعار دقيقاً</span>' : ''}</div>
-  </div>`;
-}
-function bindNotify(){
-  if(!pushState.loaded && USE_FIREBASE && user && !pushState.loading){ pushState.loading = true; pushLoad().finally(()=>{ pushState.loading = false; }); }
-  const on = $('#pnOn'); if(on) on.onclick = async ()=>{
-    pushState.err = ''; pushState.msg = '';
-    let perm;
-    try{ perm = await Notification.requestPermission(); }catch(e){ perm = Notification.permission; }     // طلب الإذن داخل الضغطة نفسها
-    if(perm !== 'granted'){ pushState.err = perm==='denied' ? 'رفضت الإذن. فعّل إشعارات هذا الموقع من إعدادات المتصفح/الجوال ثم اضغط «تفعيل» مرة أخرى.' : 'لم تُمنح الموافقة على الإشعارات.'; rerenderNotify(); return; }
-    pushState.busy = true; rerenderNotify();
-    try{
-      const tok = await Push.token(); if(!tok) throw {message:'لم يُصدر رمز للجهاز'};
-      const old = thisDeviceId(); const id = await Push.saveDevice(tok);
-      if(old && old !== id) await Push.removeDevice(old).catch(()=>{});
-      safeSet('pa_push_dev_'+user.uid, id);
-      await Push.setSettings({enabled:true, sendEmpty: pushState.settings?.sendEmpty !== false});
-      pushState.msg = '✅ تم التفعيل على هذا الجهاز. سيصلك ملخص مواعيدك كل يوم نحو 8:00 صباحاً.';
-      await pushLoad();
-    }catch(e){ pushState.err = pushErr(e); }
-    pushState.busy = false; rerenderNotify();
-  };
-  const off = $('#pnOff'); if(off) off.onclick = async ()=>{
-    pushState.busy = true; rerenderNotify();
-    try{ const id = thisDeviceId(); if(id) await Push.removeDevice(id); await Push.deleteToken(); safeDel('pa_push_dev_'+user.uid);
-      const left = (await Push.listDevices()).length; if(!left) await Push.setSettings({enabled:false});
-      pushState.msg = left ? `أُوقف على هذا الجهاز. ما زال مفعّلاً على ${left} جهاز آخر.` : 'أُوقف إشعار الصباح.'; await pushLoad(); }
-    catch(e){ pushState.err = pushErr(e); }
-    pushState.busy = false; rerenderNotify();
-  };
-  const te = $('#pnTest'); if(te) te.onclick = async ()=>{
-    pushState.err = ''; pushState.msg = '';
-    try{ if(Notification.permission!=='granted') throw {message:'permission-denied'}; await Push.localTest();
-      pushState.msg = '✅ ظهر إشعار محلي على هذا الجهاز (اختبار الإذن فقط). المرسل اليومي يُختبر من GitHub ← Actions ← Run workflow.'; }
-    catch(e){ pushState.err = /permission/.test(e?.message||'') ? 'الإشعارات غير مسموحة لهذا الموقع على هذا الجهاز.' : pushErr(e); }
-    rerenderNotify();
-  };
-  const em = $('#pnEmpty'); if(em) em.onchange = async ()=>{ try{ await Push.setSettings({sendEmpty: em.checked}); pushState.settings = Object.assign({}, pushState.settings, {sendEmpty: em.checked}); toast(em.checked ? 'سيصلك «لا مواعيد اليوم» في الأيام الفارغة' : 'لن يُرسل شيء في الأيام الفارغة'); }catch(e){ em.checked = !em.checked; pushState.err = pushErr(e); rerenderNotify(); } };
-}
-// تحديث رمز هذا الجهاز تلقائياً (Google يجدّد الرموز أحياناً) — بلا أي نافذة
-async function pushRefreshToken(){
-  try{
-    if(!USE_FIREBASE || !user || !FCM_VAPID_KEY || !pushSupported() || Notification.permission!=='granted' || !thisDeviceId()) return;
-    const tok = await Push.token(); if(!tok) return;
-    const id = (await sha(tok)).slice(0,40); const old = thisDeviceId();
-    if(id !== old){ await Push.saveDevice(tok); await Push.removeDevice(old).catch(()=>{}); safeSet('pa_push_dev_'+user.uid, id); }
-    else await Push.devCol().doc(id).set({lastSeen: Date.now()}, {merge:true});
-  }catch(e){}
-}
-function openWalk(){ const b = data?.boxes?.find(x=>kindOfBox(x)==='walk'); if(b){ if(b.hidden){ b.hidden=false; save(); } closeModal(); healthState.loaded = false; view={name:'box', id:b.id}; render(); window.scrollTo(0,0); } }
-function openAppointments(){ const b = data?.boxes?.find(x=>x.preset==='appointments'); if(b){ if(b.hidden){ b.hidden=false; save(); } closeModal(); view={name:'box', id:b.id}; render(); window.scrollTo(0,0); } }
-
-/* ---------------- المشي ← «صحتي» (Apple Health) عبر اختصار iPhone — مجاناً على خطة Spark ----------------
-   المتصفح لا يقرأ «صحتي». اختصار على الجوال يقرأ خطوات آخر 7 أيام (بعد موافقتك) ويكتبها مباشرة في Firestore
-   تحت حسابك: users/{uid}/health/inbox — بلا Cloud Functions.
-   المصادقة: «هوية مزامنة» مستقلة (حساب Firebase مجهول) يُنشئها التطبيق، ويُحفظ رقمها في users/{uid}/health/sync.
-   قواعد Firestore لا تسمح لهذه الهوية إلا بكتابة مستند inbox لهذا المستخدم فقط (نص الخطوات + وقت المزامنة)،
-   ولا تقرأ أي شيء. كلمة مرور حسابك لا تدخل الاختصار ولا الكود إطلاقاً. */
-const SHORTCUT_NAME = 'مزامنة خطوات مساعد';
-const FS_DOC_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
-const TOKEN_URL = `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_CONFIG.apiKey}`;
-const healthState = {doc:null, sync:null, inbox:null, loaded:false, loading:false, err:'', newToken:''};
-function walkDays(x){ return Object.assign({}, x?.log || {}, healthState.doc?.days || {}); }
-/* تحويل نص الاختصار «التاريخ=الخطوات» إلى {تاريخ: خطوات} — يتحمل الأرقام العربية والفواصل، آخر 14 يوماً فقط */
-const StepsParse = (()=>{
-  const AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹';
-  const latin = s => String(s == null ? '' : s).replace(/[٠-٩]/g, d => AR.indexOf(d)).replace(/[۰-۹]/g, d => FA.indexOf(d));
-  const normDate = v => { const t = latin(v).trim().replace(/[\u200e\u200f\u061c]/g, ''); const m = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if(!m) return null;
-    const mo = +m[2], d = +m[3]; if(mo<1||mo>12||d<1||d>31) return null; return `${m[1]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; };
-  const normSteps = v => { const t = latin(v).replace(/[٬,\s\u066c\u00a0]/g, '').replace('٫', '.'); if(!/^\d+(\.\d+)?$/.test(t)) return null; const n = Math.round(Number(t)); return n>=0 && n<=200000 ? n : null; };
-  const addDays = (s, k) => { const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y, m-1, d+k)).toISOString().slice(0,10); };
-  return function(text, today){
-    const pairs = []; latin(text).split(/[\r\n;|]+/).slice(0, 100).forEach(line=>{ const i = line.lastIndexOf('='); if(i>0) pairs.push([line.slice(0,i), line.slice(i+1)]); });
-    const min = addDays(today, -13), days = {}; let rejected = 0;
-    for(const [rd, rs] of pairs){ const d = normDate(rd), s = normSteps(rs); if(!d || s==null || d<min || d>today){ rejected++; continue; } days[d] = (days[d]||0) + s; }
-    for(const d of Object.keys(days)) if(days[d] > 200000){ delete days[d]; rejected++; }
-    return {days, accepted: Object.keys(days).length, rejected};
-  };
-})();
-const Health = {
-  ref(n){ return fb.db.collection('users').doc(user.uid).collection('health').doc(n); },
-  async load(){ const [a, c, i] = await Promise.all(['steps','sync','inbox'].map(n=>this.ref(n).get()));
-    return {doc: a.exists ? a.data() : null, sync: c.exists ? c.data() : null, inbox: i.exists ? i.data() : null}; },
-  /* دمج ما أرسله الاختصار: كل تاريخ يُستبدل بأحدث رقم (لا يُجمع) ⇒ إعادة المزامنة لا تكرر الخطوات */
-  async mergeInbox(doc, inbox){
-    if(!inbox?.data || !inbox.at) return doc;
-    if(doc?.lastInbox === inbox.at) return doc;
-    const p = StepsParse(inbox.data, todayStr());
-    const out = {days: Object.assign({}, doc?.days || {}, p.days), lastSyncMs: Date.parse(inbox.at) || Date.now(), lastInbox: inbox.at, updatedAt: Date.now()};
-    await this.ref('steps').set(out);
-    return out;
-  },
-  /* هوية مزامنة جديدة (حساب Firebase مجهول ومستقل) — لا تمس جلسة دخولك الحالية */
-  async newLink(){
-    const r = await tfetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_CONFIG.apiKey}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({returnSecureToken:true})}, 20000);
-    let j = {}; try{ j = await r.json(); }catch(e){}
-    if(!r.ok || !j.localId || !j.refreshToken) throw {code: j?.error?.message || ('http_'+r.status)};
-    await this.ref('sync').set({syncUid: j.localId, created: Date.now(), enabled: true, keyHint: j.refreshToken.slice(-4)});
-    return j.refreshToken;
-  },
-  async stop(){ await this.ref('sync').delete(); },
-  async wipe(){ await Promise.all([this.ref('steps').delete(), this.ref('inbox').delete()]); }
-};
-function healthErrMsg(e){
-  const c = String(e?.code || e?.error || e?.message || '');
-  if(/ADMIN_ONLY_OPERATION|OPERATION_NOT_ALLOWED/i.test(c)) return 'مزود الدخول «مجهول» (Anonymous) غير مفعّل: Firebase Console ← Authentication ← Sign-in method ← Anonymous ← Enable. (مجاني على خطة Spark)';
-  if(/permission/i.test(c)) return 'رفضت قواعد Firestore: الصق ملف firestore.rules الجديد وانشره (Publish).';
-  if(/API_KEY|referer|referrer/i.test(c)) return 'مفتاح Firebase العام مقيّد بالمواقع، فلا يقبله الاختصار. راجع قيود المفتاح في Google Cloud ← Credentials.';
-  if(/timeout|net/i.test(c)) return 'تعذّر الاتصال، تحقق من الإنترنت.';
-  return 'تعذّر التنفيذ (' + c + ').';
-}
-async function healthLoad(){
-  if(!USE_FIREBASE || !user || healthState.loading) return; healthState.loading = true; healthState.err = '';
-  try{ const r = await Health.load(); healthState.sync = r.sync; healthState.inbox = r.inbox;
-    healthState.doc = r.doc;
-    try{ healthState.doc = await Health.mergeInbox(r.doc, r.inbox); }catch(e){ healthState.err = healthErrMsg(e); } }
-  catch(e){ healthState.err = /permission/i.test(e?.code||e?.message||'') ? 'رفضت قواعد Firestore القراءة: انشر القواعد الجديدة.' : 'تعذّر جلب بيانات المشي، تحقق من الاتصال.'; }
-  healthState.loaded = true; healthState.loading = false;
-  if(view.name==='box' && kindOfBox(boxById(view.id))==='walk' && !$('#modal-root').innerHTML){ const y = window.scrollY; renderBox(); window.scrollTo(0,y); }
-}
-function healthPanel(){
-  if(!USE_FIREBASE) return `<div class="panel"><h2>🍎 مزامنة «صحتي»</h2><div class="empty">متاحة في النسخة المنشورة فقط.</div></div>`;
-  const on = healthState.sync?.enabled; const d = healthState.doc; const last = d?.lastSyncMs;
-  const old = last && Date.now()-last > 30*3600e3;
-  return `<div class="panel" id="healthPanel"><h2>🍎 مزامنة «صحتي»</h2>
-    <div class="warn ${on?(old?'':'info'):''}" style="margin-top:0">${!healthState.loaded ? '⏳ جارٍ التحميل…' : on ? `✅ مفعّلة · آخر مزامنة: <b>${last ? esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))) : 'لم تصل أي بيانات بعد — شغّل الاختصار'}</b>${old?' — قديمة، شغّل الاختصار':''}` : `⚪ غير مفعّلة — الخطوات من الإدخال اليدوي فقط${last?` · آخر بيانات وصلت: ${esc(dayLabel(new Date(last)))}`:''}`}</div>
-    ${healthState.err?`<div class="warn red">⚠️ ${esc(healthState.err)}</div>`:''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button class="btn" id="hHow" style="flex:1;min-width:130px">🔗 طريقة الربط</button>
-      <button class="btn ghost" id="hRef" style="flex:1;min-width:110px">↻ تحديث</button>
-    </div>
-    ${on || d ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${on?'<button class="btn small ghost" id="hStop">⏸ إيقاف المزامنة</button>':''}<button class="btn small danger" id="hWipe">🗑️ حذف بيانات المشي</button></div>`:''}
-    <div class="small-note">تُرسل الخطوات فقط (بلا موقع ولا نبض ولا أي بيانات صحية أخرى)، وتُحفظ في حسابك وحدك.${isIOS()?' زر «تحديث» يشغّل الاختصار ثم يعيدك هنا.':''}</div>
-  </div>`;
-}
-function bindHealth(b){
-  if(!USE_FIREBASE) return;
-  if(!healthState.loaded) healthLoad();
-  const how = $('#hHow'); if(how) how.onclick = ()=>openHealthHow();
-  const rf = $('#hRef'); if(rf) rf.onclick = ()=>{
-    if(isIOS() && healthState.sync?.enabled){
-      const back = location.origin + location.pathname + '#walk';
-      location.href = `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&x-success=${encodeURIComponent(back)}&x-cancel=${encodeURIComponent(back)}&x-error=${encodeURIComponent(back)}`;
-      setTimeout(()=>{ healthState.loaded = false; healthLoad(); }, 4000);
-    } else { healthState.loaded = false; healthLoad(); toast('↻ جارٍ جلب آخر بيانات المشي'); }
-  };
-  const st = $('#hStop'); if(st) st.onclick = ()=>confirmBox('إيقاف المزامنة؟', 'سيُرفض أي إرسال من الاختصار فوراً (تُلغى هوية المزامنة). الخطوات المحفوظة تبقى حتى تحذفها.', async ()=>{
-    try{ await Health.stop(); healthState.sync = null; toast('⏸ أُوقفت مزامنة «صحتي»', 'احذف الاختصار وأتمتته من جوالك أيضاً.'); }catch(e){ toast('تعذّر الإيقاف', healthErrMsg(e), 'yellow'); } renderBox(); }, 'إيقاف');
-  const wp = $('#hWipe'); if(wp) wp.onclick = ()=>confirmBox('حذف بيانات المشي؟', 'تُحذف كل الخطوات المحفوظة (من «صحتي» ومن الإدخال اليدوي) نهائياً. يبقى هدفك اليومي.', async ()=>{
-    try{ await Health.wipe(); healthState.doc = null; healthState.inbox = null; }catch(e){ toast('تعذّر حذف بيانات المزامنة', healthErrMsg(e), 'yellow'); }
-    b.extra.log = {}; save(); toast('🗑️ حُذفت بيانات المشي'); renderBox(); });
-}
-function openHealthHow(){
-  const k = healthState.newToken; const on = healthState.sync?.enabled;
-  const inboxUrl = `${FS_DOC_BASE}/users/${user.uid}/health/inbox`;
-  const body = `{"fields":{"data":{"stringValue":"⟨أيام⟩"},"at":{"stringValue":"⟨الوقت⟩"},"src":{"stringValue":"shortcut"}}}`;
-  const copyBtn = (id, label)=>`<button class="btn small ghost" data-copy="${id}">📋 ${label}</button>`;
-  const ro = (id, v, fs='.78rem') => `<input id="${id}" value="${esc(v)}" readonly dir="ltr" style="font-family:monospace;font-size:${fs}">`;
-  openModal(`<h3>🔗 ربط «المشي» ببرنامج «صحتي»</h3>
-    <div class="seg-mini" style="display:flex;width:100%"><button data-tab="ios" class="on" style="flex:1">🍎 iPhone</button><button data-tab="and" style="flex:1">🤖 Android</button></div>
-    <div id="tabIos">
-      <div class="warn info">المتصفح لا يقرأ «صحتي». الطريقة المجانية الآمنة: اختصار في تطبيق «الاختصارات» يقرأ <b>عدد الخطوات فقط</b> بعد موافقتك، ويكتبه مباشرة في حسابك بـ«رمز مزامنة» خاص لا يصلح إلا لكتابة الخطوات. لا يحتاج كلمة مرور حسابك ولا Apple ID.</div>
-      <details><summary style="font-weight:800;cursor:pointer;margin:6px 0">0) مرة واحدة لصاحب التطبيق: تفعيل «Anonymous» في Firebase</summary>
-        <div class="small-note" style="margin:4px 0">Firebase Console ← Authentication ← Sign-in method ← Add new provider ← <b>Anonymous</b> ← Enable ← Save. مجاني على خطة Spark، ولا يفتح بيانات أحد: القواعد تسمح لهذه الهوية بكتابة مستند خطواتك فقط.</div></details>
-      <div class="field"><span>1) رمز المزامنة (Refresh token) للاختصار</span>
-        ${k ? `${ro('hTok', k, '.72rem')}<div style="display:flex;gap:6px;margin-top:6px">${copyBtn('hTok','نسخ الرمز')}</div>
-          <div class="small-note" style="color:#a67c00">⚠️ يظهر مرة واحدة فقط. انسخه الآن والصقه في الاختصار. لا ترسله لأحد. لو تسرّب فأقصى ما يفعله كتابة أرقام خطوات في حسابك؛ اضغط «إيقاف المزامنة» أو أنشئ رمزاً جديداً فيبطل القديم.</div>`
-          : `<div class="small-note" style="margin:0 0 6px">${on ? `يوجد رمز مفعّل ينتهي بـ «${esc(healthState.sync.keyHint||'')}». إنشاء رمز جديد يُبطل القديم.` : 'لم يُنشأ رمز بعد.'}</div><button class="btn small" id="hGen">${on?'🔄 إنشاء رمز جديد':'🔑 إنشاء رمز المزامنة'}</button>`}
-      </div>
-      <div class="field"><span>2) رابط تجديد الدخول (الطلب الأول)</span>${ro('hTokUrl', TOKEN_URL)}<div style="margin-top:6px">${copyBtn('hTokUrl','نسخ')}</div></div>
-      <div class="field"><span>3) رابط مستند خطواتك (الطلب الثاني)</span>${ro('hUrl', inboxUrl)}<div style="margin-top:6px">${copyBtn('hUrl','نسخ')}</div></div>
-      <div class="field"><span>4) نص الطلب الثاني (JSON)</span>${ro('hBody', body)}<div style="margin-top:6px">${copyBtn('hBody','نسخ')}</div>
-        <div class="small-note">بعد اللصق في إجراء «نص» استبدل ⟨أيام⟩ بالمتغير «النص المدمج» و⟨الوقت⟩ بالمتغير «التاريخ المنسّق».</div></div>
-      <details open><summary style="font-weight:800;cursor:pointer;margin:6px 0">5) أنشئ الاختصار في تطبيق «الاختصارات»</summary>
-      <ol style="line-height:1.9;padding-inline-start:20px;margin:6px 0">
-        <li>«الاختصارات» ← <b>+</b> ← سمّه بالضبط: <b>${esc(SHORTCUT_NAME)}</b></li>
-        <li><b>«نص»</b>: الصق رمز المزامنة (الخطوة 1).</li>
-        <li><b>«الحصول على محتويات URL»</b>: الرابط من الخطوة 2، الطريقة <b>POST</b>، نص الطلب <b>نموذج (Form)</b> بحقلين نصيين: <b dir="ltr">grant_type</b> = <b dir="ltr">refresh_token</b>، و<b dir="ltr">refresh_token</b> = متغير «النص».</li>
-        <li><b>«الحصول على قيمة القاموس»</b>: المفتاح <b dir="ltr">id_token</b> من «محتويات URL».</li>
-        <li><b>«البحث عن عينات الصحة»</b>: النوع <b>الخطوات</b>، تاريخ البدء ضمن <b>آخر 7 أيام</b>، <b>التجميع حسب: يوم</b>، الوحدة <b>العدد</b>.</li>
-        <li><b>«التكرار مع كل عنصر»</b> على النتائج، وداخله:
-          <ul style="padding-inline-start:18px"><li><b>«الحصول على تفاصيل عينات الصحة»</b> ← <b>تاريخ البدء</b>، ثم <b>«تنسيق التاريخ»</b> ← مخصص: <b dir="ltr">yyyy-MM-dd</b></li>
-          <li><b>«الحصول على تفاصيل عينات الصحة»</b> ← <b>القيمة</b> (لعنصر التكرار)، ثم <b>«تقريب الرقم»</b></li>
-          <li><b>«نص»</b>: التاريخ المنسّق ثم <b dir="ltr">=</b> ثم الرقم المقرّب (مثل <span dir="ltr">2026-12-21=6540</span>)</li>
-          <li><b>«إضافة إلى المتغير»</b> واسمه <b>أيام</b></li></ul></li>
-        <li>بعد التكرار: <b>«دمج النص»</b> للمتغير «أيام» بفاصل <b>مخصص</b>: <b dir="ltr">;</b> (فاصلة منقوطة، لا سطر جديد).</li>
-        <li><b>«التاريخ الحالي»</b> ثم <b>«تنسيق التاريخ»</b> ← <b>ISO 8601</b> مع الوقت.</li>
-        <li><b>«نص»</b>: الصق نص الخطوة 4 وضع المتغيرين مكان ⟨أيام⟩ و⟨الوقت⟩.</li>
-        <li><b>«الحصول على محتويات URL»</b>: الرابط من الخطوة 3، الطريقة <b>PATCH</b>، الترويسات (Headers): <b dir="ltr">Authorization</b> = <b dir="ltr">Bearer </b> ثم متغير «قيمة القاموس» (مسافة بعد Bearer)، و<b dir="ltr">Content-Type</b> = <b dir="ltr">application/json</b>. نص الطلب: <b>ملف (File)</b> = متغير النص الأخير.</li>
-        <li>(اختياري) <b>«إظهار الإشعار»</b>: «تمت مزامنة الخطوات».</li>
-        <li>شغّله مرة: يطلب iPhone إذن قراءة <b>الخطوات</b> فقط من «صحتي» — اسمح به، ثم اضغط «↻ تحديث» في مربع المشي.</li>
-      </ol></details>
-      <details><summary style="font-weight:800;cursor:pointer;margin:6px 0">6) التحديث اليومي التلقائي</summary>
-      <ol style="line-height:1.9;padding-inline-start:20px;margin:6px 0">
-        <li>«الاختصارات» ← <b>الأتمتة</b> ← <b>+</b> ← <b>وقت من اليوم</b> ← مثلاً <b>9:00 م</b> ← <b>يومياً</b>.</li>
-        <li>اختر <b>«تشغيل فوراً»</b> (بدون سؤال) ← اختر الاختصار «${esc(SHORTCUT_NAME)}».</li>
-        <li>(اختياري) أضف أتمتة ثانية <b>12:00 م</b> لتحديث منتصف اليوم.</li>
-      </ol>
-      <div class="small-note">إعادة المزامنة لا تكرر الخطوات: كل يوم يُستبدل رقمه بالأحدث ولا يُجمع. للإيقاف: «⏸ إيقاف المزامنة» هنا ثم احذف الاختصار والأتمتة.</div></details>
-    </div>
-    <div id="tabAnd" class="hidden">
-      <div class="warn">على Android لا يوجد ربط مجاني آمن بلا خادم:</div>
-      <ul style="line-height:1.9;padding-inline-start:20px">
-        <li><b>Health Connect</b> متاح لتطبيقات Android الأصلية فقط، والمتصفح لا يقرؤه.</li>
-        <li><b>Samsung Health</b> لا يتيح للمواقع قراءة خطواتك.</li>
-      </ul>
-      <div class="warn info">المتاح: <b>الإدخال اليدوي</b> في مربع «المشي» (اكتب رقم الخطوات من Samsung Health أو Health Connect).</div>
-    </div>
-    <div class="err" id="hErr"></div>
-    <div class="actions"><button class="btn" id="hClose">تم</button></div>`, m=>{
-    m.querySelectorAll('[data-tab]').forEach(bt=>bt.onclick = ()=>{ m.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on', x===bt)); m.querySelector('#tabIos').classList.toggle('hidden', bt.dataset.tab!=='ios'); m.querySelector('#tabAnd').classList.toggle('hidden', bt.dataset.tab!=='and'); });
-    if(!isIOS() && /android/i.test(navigator.userAgent)) m.querySelector('[data-tab=and]').click();
-    m.querySelectorAll('[data-copy]').forEach(bt=>bt.onclick = async ()=>{ const v = m.querySelector('#'+bt.dataset.copy).value; try{ await navigator.clipboard.writeText(v); bt.textContent = '✔ نُسخ'; }catch(e){ const i = m.querySelector('#'+bt.dataset.copy); i.select(); toast('حدّد النص وانسخه يدوياً'); } });
-    const g = m.querySelector('#hGen'); if(g) g.onclick = async ()=>{ g.disabled = true; g.textContent = '⏳';
-      try{ healthState.newToken = await Health.newLink(); await healthLoad(); openHealthHow(); }
-      catch(e){ g.disabled = false; g.textContent = '🔑 إنشاء رمز المزامنة'; m.querySelector('#hErr').textContent = healthErrMsg(e); } };
-    m.querySelector('#hClose').onclick = ()=>{ healthState.newToken = ''; closeModal(); renderBox(); };
+    q('[data-ldel]').onclick = ()=>confirmBox('حذف الملف؟', `سيُحذف «${f.name}» من هذا الجهاز نهائياً.`, async ()=>{ await LF.del(id); toast('تم الحذف', f.name); lfLoad(b); });
   });
 }
 
@@ -1988,9 +1605,7 @@ async function calFetch(){
   try{
     const cl = await gcalApi('GET', 'users/me/calendarList?maxResults=250&fields=' + encodeURIComponent('items(id,summary,summaryOverride,backgroundColor,selected,primary,hidden)'));
     cals = (cl?.items||[]).filter(c=>c.primary || (c.selected!==false && !c.hidden)).map(c=>({id:c.primary?'primary':c.id, summary:c.primary?'التقويم الأساسي':(c.summaryOverride||c.summary||''), color:c.backgroundColor||'#3f7d77', primary:!!c.primary}));
-  }catch(e){ listErr = e;
-    // انتهاء/رفض التوكن أو نقص الصلاحية أو الشبكة/المهلة: السبب الحقيقي يُعرض فوراً بدل محاولة أخرى تخفيه
-    if(['auth','scope_denied','timeout','net'].includes(e?.error) || e?.status===401) throw e; }
+  }catch(e){ listErr = e; }
   if(!cals.some(c=>c.primary || c.id==='primary')) cals.unshift({id:'primary', summary:'التقويم الأساسي', color:'#3f7d77', primary:true});
   // 2) أحداث كل تقويم — الأحداث المتكررة تُفرد لمرات منفصلة (singleEvents)
   const seen = new Set(), events = []; let firstErr = null, okCals = 0;
@@ -2016,31 +1631,21 @@ async function calFetch(){
   return {events, cals:cals.length, okCals, listErr, firstErr};
 }
 async function calRefresh(force){
-  if(!gcalOn() || calState.loading || clientIdProblem()) return;
-  if(!gTokenValid(CAL_NEED)) return;      // التحديث التلقائي لا يفتح نوافذ Google أبداً
+  if(!gcalOn() || calState.loading) return;
+  if(!gTokenValid([SC_CAL])){ if(force==='ui') calState.error = 'تحتاج جلسة Google: اضغط «تحديث».'; return; }   // التحديث التلقائي لا يفتح نوافذ
   if(!force && calState.at && Date.now()-calState.at < 120000) return;
   return calRun(Promise.resolve());
 }
-const CAL_MAX_MS = 90000;   // حد أقصى لعملية الجلب كاملة — «جارٍ الجلب» لا يبقى معلقاً أبداً
 function calRun(tokenPromise){
-  if(calState.loading) return Promise.resolve();
-  calState.loading = true; calState.error = ''; calState.errCode = ''; calState.errKind = ''; calState.note = ''; rerenderCal(true);
-  const run = ++calState.run || (calState.run = 1);
-  let wd;   // نافذة Google لها مهلة دقيقتين، ثم الجلب نفسه بحد أقصى 90 ثانية
-  return tokenPromise.then(()=>{ if(!gTokenValid(CAL_NEED)) throw {error:'scope_denied'};
-      return Promise.race([calFetch(), new Promise((_, rej)=>{ wd = setTimeout(()=>rej({error:'timeout_all'}), CAL_MAX_MS); })]); }).then(r=>{
-      if(run !== calState.run) return;
+  calState.loading = true; calState.error = ''; calState.errCode = ''; calState.note = ''; rerenderCal(true);
+  return tokenPromise.then(()=>calFetch()).then(r=>{
       calState.at = Date.now(); calState.count = r.events.length;
-      calState.note = r.okCals < r.cals ? `تعذّر قراءة ${r.cals - r.okCals} من التقويمات: ${gcalErr(r.firstErr)} [${gErrCode(r.firstErr)}]` : '';
-      // يُحفظ وقت آخر جلب ناجح وعدد الأحداث حتى لو كانت القائمة فارغة
-      data.calCache = {at: calState.at, count: r.events.length, events: r.events, cals: r.okCals};
-      if(data.gcal) data.gcal.lastOk = calState.at;
-      save();
-      if(pubTasks().some(t=>t.gcalPending && !t.done)) gcalSyncPending();   // المواعيد المعلّقة تُرسل بنفس الجلسة
+      calState.note = r.okCals < r.cals ? `تعذّر قراءة ${r.cals - r.okCals} من التقويمات: ${gcalErr(r.firstErr)}` : '';
+      const changed = JSON.stringify(r.events) !== JSON.stringify(data.calCache?.events||[]);
+      if(changed || !data.calCache){ data.calCache = {at: calState.at, events: r.events}; save(); } else data.calCache.at = calState.at;
     })
-    .catch(e=>{ if(run !== calState.run) return; calState.error = gcalErr(e); calState.errCode = gErrCode(e);
-      calState.errKind = ['auth','scope_denied','needs_tap','auth_timeout'].includes(e?.error) ? 'grant' : /^client_/.test(e?.error||'') ? 'client' : ''; })
-    .finally(()=>{ clearTimeout(wd); if(run === calState.run){ calState.loading = false; rerenderCal(true); } });
+    .catch(e=>{ calState.error = gcalErr(e); calState.errCode = e?.error || e?.status || ''; })
+    .finally(()=>{ calState.loading = false; rerenderCal(true); });
 }
 const evStart = e => e.allDay ? parseYmd(e.start) : new Date(e.start);
 function rerenderCal(fromUi){
@@ -2056,13 +1661,8 @@ function evRow(e, showDay){
     <span style="flex:1;min-width:0"><b style="word-break:break-word">${esc(e.title)}</b>${e.mine?' <span class="chip box-chip">من مساعد</span>':''}
     <span class="small-note" style="display:block;margin:2px 0 0">${showDay?esc(dayLabel(st))+' · ':''}${esc(e.cal||'')}${e.loc?' · 📍 '+esc(e.loc):''}</span></span></div>`;
 }
-function calClientWarn(){
-  const cp = clientIdProblem(); if(!cp || cp==='missing') return '';
-  return `<div class="warn red" style="margin-top:8px">⚠️ ${esc(clientIdMsg(cp))}<div class="small-note" style="margin:6px 0 0">المحفوظ حالياً: <span dir="ltr" style="font-family:monospace;word-break:break-all">${esc(googleClientId())}</span></div>
-    <button class="btn small danger" id="calResetG" style="margin-top:8px">🧹 مسح إعداد ربط Google وإعادة إدخاله</button></div>`;
-}
 function calPanel(){
-  if(!gcalOn()) return `<div class="panel"><h2>📅 مواعيد تقويمك</h2>${calClientWarn()}
+  if(!gcalOn()) return `<div class="panel"><h2>📅 مواعيد تقويمك</h2>
     <div class="warn info">اربط تقويم Google (نفس البريد المرتبط بجوالك) لتظهر هنا كل أحداثك ومواعيدك تلقائياً، وأي موعد تضيفه هنا يُضاف لتقويم جوالك.</div>
     <button class="btn block" id="calConnect" style="margin-top:10px">📅 ربط التقويم</button></div>`;
   const myIds = new Set(data.tasks.filter(t=>t.gcalId).map(t=>t.gcalId));
@@ -2072,18 +1672,14 @@ function calPanel(){
   let lastDay = '', html = '';
   shown.forEach(e=>{ const d = ymd(evStart(e)); if(d!==lastDay){ html += `<div class="evday">${esc(dayLabel(evStart(e)))}</div>`; lastDay = d; } html += evRow(e); });
   const last = calState.at || data.calCache?.at;
-  const lastCount = calState.at ? calState.count : (data.calCache?.count ?? data.calCache?.events?.length);
-  const cp = clientIdProblem();
-  const needGrant = !cp && (calState.errKind==='grant' || (GA.token && GA.exp > Date.now() && !CAL_NEED.every(x=>GA.granted.includes(x))));
-  return `<div class="panel" id="calPanel"><div class="add-row"><h2 style="margin:0">📅 مواعيد تقويمك <span class="count">${shown.length}</span></h2><button class="btn small ${calState.loading?'':'ghost'}" id="calRef" ${calState.loading?'disabled':''}>${calState.loading?'⏳ جارٍ الجلب…':'↻ ربط/تحديث تقويم Google'}</button></div>
-    <div class="small-note" style="margin-top:-4px">${calState.loading ? '⏳ جارٍ جلب الأحداث من Google…' : `🔄 آخر جلب ناجح: <b>${last?esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))):'—'}</b>${last && lastCount!=null ? ` · ✔ ${lastCount} حدث` : ''}`} · ${calState.all?'90 يوماً':'14 يوماً'} من الآن · كل التقويمات الظاهرة${data.google?.account?` (<span dir="ltr">${esc(data.google.account)}</span>)`:''}</div>
-    ${calClientWarn()}
-    ${calState.error && calState.errKind!=='client'?`<div class="warn red">⚠️ ${esc(calState.error)}<div class="small-note" style="margin:4px 0 0">رمز الخطأ: <span dir="ltr">${esc(calState.errCode||'')}</span></div></div>`:''}
+  const needGrant = calState.errCode==='scope_denied' || (GA.token && !GA.granted.includes(SC_CAL));
+  return `<div class="panel" id="calPanel"><div class="add-row"><h2 style="margin:0">📅 مواعيد تقويمك <span class="count">${shown.length}</span></h2><button class="btn small ${calState.loading?'':'ghost'}" id="calRef" ${calState.loading?'disabled':''}>${calState.loading?'⏳ جارٍ الجلب…':'↻ تحديث'}</button></div>
+    <div class="small-note" style="margin-top:-4px">${calState.loading ? '⏳ جارٍ جلب الأحداث من Google…' : `🔄 آخر تحديث: <b>${last?esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))):'—'}</b>${calState.at && !calState.error ? ` · ✔ جُلب ${calState.count} حدث` : ''}`} · ${calState.all?'90 يوماً':'14 يوماً'} من الآن · كل التقويمات الظاهرة${data.google?.account?` (<span dir="ltr">${esc(data.google.account)}</span>)`:''}</div>
+    ${calState.error?`<div class="warn red">⚠️ ${esc(calState.error)}</div>`:''}
     ${needGrant && !calState.loading?`<button class="btn block" id="calGrant" style="margin-top:8px">🔑 منح صلاحية التقويم</button>`:''}
     ${calState.note?`<div class="warn">${esc(calState.note)}</div>`:''}
-    ${!cp && !calState.error && !calState.loading && !gTokenValid(CAL_NEED) ? `<div class="warn info" style="display:flex;gap:8px;align-items:center"><span style="flex:1">Google يحتاج ضغطة منك كل جلسة لتحديث التقويم (لا يُفتح شيء تلقائياً).</span><button class="btn small" id="calRenew">تحديث الآن</button></div>`:''}
-    ${html || `<div class="empty">${calState.loading ? 'جارٍ الجلب…' : data.calCache ? `لا توجد أحداث خلال ${calState.all?'90':'14'} يوماً القادمة.` : 'لم تُجلب الأحداث بعد — اضغط «ربط/تحديث تقويم Google».'}</div>`}
-    <div class="small-note"><button class="link" id="calResetLink" style="font-size:.78rem;padding:0">إعادة ضبط ربط Google</button></div>
+    ${!calState.error && !calState.loading && !gTokenValid([SC_CAL]) ? `<div class="warn info" style="display:flex;gap:8px;align-items:center"><span style="flex:1">يتطلب Google ضغطة واحدة كل جلسة لتحديث التقويم.</span><button class="btn small" id="calRenew">تحديث الآن</button></div>`:''}
+    ${html || `<div class="empty">${calState.loading ? 'جارٍ الجلب…' : data.calCache ? `لا توجد أحداث خلال ${calState.all?'90':'14'} يوماً القادمة.` : 'لم تُجلب الأحداث بعد — اضغط «تحديث».'}</div>`}
     ${ev.length > shown.length || calState.all ? `<button class="link" id="calAll">${calState.all ? 'عرض 14 يوماً فقط' : `عرض 90 يوماً (${ev.length} حدث)`}</button>`:''}
   </div>`;
 }
@@ -2092,80 +1688,18 @@ function bindCal(){
   if(!gcalOn()) return;
   // زر التحديث: يطلب جلسة Google داخل نفس الضغطة إن لزم، ثم يجلب، ويعرض الخطأ إن وُجد
   const go = consent => { if(calState.loading) return;
-    const cp = clientIdProblem(); if(cp){ calState.error = cp==='missing' ? gcalErr({error:'client_missing'}) : clientIdMsg(cp); calState.errKind = 'client'; calState.errCode = 'client_'+cp; rerenderCal(true); return; }
-    if(!window.google?.accounts?.oauth2){ calState.error = gcalErr({error:'gis'}); calState.errCode = 'gis'; loadGis().catch(()=>{}); rerenderCal(true); return; }
-    const tp = (!consent && gTokenValid(CAL_NEED)) ? Promise.resolve() : gToken(CAL_NEED, consent);
+    if(!window.google?.accounts?.oauth2){ calState.error = gcalErr({error:'gis'}); loadGis().catch(()=>{}); rerenderCal(true); return; }
+    const tp = (!consent && gTokenValid([SC_CAL])) ? Promise.resolve() : gToken([SC_CAL], consent);
     calRun(tp); };
   const r = $('#calRef'); if(r) r.onclick = ()=>go(false);
   const rn = $('#calRenew'); if(rn) rn.onclick = ()=>go(false);
-  const gr = $('#calGrant'); if(gr) gr.onclick = ()=>{ GA.client = null; GA.token = null; go(true); };
-  const rs = $('#calResetG'); if(rs) rs.onclick = ()=>resetGoogleLink();
-  const rl = $('#calResetLink'); if(rl) rl.onclick = ()=>resetGoogleLink();
+  const gr = $('#calGrant'); if(gr) gr.onclick = ()=>{ GA.client = null; go(true); };
   const al = $('#calAll'); if(al) al.onclick = ()=>{ calState.all = !calState.all; renderBox(); };
   document.querySelectorAll('#calPanel .ev[data-evlink]').forEach(el=>el.onclick = ()=>{ if(!el.dataset.evlink) return; const l = document.createElement('a'); l.href = el.dataset.evlink; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); });
-  if(gTokenValid(CAL_NEED)) calRefresh();      // جلسة صالحة: تحديث صامت. بدونها لا يُفتح أي شيء — ننتظر ضغطة الزر
-  else loadGis().catch(()=>{});
-}
-/* مسح إعداد ربط Google وحده (معرّف العميل + البريد + تفعيل التقويم/Drive) — لا يمس المهام ولا المربعات ولا البيانات */
-function resetGoogleLink(){
-  confirmBox('مسح إعداد ربط Google؟', 'يُمسح فقط: معرّف العميل (Client ID) وبريد Google المحفوظ وتفعيل ربط التقويم وDrive. لا تُحذف مهامك ولا مواعيدك ولا مربعاتك ولا أي ملف في Drive. بعدها اضغط «📅 ربط التقويم» وأدخل معرّف «مساعد» الصحيح.', ()=>{
-    try{ if(GA.token) google.accounts.oauth2.revoke(GA.token); }catch(e){}
-    GA.token = null; GA.granted = []; GA.client = null; GA.clientKey = ''; GA.pending.splice(0);
-    delete data.google; if(data.gcal) data.gcal = {enabled:false}; if(data.gdrive) data.gdrive = {enabled:false};
-    Object.assign(calState, {loading:false, error:'', errCode:'', errKind:'', note:''}); calState.run = (calState.run||0) + 1;
-    save(); render(); toast('🧹 مُسح إعداد ربط Google', 'بياناتك ومهامك كما هي. أعد الربط بمعرّف «مساعد».');
-  }, 'نعم، امسح إعداد الربط فقط');
+  if(gTokenValid([SC_CAL])) calRefresh();
+  else if(!calState.renewTried && !calState.error && window.google?.accounts?.oauth2){ calState.renewTried = true; calRun(gToken([SC_CAL])); }
 }
 setInterval(()=>calRefresh(true), 5*60000);   // كل 5 دقائق بجلسة صالحة فقط
-
-/* تحديث قائمة Drive المحفوظة بعد تعديل الاسم/الحذف/الاسترجاع — يظهر فوراً وبعد تحديث الصفحة */
-function driveLocalUpdate(b, id, fn, addBack){
-  const dv = b.extra.drive, st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
-  let list = (st.files || dv.cache?.files || []).slice();
-  if(addBack) list = [addBack, ...list.filter(x=>x.id!==addBack.id)];
-  else if(fn===null) list = list.filter(x=>x.id!==id);
-  else list = list.map(x=>{ if(x.id!==id) return x; const y = Object.assign({}, x); fn(y); return y; });
-  st.files = list; dv.cache = {files:list, at: dv.cache?.at || Date.now()}; save();
-  if(view.name==='box' && view.id===b.id){ const y = window.scrollY; renderBox(); window.scrollTo(0,y); }
-}
-const fileExt = n => (String(n).match(/(\.[A-Za-z0-9]{1,6})$/)||[])[1] || '';
-function renameFileDialog(oldName, where, apply){
-  const ext = fileExt(oldName);
-  openModal(`<h3>✏️ تعديل اسم الملف</h3>
-    <div class="small-note" style="margin:-6px 0 10px">${esc(where)} — يتغيّر الاسم فقط، ويبقى المحتوى والنوع والمكان كما هي.</div>
-    <label class="field"><span>الاسم الحالي</span><input value="${esc(oldName)}" disabled dir="auto"></label>
-    <label class="field"><span>الاسم الجديد</span><input id="rnI" value="${esc(oldName)}" dir="auto" maxlength="200"></label>
-    ${ext?`<div class="small-note" style="margin-top:-6px">الامتداد <b dir="ltr">${esc(ext)}</b> يبقى كما هو.</div>`:''}
-    <div class="err" id="rnE"></div>
-    <div class="actions"><button class="btn ghost" id="rnNo">إلغاء</button><button class="btn" id="rnYes">حفظ الاسم</button></div>`, m=>{
-    const i = m.querySelector('#rnI'); setTimeout(()=>{ i.focus(); const dot = ext ? i.value.length - ext.length : i.value.length; try{ i.setSelectionRange(0, dot); }catch(e){} }, 50);
-    m.querySelector('#rnNo').onclick = closeModal;
-    const go = async ()=>{
-      let nn = i.value.replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
-      const e = m.querySelector('#rnE');
-      if(!nn || nn===ext){ e.textContent = 'اكتب اسماً للملف.'; return; }
-      if(ext && !nn.toLowerCase().endsWith(ext.toLowerCase())) nn += ext;
-      if(nn === oldName){ closeModal(); return; }
-      const btn = m.querySelector('#rnYes'); btn.disabled = true; btn.textContent = '⏳ جارٍ الحفظ…';
-      try{ await apply(nn); closeModal(); toast('✏️ تم تعديل الاسم', nn); }
-      catch(err){ btn.disabled = false; btn.textContent = 'حفظ الاسم'; e.textContent = err?.error==='locked' ? 'القسم مقفل، افتحه بكلمة السر.' : err?.status || err?.error==='auth' ? driveErr(err) : 'تعذّر الحفظ، حاول مرة أخرى.'; }
-    };
-    m.querySelector('#rnYes').onclick = go; i.onkeydown = ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); go(); } };
-  });
-}
-function deleteFileDialog(name, where, explain, doDelete){
-  openModal(`<div class="ask-ic">🗑️</div><div class="ask-title">حذف هذا الملف؟</div>
-    <div class="warn red" style="text-align:center;font-size:1rem;word-break:break-word">«<b>${esc(name)}</b>»</div>
-    <div class="small-note" style="text-align:center">${esc(where)}</div>
-    <p style="line-height:1.8;margin:10px 0">${explain}</p>
-    <div class="err" id="dlE"></div>
-    <div class="actions"><button class="btn ghost" id="dlNo">إلغاء</button><button class="btn danger" id="dlYes">نعم، احذف هذا الملف</button></div>`, (m, bg)=>{
-    bg.dataset.lock = '1';                                   // لا يُغلق ولا يُحذف بلمسة خارج النافذة
-    m.querySelector('#dlNo').onclick = closeModal;
-    m.querySelector('#dlYes').onclick = async ()=>{ const btn = m.querySelector('#dlYes'); btn.disabled = true; btn.textContent = '⏳ جارٍ الحذف…';
-      try{ await doDelete(); closeModal(); }catch(err){ btn.disabled = false; btn.textContent = 'نعم، احذف هذا الملف'; m.querySelector('#dlE').textContent = err?.status || err?.error==='auth' ? driveErr(err) : 'تعذّر الحذف، حاول مرة أخرى.'; } };
-  });
-}
 
 function shareDriveFile(f){
   openModal(`<div class="ask-ic">📤</div><div class="ask-title">إرسال الملف</div><div class="ask-sub">${esc(f.name)}</div><div id="shBody" class="empty" style="text-align:center">جارٍ تجهيز الملف من Drive…</div>
@@ -2348,7 +1882,7 @@ function boxTile(b){
   const glow = boxGlow(b); const k = kindOfBox(b);
   let meta = `${pending.length} مهمة`;
   let nx = pending[0] ? `⏱ ${esc(pending[0].title)} — ${esc(dueText(pending[0]))}` : '';
-  if(k==='walk'){ const s = Number(walkDays(b.extra||{})[todayStr()]||0); meta = `اليوم: ${num(s)} / ${num(b.extra?.goal)} خطوة`; }
+  if(k==='walk'){ const lg=b.extra?.log||{}; const td=lg[todayStr()]; const last=Object.keys(lg).sort().pop(); meta = td!=null ? `اليوم: ${num(td)} / ${num(b.extra?.goal||10000)} خطوة` : last ? `آخر مسجل (${last}): ${num(lg[last])} خطوة` : 'لا توجد بيانات مشي بعد'; }
   if(k==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
   if(k==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(parseYmd(b.extra.nextOilDate)); }
   if(k==='spend'){ let d=0,m=0; const today=todayStr(); tasks.forEach(t=>{ if(!t.amount||!t.date) return; if(t.date===today) d+=+t.amount; if(t.date.slice(0,7)===today.slice(0,7)) m+=+t.amount; }); meta = `اليوم ${money(d)} · الشهر ${money(m)}`; }
@@ -2405,9 +1939,9 @@ function openBoxForm(b){
     };
   });
 }
-function confirmBox(title, msg, yes, yesLabel='حذف'){
+function confirmBox(title, msg, yes){
   openModal(`<h3>${esc(title)}</h3><p style="color:var(--muted);margin-top:0">${esc(msg)}</p>
-    <div class="actions"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn danger" id="cYes">${esc(yesLabel)}</button></div>`, m=>{
+    <div class="actions"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn danger" id="cYes">حذف</button></div>`, m=>{
     m.querySelector('#cNo').onclick=closeModal; m.querySelector('#cYes').onclick=()=>{ closeModal(); yes(); };
   });
 }
@@ -2440,22 +1974,19 @@ function openSettings(){
     loadGis().catch(()=>{});
     const connect = (feature)=>{
       const id = m.querySelector('#gcId').value.trim(); const e = m.querySelector('#gcErr');
-      const cpx = clientIdProblem(id);
-      if(cpx==='missing' || cpx==='format'){ e.textContent='الصق معرّف العميل كاملاً، ينتهي بـ .apps.googleusercontent.com'; return; }
-      if(cpx==='project'){ e.textContent = clientIdMsg('project'); return; }
+      if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent='الصق معرّف العميل كاملاً، ينتهي بـ .apps.googleusercontent.com'; return; }
       const em = m.querySelector('#gEmail').value.trim();
       if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ e.textContent='اكتب البريد بشكل صحيح.'; return; }
       data.google = Object.assign({}, data.google, {clientId:id, email:em}); GA.client = null;
       if(!window.google?.accounts?.oauth2){ e.textContent='جارٍ تحميل خدمة Google… اضغط «ربط» مرة ثانية بعد ثوانٍ.'; loadGis().catch(()=>{ e.textContent='تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; }); save(); return; }
       if(feature==='cal') data.gcal = Object.assign({}, data.gcal, {enabled:true}); else data.gdrive = Object.assign({}, data.gdrive, {enabled:true});
       save(); GA.client = null;
-      gToken(feature==='cal'?CAL_NEED:[SC_DRIVE], true).then(async ()=>{
+      gToken(feature==='cal'?[SC_CAL]:[SC_DRIVE], true).then(async ()=>{
           const acc = await gAccountEmail(); if(acc){ data.google.account = acc; save(); }
           if(acc && data.google.email && acc.toLowerCase()!==data.google.email.toLowerCase()) toast('⚠️ حساب مختلف', `ربطت ${acc} بدلاً من ${data.google.email}. اقطع الربط وأعد الربط بالحساب الصحيح.`, 'red');
-          if(feature==='cal'){ calRun(Promise.resolve()).then(()=>{ if(calState.error) toast('📅 لم يكتمل ربط التقويم', calState.error, 'yellow'); else toast('📅 تم الربط مع Google Calendar', `جُلب ${calState.count} حدث.`); }); }
-          else { toast('📁 تم الربط مع Google Drive', 'جارٍ سحب ملفات كتبي وشهاداتي وعائلتي…'); driveSyncAll(); }
-          openSettings(); render(); })
-        .catch(x=>{ if(feature==='cal') data.gcal.enabled=false; else data.gdrive.enabled=false; save(); e.textContent = (feature==='cal' ? gcalErr(x) : driveErr(x)) + ` [${gErrCode(x)}]`; });
+          else toast(feature==='cal'?'📅 تم الربط مع Google Calendar':'📁 تم الربط مع Google Drive', feature==='cal'?'المواعيد الجديدة ستُضاف لتقويمك.':'جارٍ سحب ملفات كتبي وشهاداتي وعائلتي…');
+          if(feature==='drive') driveSyncAll(); openSettings(); render(); })
+        .catch(x=>{ if(feature==='cal') data.gcal.enabled=false; else data.gdrive.enabled=false; save(); e.textContent = feature==='cal' ? gcalErr(x) : driveErr(x); });
     };
     const gco = m.querySelector('#gcOn'); if(gco) gco.onclick = ()=>connect('cal');
     const gdo = m.querySelector('#gdOn'); if(gdo) gdo.onclick = ()=>connect('drive');
@@ -2553,7 +2084,6 @@ function renderBox(){
     <input type="file" id="ioIn" multiple class="hidden">
     ${noTasks?'':quickBar(b.id)}
     ${k==='appt' && b.preset!=='hospital' ? calPanel() : ''}
-    ${b.preset==='appointments' ? notifyPanel() : ''}
     ${specialPanel(b)}
     ${noTasks?'':`<div class="panel">
       <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
@@ -2567,32 +2097,92 @@ function renderBox(){
   bindSpecial(b);
   bindFiles(b);
   if(k==='appt' && b.preset!=='hospital') bindCal();
-  if(b.preset==='appointments') bindNotify();
+}
+
+
+/* ---------------- المشي: بيانات الصحة (Health Connect عبر ملف Drive) ----------------
+   صفحة ويب ثابتة لا تقرأ Health Connect من الجوال مباشرة؛ لذلك يقرأ المربع ملف
+   «مشي.json» من Google Drive بنفس ربط Drive الموجود (كتبي/شهاداتي/عائلتي)،
+   ويحدّثه همام دورياً من بيانات صحة سعد. البيانات المدمجة أدناه بداية احتياطية فقط. */
+const WALK_SEED = {'2026-12-15':{steps:4205,km:2.71},'2026-12-16':{steps:6812,km:4.40},'2026-12-17':{steps:5619,km:3.63},'2026-12-18':{steps:4650,km:3.03},'2026-12-19':{steps:4493,km:2.92},'2026-12-20':{steps:3542,km:2.33},'2026-12-21':{steps:2311,km:1.48}};
+const WALK_SEED_AT = '2026-12-21 22:34';
+let walkAutoTried = false;
+function walkSeed(x){
+  x.log = x.log||{}; x.km = x.km||{};
+  if(!x.goal || x.goal===8000) x.goal = 10000;
+  if(!x.healthSeeded){ Object.entries(WALK_SEED).forEach(([d,v])=>{ if(x.log[d]==null){ x.log[d]=v.steps; x.km[d]=v.km; } }); x.healthSeeded = true; x.healthAt = x.healthAt||WALK_SEED_AT; x.healthSrc = x.healthSrc||'بيانات صحتك المدمجة كبداية'; }
+}
+function walkDays(x){ return Object.keys(x.log||{}).sort().map(d=>({date:d, steps:Number(x.log[d])||0, km:(x.km&&x.km[d]!=null)?Number(x.km[d]):null})); }
+function walkStats(days, today){
+  const inRange=(a,b)=>days.filter(d=>d.date>=a&&d.date<=b);
+  const agg=arr=>{ if(!arr.length) return null; const steps=arr.reduce((s,d)=>s+d.steps,0); const kms=arr.filter(d=>d.km!=null); const km=kms.length?kms.reduce((s,d)=>s+d.km,0):null;
+    const best=arr.reduce((m,d)=>d.steps>(m?m.steps:-1)?d:m,null);
+    return {n:arr.length, steps, km, avgSteps:Math.round(steps/arr.length), avgKm:km!=null?km/kms.length:null, best}; };
+  const shift=(ds,n)=>{ const d=parseYmd(ds); d.setDate(d.getDate()+n); return ymd(d); };
+  const last7=agg(inRange(shift(today,-6),today)), prev7=agg(inRange(shift(today,-13),shift(today,-7)));
+  let progress=null;
+  if(last7&&prev7&&prev7.avgSteps>0){ const diff=Math.round((last7.avgSteps-prev7.avgSteps)/prev7.avgSteps*100); progress={diff, last7, prev7}; }
+  return {today:days.find(d=>d.date===today)||null, last7, prev7, progress,
+    month:agg(inRange(today.slice(0,7)+'-01',today)), year:agg(inRange(today.slice(0,4)+'-01-01',today))};
+}
+function walkApply(x, payload, src){
+  let days = payload?.days || payload;
+  if(Array.isArray(days)){ const o={}; days.forEach(d=>{ if(d&&d.date) o[d.date]={steps:d.steps,km:d.km}; }); days=o; }
+  if(!days || typeof days!=='object') throw new Error('bad-format');
+  let n=0;
+  Object.entries(days).forEach(([d,v])=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; const st=Number(v?.steps??v); if(!isFinite(st)||st<0) return;
+    x.log[d]=st; if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km); n++; });
+  if(!n) throw new Error('empty');
+  x.healthAt = payload?.updated || new Date().toLocaleString('ar-SA'); x.healthSrc = src; return n;
+}
+async function walkFromDrive(x){
+  const q = encodeURIComponent("name='مشي.json' and trashed=false");
+  const res = await gdApi(`files?q=${q}&fields=${encodeURIComponent('files(id,name,modifiedTime)')}&orderBy=modifiedTime%20desc&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+  const f = (res.files||[])[0];
+  if(!f) throw {error:'walk-not-found'};
+  const r = await gdApi(`files/${f.id}?alt=media&supportsAllDrives=true`, {raw:true});
+  const payload = await r.json();
+  return walkApply(x, payload, 'ملف «مشي.json» في Google Drive');
 }
 
 function specialPanel(b){
   const x = b.extra || {}; const k = kindOfBox(b);
   if(k==='walk'){
-    const today = todayStr(); const steps = walkDays(x); const s = Number(steps[today]||0); const goal = Number(x.goal)||1;
-    const pct = Math.min(100, Math.round(s/goal*100));
-    const days = [...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); const kk=ymd(d); return {d, v:Number(steps[kk]||0), src: healthState.doc?.days?.[kk]!=null ? 'h' : x.log?.[kk]!=null ? 'm' : ''}; });
-    const mx = Math.max(goal, ...days.map(d=>d.v));
-    return `<div class="panel"><h2>🚶 المشي اليومي</h2>
-      <div class="stat-row"><div class="stat"><div class="l">خطوات اليوم</div><div class="v">${num(s)}</div></div><div class="stat"><div class="l">الهدف اليومي</div><div class="v">${num(x.goal)}</div></div><div class="stat"><div class="l">الإنجاز</div><div class="v" style="color:${pct>=100?'var(--green)':'inherit'}">${pct}%</div></div></div>
+    walkSeed(x);
+    const today = todayStr(); const goal = Number(x.goal)||10000;
+    const days = walkDays(x); const st = walkStats(days, today);
+    const t = st.today; const pct = t ? Math.min(100, Math.round(t.steps/goal*100)) : 0;
+    const kmTxt = v => v==null ? 'لا توجد بيانات' : (Math.round(v*100)/100).toLocaleString('ar-SA')+' كم';
+    const aggRow = (label,a) => a ? `<div class="stat"><div class="l">${label} (${a.n} يوم مسجل)</div><div class="v" style="font-size:1.05rem">${num(a.steps)} خطوة · ${kmTxt(a.km)}</div><div class="l">المتوسط اليومي ${num(a.avgSteps)} خطوة${a.avgKm!=null?' · '+kmTxt(a.avgKm):''}</div></div>`
+      : `<div class="stat"><div class="l">${label}</div><div class="v" style="font-size:1.05rem">لا توجد بيانات</div></div>`;
+    const week = [...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); const kk=ymd(d); const rec=days.find(z=>z.date===kk); return {d, kk, rec}; });
+    const mx = Math.max(goal, ...week.map(w=>w.rec?w.rec.steps:0));
+    const prog = st.progress ? `<div class="warn ${st.progress.diff>=0?'info':''}">${st.progress.diff>=0?'📈':'📉'} تطوّر المشي: متوسط آخر ٧ أيام ${num(st.progress.last7.avgSteps)} خطوة يومياً، مقابل ${num(st.progress.prev7.avgSteps)} في السبعة قبلها (${st.progress.diff>=0?'+':''}${st.progress.diff}%).</div>`
+      : `<div class="small-note">التطوّر: لا توجد بيانات كافية للمقارنة بعد (نحتاج أياماً مسجلة في الأسبوع الذي قبل الأخير).</div>`;
+    return `<div class="panel"><h2>🚶 المشي اليومي وعدد الخطوات</h2>
+      <div class="small-note">من بيانات صحتك (Health Connect) · آخر تحديث: <b>${esc(x.healthAt||'—')}</b>${x.healthSrc?' · المصدر: '+esc(x.healthSrc):''}</div>
+      ${t?`<div class="stat-row"><div class="stat"><div class="l">خطوات اليوم</div><div class="v">${num(t.steps)}</div></div><div class="stat"><div class="l">مشي اليوم</div><div class="v">${kmTxt(t.km)}</div></div><div class="stat"><div class="l">الهدف اليومي</div><div class="v">${num(goal)}</div></div><div class="stat"><div class="l">إنجاز الهدف</div><div class="v" style="color:${pct>=100?'var(--green)':'inherit'}">${pct}%</div></div></div>
       <div class="bar"><i style="width:${pct}%;${pct>=100?'background:var(--green)':''}"></i></div>
-      ${pct>=100?'<div class="empty" style="color:var(--green)">🎉 حققت هدف اليوم!</div>':''}
-      <div class="week">${days.map(d=>`<div class="d ${d.v>=goal?'ok':''}"><i style="height:${Math.round(d.v/mx*60)}px" title="${num(d.v)}"></i>${DAYS[d.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
-      <div style="margin-top:12px">${days.slice().reverse().map(d=>`<div class="xp-row" style="padding:6px 4px"><span style="flex:1">${esc(dayLabel(d.d))}</span><b>${d.v?num(d.v):'—'}</b><span class="small-note" style="margin:0;width:70px;text-align:end">${d.src==='h'?'🍎 صحتي':d.src==='m'?'✍️ يدوي':''}</span></div>`).join('')}</div>
-    </div>
-    ${healthPanel()}
-    <div class="panel"><h2>✍️ إدخال يدوي (احتياطي)</h2>
-      <div class="small-note" style="margin-top:-6px">إذا لم تُفعّل المزامنة، أو لإضافة يوم ناقص. أرقام «صحتي» لها الأولوية لنفس اليوم.</div>
+      ${pct>=100?'<div class="empty" style="color:var(--green)">🎉 حققت هدف اليوم!</div>':`<div class="small-note">باقي لك ${num(goal-t.steps)} خطوة على هدف اليوم.</div>`}`
+      :'<div class="empty">لا توجد بيانات مشي لليوم بعد. اضغط «تحديث من Drive» أو انتظر التحديث الدوري.</div>'}
+      <div class="week">${week.map(w=>`<div class="d ${w.rec&&w.rec.steps>=goal?'ok':''}"><i style="height:${w.rec?Math.max(2,Math.round(w.rec.steps/mx*60)):0}px" title="${w.rec?num(w.rec.steps)+' خطوة':'لا توجد بيانات'}"></i>${DAYS[w.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
+      <div class="small-note">${week.map(w=>`${DAYS[w.d.getDay()]} ${w.kk.slice(5)}: ${w.rec?num(w.rec.steps)+' خطوة · '+kmTxt(w.rec.km):'لا توجد بيانات'}`).join('<br>')}</div>
+      <h3 style="margin:14px 0 6px">تقارير المشي</h3>
+      <div class="stat-row">${aggRow('الأسبوع (آخر ٧ أيام)',st.last7)}${st.last7?`<div class="stat"><div class="l">أفضل يوم في الأسبوع</div><div class="v" style="font-size:1.05rem">${num(st.last7.best.steps)} خطوة</div><div class="l">${esc(st.last7.best.date)} · ${kmTxt(st.last7.best.km)}</div></div>`:''}</div>
+      <div class="stat-row">${aggRow('الشهر الحالي',st.month)}${aggRow('السنة الحالية',st.year)}</div>
+      ${prog}
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="wDrive">🔄 تحديث من Drive</button></div>
+      <div class="small-note" id="wDriveMsg">${driveOn()?'يقرأ ملف «مشي.json» من Google Drive بنفس ربطك الحالي.':'Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً، أو الصق البيانات يدوياً تحت.'}</div>
+      <details style="margin-top:10px"><summary class="link">تحديث يدوي بلصق بيانات جديدة</summary>
+        <div class="small-note">الصق بيانات بصيغة: {"days":{"2026-12-22":{"steps":5000,"km":3.20}}}</div>
+        <textarea id="wPaste" rows="4" style="width:100%" placeholder='{"days":{"2026-12-22":{"steps":5000,"km":3.20}}}'></textarea>
+        <button class="btn small ghost" id="wPasteSave">حفظ البيانات الملصقة</button></details>
       <div class="inline-form">
         <label class="field"><span>تاريخ</span><input type="date" id="wDate" value="${today}" max="${today}"></label>
-        <label class="field"><span>عدد الخطوات</span><input type="number" id="wSteps" inputmode="numeric" min="0" value="${x.log?.[today]||''}" placeholder="مثال: 7500"></label>
+        <label class="field"><span>عدد الخطوات</span><input type="number" id="wSteps" inputmode="numeric" min="0" value="${t?t.steps:''}" placeholder="مثال: 7500"></label>
         <button class="btn" id="wSave">حفظ</button>
       </div>
-      <div class="inline-form"><label class="field"><span>الهدف اليومي</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${x.goal||''}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
+      <div class="inline-form"><label class="field"><span>الهدف اليومي</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${goal}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
     </div>`;
   }
   if(k==='car'){
@@ -3029,10 +2619,19 @@ function weatherPanel(b){
 function bindSpecial(b){
   b.extra = b.extra || {}; const x = b.extra; const k = kindOfBox(b);
   if(k==='walk'){
-    x.log = x.log||{}; bindHealth(b);
-    $('#wDate').onchange=()=>{ $('#wSteps').value = x.log[$('#wDate').value]||''; };
+    walkSeed(x);
+    $('#wDate').onchange=()=>{ $('#wSteps').value = x.log[$('#wDate').value] ?? ''; };
     $('#wSave').onclick=()=>{ const v=Number($('#wSteps').value); if(isNaN(v)||v<0) return; x.log[$('#wDate').value]=v; save(); toast('تم حفظ الخطوات', `${num(v)} خطوة`); renderBox(); };
     $('#wGoalSave').onclick=()=>{ const g=Number($('#wGoal').value); if(g>0){ x.goal=g; save(); renderBox(); } };
+    const msg=t=>{ const el=$('#wDriveMsg'); if(el) el.textContent=t; };
+    const doDrive=async()=>{ if(!driveOn()){ msg('Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً.'); return; }
+      msg('جارٍ قراءة ملف «مشي.json» من Drive…');
+      try{ const n=await walkFromDrive(x); save(); toast('🚶 تحدّث المشي من Drive', `${n} يوم`); renderBox(); }
+      catch(e){ msg(e?.error==='walk-not-found' ? 'ما لقيت ملف «مشي.json» في Drive بعد. البيانات المعروضة هي آخر بيانات محفوظة.' : 'تعذّر التحديث من Drive: '+driveErr(e)); } };
+    const wd=$('#wDrive'); if(wd) wd.onclick=doDrive;
+    // تحديث تلقائي عند فتح المربع إن كانت جلسة Google سارية (بدون نوافذ منبثقة)
+    if(driveOn() && gTokenValid([SC_DRIVE]) && !walkAutoTried){ walkAutoTried=true; doDrive(); }
+    const wp=$('#wPasteSave'); if(wp) wp.onclick=()=>{ try{ const n=walkApply(x, JSON.parse($('#wPaste').value), 'لصق يدوي'); save(); toast('🚶 حُفظت بيانات المشي', `${n} يوم`); renderBox(); }catch(e){ toast('الصيغة غير صحيحة','تأكد من صيغة البيانات الملصقة.','yellow'); } };
   }
   if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
   if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
@@ -3286,13 +2885,8 @@ function processAsk(){
   render();
   try{ await Backend.init(); }catch(e){ $('#app').innerHTML = `<div class="auth"><div class="logo">!</div><p class="c">تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد تحميل الصفحة.</p></div>`; return; }
   Backend.onAuth(u=>afterAuth(u));
-  if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
-    navigator.serviceWorker.register('firebase-messaging-sw.js', {scope:'./'}).catch(()=>{});
-    navigator.serviceWorker.addEventListener('message', e=>{ if(e.data?.type==='musaed-open' && data) openAppointments(); });
-  }
-  window.addEventListener('hashchange', ()=>{ if((location.hash==='#appointments' || location.hash==='#walk') && data && user){ const h = location.hash; history.replaceState(null, '', location.pathname); h==='#walk' ? openWalk() : openAppointments(); } });
   setInterval(tick, 20000);
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ tick(); driveSyncAll(); calRefresh(true); if(view.name==='box' && kindOfBox(boxById(view.id))==='walk'){ healthState.loaded = false; healthLoad(); } } else { flushSave(); lockVaults(); } });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ tick(); driveSyncAll(); calRefresh(true); } else { flushSave(); lockVaults(); } });
   window.addEventListener('pagehide', flushSave);
 })();
 </script>
