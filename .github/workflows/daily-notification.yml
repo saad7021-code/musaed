@@ -1,32 +1,32 @@
 name: Musaed daily notification
+
 on:
   schedule:
     - cron: "0 5 \u002A \u002A \u002A"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Dry run without sending
+        description: "Dry run without sending"
+        required: false
         type: boolean
-        default: false
+        default: true
+
 permissions:
   contents: read
-concurrency:
-  group: musaed-daily-notification
-  cancel-in-progress: false
+  id-token: write
+
 jobs:
-  send:
+  notify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: scripts
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Send daily appointments summary
-        run: node scripts/send-daily-notification.mjs
+          node-version: "20"
+      - name: Send daily notification
         env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FIREBASE_PROJECT_ID: almusaed-ec0d2
+          WORKLOAD_IDENTITY_PROVIDER: projects/817249868396/locations/global/workloadIdentityPools/github-actions/providers/github
+          SERVICE_ACCOUNT_EMAIL: musaed-notifier@almusaed-ec0d2.iam.gserviceaccount.com
+        run: node scripts/send-daily-notification.mjs
