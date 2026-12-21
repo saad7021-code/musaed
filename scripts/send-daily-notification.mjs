@@ -5,7 +5,7 @@
 // • لا يكرر: علامة إرسال بتاريخ اليوم لكل مستخدم ولكل جهاز
 // • يحذف رموز الأجهزة المنتهية
 // • السجل: أعداد فقط — لا أسماء مواعيد ولا رموز أجهزة ولا معرّفات مستخدمين
-// المصادقة: سر GitHub باسم FIREBASE_SERVICE_ACCOUNT_JSON فقط. لا مكتبات خارجية.
+// المصادقة: Workload Identity Federation من GitHub Actions دون مفتاح طويل العمر. لا مكتبات خارجية.
 import { createSign } from 'node:crypto';
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'almusaed-ec0d2';
@@ -24,9 +24,52 @@ const log = (...a) => console.log(...a);   // لا تُمرَّر إليه أي 
 /* ───────── المصادقة بحساب الخدمة (JWT RS256 ← رمز وصول) ───────── */
 const b64u = b => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 async function accessToken() {
+  if (process.env.GOOGLE_ACCESS_TOKEN) return process.env.GOOGLE_ACCESS_TOKEN;
+  const provider = process.env.WORKLOAD_IDENTITY_PROVIDER || '';
+  const serviceAccount = process.env.SERVICE_ACCOUNT_EMAIL || '';
+  const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL || '';
+  const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN || '';
+  if (provider && serviceAccount && requestUrl && requestToken) {
+    const audience = `//iam.googleapis.com/${provider}`;
+    const oidcResponse = await fetch(`${requestUrl}&audience=${encodeURIComponent(audience)}`, {
+      headers: { Authorization: `Bearer ${requestToken}` }
+    });
+    if (!oidcResponse.ok) throw new Error(`فشل الحصول على هوية GitHub (HTTP ${oidcResponse.status})`);
+    const oidcToken = (await oidcResponse.json()).value;
+    const stsResponse = await fetch('https://sts.googleapis.com/v1/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+        audience,
+        scope: 'https://www.googleapis.com/auth/cloud-platform',
+        requested_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+        subject_token: oidcToken,
+        subject_token_type: 'urn:ietf:params:oauth:token-type:jwt'
+      })
+    });
+    if (!stsResponse.ok) throw new Error(`فشل تبادل هوية GitHub (HTTP ${stsResponse.status})`);
+    const federatedToken = (await stsResponse.json()).access_token;
+    const impersonateResponse = await fetch(
+      `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(serviceAccount)}:generateAccessToken`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${federatedToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scope: [
+            'https://www.googleapis.com/auth/datastore',
+            'https://www.googleapis.com/auth/firebase.messaging'
+          ],
+          lifetime: '3600s'
+        })
+      }
+    );
+    if (!impersonateResponse.ok) throw new Error(`فشل انتحال حساب الخدمة (HTTP ${impersonateResponse.status})`);
+    return (await impersonateResponse.json()).accessToken;
+  }
   let sa;
   try { sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || ''); } catch { sa = null; }
-  if (!sa || !sa.client_email || !sa.private_key) throw new Error('السر FIREBASE_SERVICE_ACCOUNT_JSON غير موجود أو غير صالح');
+  if (!sa || !sa.client_email || !sa.private_key) throw new Error('مصادقة Workload Identity Federation غير مهيأة');
   const iat = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const claim = b64u(JSON.stringify({
