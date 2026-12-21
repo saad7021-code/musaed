@@ -168,6 +168,19 @@ table.yr th{color:var(--muted);font-weight:500}
 .wx-day{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:.82rem}
 .wx-day .e{font-size:1.5rem}
 .city-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.io-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
+.io-btn{min-height:58px;border:none;border-radius:16px;background:var(--accent);color:#fff;font-weight:800;font-size:1.1rem;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(63,125,119,.25)}
+.io-btn.ghost{background:var(--card);color:var(--accent);border:2px solid var(--accent);box-shadow:none}
+.io-btn .ar{font-size:1.5rem;line-height:1}
+.io-btn:active{transform:scale(.98)}
+.player{margin-top:8px;width:100%}
+.ev{display:flex;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.ev:last-child{border-bottom:none}
+.ev .tm{flex:none;width:70px;font-weight:700;font-size:.85rem;color:var(--accent)}
+.ev .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}
+.evday{font-weight:800;margin:12px 0 2px;font-size:.92rem;color:var(--muted)}
+.xp-row{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.xp-row input{width:22px;height:22px;flex:none}
 .sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
 .site{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
 .site.dragging{opacity:.4}.site.over{border-color:var(--accent)}
@@ -288,6 +301,7 @@ const PRESETS = [
   {key:'traffic', name:'زحمة الرياض', icon:'🚦', color:'#f6e6d8', kind:'traffic'},
   {key:'books', name:'كتبي', icon:'📚', color:'#efe7da', kind:'books', folder:'كتب'},
   {key:'certs', name:'شهاداتي', icon:'🎓', color:'#e4e1f3', kind:'drive', folder:'شهاداتي'},
+  {key:'projects', name:'مشاريعي', icon:'🗂️', color:'#e6eef3'},
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true}
 ];
 const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive'];
@@ -687,6 +701,7 @@ const BOX_WORDS = {
   traffic:{name:['زحمه الرياض'], hint:[]},
   books:{name:['كتبي'], hint:[]},
   certs:{name:['شهاداتي'], hint:[]},
+  projects:{name:['مشاريعي','المشاريع','مشروع'], hint:[]},
   family:{name:['عائلتي'], hint:[]}
 };
 function tokMatch(tn, w, first){
@@ -946,7 +961,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -960,6 +975,10 @@ async function afterAuth(u){
       if(!sb) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key==='sites')));
       else if(!sb.extra?.items?.length && !sb.extra?.seeded) sb.extra = newBoxFromPreset(PRESETS.find(p=>p.key==='sites')).extra;
       data.v3 = true; save();
+    }
+    if(!data.v6){
+      if(!data.boxes.some(b=>b.preset==='projects')) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key==='projects')));
+      data.v6 = true; save();
     }
     if(!data.v5){
       ['certs','family'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
@@ -989,7 +1008,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family']);
+  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','projects']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -1081,6 +1100,7 @@ function askNotifFirstTime(){
 const GOOGLE_CLIENT_ID = '';
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
+const SC_CALLIST = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 const GA = {token:null, exp:0, granted:[], client:null, clientKey:'', pending:[], loading:null};
 const googleClientId = () => (data?.google?.clientId || data?.gcal?.clientId || GOOGLE_CLIENT_ID || '').trim();
 const gcalClientId = googleClientId;
@@ -1089,7 +1109,7 @@ const driveOn = () => !!(data?.gdrive?.enabled && googleClientId());
 function loadGis(){ if(window.google?.accounts?.oauth2) return Promise.resolve(); if(!GA.loading) GA.loading = loadScript('https://accounts.google.com/gsi/client').catch(e=>{ GA.loading=null; throw e; }); return GA.loading; }
 const gTokenValid = (need=[]) => !!GA.token && Date.now() < GA.exp - 60000 && need.every(x=>GA.granted.includes(x));
 const gcalTokenValid = () => gTokenValid([SC_CAL]);
-function wantedScopes(extra=[]){ const set = new Set(extra); if(data?.gcal?.enabled) set.add(SC_CAL); if(data?.gdrive?.enabled) set.add(SC_DRIVE); return [...set]; }
+function wantedScopes(extra=[]){ const set = new Set(extra); if(data?.gcal?.enabled || extra.includes(SC_CAL)){ set.add(SC_CAL); set.add(SC_CALLIST); } if(data?.gdrive?.enabled) set.add(SC_DRIVE); return [...set]; }
 function gClient(scopes){
   const key = googleClientId() + '|' + scopes.join(' ');
   if(GA.client && GA.clientKey===key) return GA.client;
@@ -1338,7 +1358,7 @@ function drivePanel(b){
   files.sort((a,c)=> (a.mimeType===DRIVE_FOLDER)-(c.mimeType===DRIVE_FOLDER) || sorters[st.sort||'date'](a,c));
   return `<div class="panel">${head}
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="btn" id="dUpBtn" style="flex:1;min-width:170px;font-size:1.05rem;padding:14px">⬆️ رفع ملف إلى «${esc(crumbs[crumbs.length-1].name)}»</button>
+      <button class="btn" id="dUpBtn" style="flex:1;min-width:170px;font-size:1.05rem;padding:14px">↑ استيراد إلى «${esc(crumbs[crumbs.length-1].name)}»</button>
       <button class="btn ghost" id="dRef" aria-label="تحديث">${st.loading?'⏳':'↻'} تحديث</button>
     </div>
     <div class="small-note" style="margin-top:6px">🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''}</div>
@@ -1356,7 +1376,7 @@ function drivePanel(b){
         return `<div class="fitem" data-fid="${esc(f.id)}" data-open="${folder?'':esc(f.webViewLink||'')}" ${folder?'data-folder="1"':''} style="cursor:pointer"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${ki}</span>
           <div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">${esc(kl)} · ${folder?'—':fmtSize(f.size)} · ${f.modifiedTime?fmtDateY.format(new Date(f.modifiedTime)):''}</div></div></div>
           ${folder ? `<div class="links"><button class="btn small" data-into>📂 فتح المجلد (${fileCount((all||[]).filter(x=>x.parent===f.id))} ملف)</button></div></div>` : `<div class="links">${f.webViewLink?`<a class="btn small" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">فتح ↗</a>`:''}
-          <button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button></div></div>`}`; }).join('')}
+          ${/^(audio|video)\//.test(f.mimeType)?'<button class="btn small" data-play>▶ تشغيل</button>':''}<button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button></div></div>`}`; }).join('')}
     <div class="small-note">${all?`${fileCount(all)} ملف${all.length>fileCount(all)?` في ${all.length-fileCount(all)+1} مجلد`:''} · `:''}🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''} · يتحدث تلقائياً كل 5 دقائق · ${dv.private?'🔒 أوراق خاصة: لا تظهر أسماؤها خارج هذا المربع. ':''}الملفات تبقى في Drive الخاص بك ولا تُنشر ولا تُغيَّر صلاحياتها. · <button class="link" id="dChange" style="font-size:.78rem;padding:0">تغيير المجلد</button></div>
   </div>`;
 }
@@ -1401,13 +1421,17 @@ function bindDrive(b){
     const dl = el.querySelector('[data-dl]'); if(dl) dl.onclick = async ()=>{ dl.disabled = true; dl.textContent = '⏳ جارٍ التحميل…';
       try{ saveBlob(await driveBlob(f)); toast('⬇️ تم التحميل', f.name); }catch(e){ toast('تعذّر التحميل', driveErr(e), 'yellow'); } dl.disabled = false; dl.textContent = '⬇️ تحميل'; };
     const sh = el.querySelector('[data-share]'); if(sh) sh.onclick = ()=>shareDriveFile(f);
+    const pl = el.querySelector('[data-play]'); if(pl) pl.onclick = async e=>{ e.stopPropagation(); pl.disabled = true; pl.textContent = '⏳';
+      try{ const x = await driveBlob(f); showPlayer(el, x.blob, f.mimeType); }catch(err){ toast('تعذّر التشغيل', driveErr(err), 'yellow'); } pl.disabled = false; pl.textContent = '▶ تشغيل'; };
   });
 }
-function openDriveConnect(b){
+function openDriveConnect(b){ return openGoogleConnect('drive'); }
+function openGoogleConnect(feature){
+  const cal = feature==='cal';
   loadGis().catch(()=>{});
   const has = /^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId());
-  openModal(`<div class="ask-ic">📁</div><div class="ask-title">ربط Google Drive</div>
-    <div class="ask-sub">لسحب ملفات «كتب» و«شهاداتي» و«الأوراق الرسمية» إلى مساعد</div>
+  openModal(`<div class="ask-ic">${cal?'📅':'📁'}</div><div class="ask-title">${cal?'ربط التقويم (Google Calendar)':'ربط Google Drive'}</div>
+    <div class="ask-sub">${cal?'لتظهر كل مواعيد تقويم جوالك (نفس البريد) في «مواعيدي»':'لسحب ملفات «كتب» و«شهاداتي» و«الأوراق الرسمية» إلى مساعد'}</div>
     <label class="field"><span>بريد حساب Google</span><input id="cEm" type="email" dir="ltr" placeholder="name@gmail.com" value="${esc(data.google?.email || (/@gmail\.com$/i.test(user.email||'')?user.email:''))}"></label>
     <label class="field ${has?'':'ask'}"><span>${has?'':'❓ '}معرّف العميل (Client ID) — تجيبه مرة واحدة من Google Cloud</span><input id="cId" dir="ltr" placeholder="الصق هنا… ينتهي بـ apps.googleusercontent.com" value="${esc(googleClientId())}"></label>
     ${has?'':`<details class="warn" style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700">من وين أجيب Client ID؟ (خطوات مختصرة)</summary>
@@ -1424,19 +1448,204 @@ function openDriveConnect(b){
     m.querySelector('#cGo').onclick = ()=>{
       const id = m.querySelector('#cId').value.trim(), em = m.querySelector('#cEm').value.trim(), e = m.querySelector('#cErr');
       if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent = 'الصق معرّف العميل الحقيقي من Google Cloud، ينتهي بـ .apps.googleusercontent.com. بدونه ما يقدر Google يفتح نافذة الدخول.'; return; }
-      data.google = Object.assign({}, data.google, {clientId:id, email:em}); data.gdrive = Object.assign({}, data.gdrive, {enabled:true}); GA.client = null; save();
+      data.google = Object.assign({}, data.google, {clientId:id, email:em}); if(cal) data.gcal = Object.assign({}, data.gcal, {enabled:true}); else data.gdrive = Object.assign({}, data.gdrive, {enabled:true}); GA.client = null; save();
       if(!window.google?.accounts?.oauth2){ e.textContent = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط «ربط الآن» مرة ثانية.'; loadGis().catch(()=>{ e.textContent='تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; }); return; }
       e.textContent = 'افتح نافذة Google واختر حسابك ووافق…';
-      gToken([SC_DRIVE], true).then(async ()=>{
+      gToken(cal?[SC_CAL]:[SC_DRIVE], true).then(async ()=>{
         const acc = await gAccountEmail(); if(acc){ data.google.account = acc; save(); }
         closeModal();
         if(acc && em && acc.toLowerCase()!==em.toLowerCase()) toast('⚠️ حساب مختلف', `ربطت ${acc} بدلاً من ${em}. من الإعدادات اقطع الربط وأعد الربط بالحساب الصحيح.`, 'red');
-        else toast('📁 تم ربط Google Drive', 'جارٍ سحب الملفات…');
-        driveSyncAll(); render();
-      }).catch(x=>{ data.gdrive.enabled = false; save(); e.textContent = driveErr(x) + (x?.error==='idpiframe_initialization_failed'||x?.type==='unknown' ? '' : ''); });
+        else toast(cal?'📅 تم ربط التقويم':'📁 تم ربط Google Drive', cal?'جارٍ جلب مواعيدك…':'جارٍ سحب الملفات…');
+        if(cal) calRefresh(true); else driveSyncAll(); render();
+      }).catch(x=>{ if(cal) data.gcal.enabled = false; else data.gdrive.enabled = false; save(); e.textContent = cal ? gcalErr(x) : driveErr(x); });
     };
   });
 }
+/* ---------------- ملفات كل قسم: استيراد ↑ / تصدير ↓ ----------------
+   مربعات Drive → تُرفع لمجلدها في Drive. بقية المربعات → تُحفظ على هذا الجهاز (IndexedDB)
+   بصيغتها الأصلية، لكل مستخدم على حدة؛ وفي قسم الديون تُشفَّر بكلمة سر القسم. */
+const LF = {
+  dbp: null,
+  open(){ if(!this.dbp) this.dbp = new Promise((res, rej)=>{ const r = indexedDB.open('musaed-files', 1);
+    r.onupgradeneeded = ()=>{ const st = r.result.createObjectStore('files', {keyPath:'id'}); st.createIndex('owner', 'owner'); };
+    r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); }); return this.dbp; },
+  req: r => new Promise((res, rej)=>{ r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); }),
+  async st(mode){ const db = await this.open(); return db.transaction('files', mode).objectStore('files'); },
+  owner: boxId => `${user.uid}|${boxId}`,
+  async list(b){ const rows = await this.req((await this.st('readonly')).index('owner').getAll(this.owner(b.id)));
+    const out = []; for(const r of rows){ const m = await this.meta(b, r); if(m) out.push(m); } return out.sort((x,y)=>y.added-x.added); },
+  async meta(b, r){ if(!r.enc) return {id:r.id, name:r.name, mimeType:r.type||'', size:r.size, added:r.added};
+    const k = Vault.keys[b.id]; if(!k) return null; const m = await Vault.decrypt(k.key, r.encMeta); return {id:r.id, name:m.name, mimeType:m.type||'', size:m.size, added:r.added}; },
+  async add(b, file, keepId){
+    const rec = {id: keepId || uid(), owner: this.owner(b.id), added: Date.now()};
+    if(isSecretBox(b)){ const k = Vault.keys[b.id]; if(!k) throw {error:'locked'};
+      const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, k.key, await file.arrayBuffer());
+      Object.assign(rec, {enc:true, iv:b64(iv), blob:new Blob([ct]), encMeta: await Vault.encrypt(k.key, k.salt, {name:file.name, type:file.type||'', size:file.size})}); }
+    else Object.assign(rec, {name:file.name, type:file.type||'', size:file.size, blob:file});
+    await this.req((await this.st('readwrite')).put(rec)); return rec.id;
+  },
+  async get(b, id){ const r = await this.req((await this.st('readonly')).get(id)); if(!r || r.owner!==this.owner(b.id)) throw {error:'missing'};
+    if(!r.enc) return {blob:r.blob, name:r.name, type:r.type};
+    const k = Vault.keys[b.id]; if(!k) throw {error:'locked'};
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(r.iv)}, k.key, await r.blob.arrayBuffer()); const m = await Vault.decrypt(k.key, r.encMeta);
+    return {blob:new Blob([pt], {type:m.type}), name:m.name, type:m.type}; },
+  async del(id){ await this.req((await this.st('readwrite')).delete(id)); }
+};
+try{ navigator.storage?.persist?.(); }catch(e){}
+const lfState = {};
+const isDriveBox = b => !!(b.extra?.drive && driveOn() && b.extra.drive.folderId);
+function lfLoad(b){ const st = lfState[b.id] = lfState[b.id] || {}; if(st.loading) return; st.loading = true;
+  LF.list(b).then(l=>{ st.list = l; }).catch(()=>{ st.list = st.list || []; st.err = 'تعذّر قراءة الملفات المحفوظة على هذا الجهاز.'; })
+    .finally(()=>{ st.loading = false; st.loaded = true; if(view.name==='box' && view.id===b.id && !$('#modal-root').innerHTML){ const y=window.scrollY; renderBox(); window.scrollTo(0,y); } }); }
+function filesPanel(b){
+  const st = lfState[b.id] || {}; const list = st.list || [];
+  if(isDriveBox(b) && !list.length) return '';
+  return `<div class="panel" id="filesPanel"><div class="add-row"><h2 style="margin:0">📎 ملفات القسم</h2><span class="chip box-chip">${isSecretBox(b)?'🔒 مشفّرة على هذا الجهاز':'📱 على هذا الجهاز'}</span></div>
+    ${!st.loaded ? '<div class="empty">جارٍ التحميل…</div>' : list.length ? list.map(f=>{ const [kl, ki] = fileKind(f); const media = /^(audio|video)\//.test(f.mimeType) || /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma|mp4|m4v|mov|webm|3gp|mkv)$/i.test(f.name);
+      return `<div class="fitem" data-lid="${esc(f.id)}"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${/^audio|\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma)$/i.test(f.mimeType||f.name)?'🎧':ki}</span>
+        <div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">${esc(kl)} · ${fmtSize(f.size)} · ${fmtDateY.format(new Date(f.added))}</div></div></div>
+        <div class="links">${media?'<button class="btn small" data-lplay>▶ تشغيل</button>':''}<button class="btn small ghost" data-ldl>↓ تصدير</button><button class="btn small ghost" data-lshare>📤 إرسال</button>
+          ${b.extra?.drive && driveOn() && b.extra.drive.folderId ? '<button class="btn small ghost" data-lup>☁️ انقل إلى Drive</button>':''}<button class="btn small ghost" data-ldel style="color:var(--red)">🗑️</button></div></div>`; }).join('')
+      : `<div class="empty">لا توجد ملفات بعد. اضغط «↑ استيراد» واختر أي ملف: PDF، مستند، تلاوة، نشيد، فيديو…</div>`}
+    <div class="small-note">${b.extra?.drive ? (driveOn() ? 'ملفات قديمة على هذا الجهاز — انقلها إلى Drive لتظهر في كل أجهزتك.' : 'ستُحفظ على هذا الجهاز حتى تربط Google Drive، وبعدها تنتقل لمجلدها.') : 'تُحفظ بصيغتها الأصلية على هذا الجهاز ولا تُرسل لأي جهة. تظهر على الجهاز الذي رفعتها منه فقط.'}</div>
+  </div>`;
+}
+function showPlayer(host, blob, type){
+  host.querySelectorAll('.player').forEach(x=>x.remove());
+  const isVideo = /^video\//.test(type||blob.type) || /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(host.querySelector('b')?.textContent||'');
+  const el = document.createElement(isVideo ? 'video' : 'audio'); el.className = 'player'; el.controls = true; el.setAttribute('playsinline','');
+  el.src = URL.createObjectURL(blob); host.appendChild(el); el.play().catch(()=>{});
+}
+async function importFiles(b, files){
+  files = [...files]; if(!files.length) return;
+  if(isDriveBox(b)){ const up = $('#dUp'); if(up){ const dt = new DataTransfer(); files.forEach(f=>dt.items.add(f)); up.files = dt.files; up.dispatchEvent(new Event('change')); } return; }
+  if(isSecretBox(b) && !isUnlocked(b)){ toast('القسم مقفل','افتحه بكلمة السر أولاً.'); return; }
+  let ok = 0; toast('↑ جارٍ الاستيراد', `${files.length} ملف`);
+  for(const f of files){ try{ await LF.add(b, f); ok++; }catch(e){ toast('تعذّر حفظ ' + f.name, e?.name==='QuotaExceededError' ? 'مساحة التخزين في المتصفح ممتلئة.' : 'حاول مرة أخرى.', 'yellow'); } }
+  if(ok) toast('✔ تم الاستيراد', `${ok} ملف في «${b.name}»`);
+  lfLoad(b);
+}
+async function exportLocal(b, id){ const x = await LF.get(b, id); saveBlob(x); return x; }
+function openExport(b){
+  const local = (lfState[b.id]?.list || []).map(f=>({src:'l', id:f.id, name:f.name, size:f.size, mimeType:f.mimeType}));
+  const dv = b.extra?.drive; const dst = driveState[b.id];
+  const drive = isDriveBox(b) ? ((dst?.files || dv.cache?.files || []).filter(f=>f.mimeType!==DRIVE_FOLDER).map(f=>({src:'d', id:f.id, name:f.name, size:f.size, mimeType:f.mimeType, f}))) : [];
+  const all = [...drive, ...local];
+  openModal(`<h3>↓ تصدير من «${esc(b.name)}»</h3>
+    ${all.length ? `<input class="search" id="xpQ" style="margin:0 0 8px" placeholder="🔍 ابحث باسم الملف">
+      <div id="xpList" style="max-height:50vh;overflow:auto">${all.map((f,i)=>`<label class="xp-row" data-n="${esc(normTok(f.name))}"><input type="checkbox" data-xi="${i}"><span style="font-size:1.3rem">${fileKind(f)[1]}</span><span style="flex:1;min-width:0;word-break:break-word">${esc(f.name)}<span class="small-note" style="display:block;margin:0">${esc(fileKind(f)[0])} · ${fmtSize(f.size)}${f.src==='d'?' · Drive':''}</span></span></label>`).join('')}</div>`
+      : '<div class="empty">لا توجد ملفات في هذا القسم بعد. استورد ملفاً أولاً.</div>'}
+    <div class="err" id="xpE"></div>
+    <div class="actions"><button class="btn ghost" id="xpNo">إغلاق</button>${all.length?'<button class="btn" id="xpGo">↓ تنزيل المحدد</button>':''}</div>`, m=>{
+    m.querySelector('#xpNo').onclick = closeModal;
+    const q = m.querySelector('#xpQ'); if(q) q.oninput = ()=>{ const v = normTok(q.value); m.querySelectorAll('.xp-row').forEach(r=>r.classList.toggle('hidden', !!v && !r.dataset.n.includes(v))); };
+    const go = m.querySelector('#xpGo'); if(go) go.onclick = async ()=>{
+      const pick = [...m.querySelectorAll('[data-xi]:checked')].map(c=>all[+c.dataset.xi]);
+      if(!pick.length){ m.querySelector('#xpE').textContent = 'اختر ملفاً واحداً على الأقل.'; return; }
+      go.disabled = true; let ok = 0;
+      for(const f of pick){ go.textContent = `⏳ ${ok+1} / ${pick.length}`;
+        try{ if(f.src==='l') await exportLocal(b, f.id); else saveBlob(await driveBlob(f.f)); ok++; await new Promise(r=>setTimeout(r, 450)); }
+        catch(e){ m.querySelector('#xpE').textContent = 'تعذّر تنزيل ' + f.name; } }
+      go.disabled = false; go.textContent = '↓ تنزيل المحدد'; if(ok){ toast('↓ تم التصدير', `${ok} ملف بصيغته الأصلية`); if(ok===pick.length) closeModal(); }
+    };
+  });
+}
+function bindFiles(b){
+  const st = lfState[b.id]; if(!st || (!st.loaded && !st.loading)) lfLoad(b);
+  const inp = $('#ioIn');
+  $('#ioImp').onclick = ()=>{
+    if(b.extra?.drive && driveOn() && !b.extra.drive.folderId){ toast('اختر المجلد أولاً', `حدّد مجلد «${b.extra.drive.folderName}» في Drive من الأسفل.`); return; }
+    if(isDriveBox(b)){ const ub = $('#dUpBtn'); if(ub) ub.click(); return; }
+    inp.click(); };
+  inp.onchange = ()=>{ const f = [...inp.files]; inp.value = ''; importFiles(b, f); };
+  $('#ioExp').onclick = ()=>openExport(b);
+  document.querySelectorAll('.fitem[data-lid]').forEach(el=>{
+    const id = el.dataset.lid; const f = (st?.list||[]).find(x=>x.id===id); if(!f) return; const q = sel=>el.querySelector(sel);
+    if(q('[data-lplay]')) q('[data-lplay]').onclick = async ()=>{ try{ const x = await LF.get(b, id); showPlayer(el, x.blob, x.type); }catch(e){ toast('تعذّر التشغيل'); } };
+    q('[data-ldl]').onclick = async ()=>{ try{ await exportLocal(b, id); toast('↓ تم التصدير', f.name); }catch(e){ toast('تعذّر التصدير', 'حاول مرة أخرى.', 'yellow'); } };
+    q('[data-lshare]').onclick = async ()=>{ try{ const x = await LF.get(b, id); const file = new File([x.blob], x.name, {type:x.type});
+        if(navigator.canShare && navigator.canShare({files:[file]})){ openModal(`<div class="ask-ic">📤</div><div class="ask-title">إرسال الملف</div><div class="ask-sub">${esc(x.name)}</div><div class="actions"><button class="btn ghost" id="lsNo">إغلاق</button><button class="btn" id="lsGo">📤 إرسال الآن</button></div>`, m=>{
+          m.querySelector('#lsNo').onclick = closeModal; m.querySelector('#lsGo').onclick = async ()=>{ try{ await navigator.share({files:[file], title:x.name}); closeModal(); }catch(err){ if(err?.name!=='AbortError') toast('تعذّر الإرسال','صدّر الملف وأرسله يدوياً.'); } }; }); }
+        else { saveBlob(x); toast('تم التنزيل','جهازك لا يدعم الإرسال المباشر، أرسله من تطبيق الملفات.'); } }catch(e){ toast('تعذّر تجهيز الملف'); } };
+    const up = q('[data-lup]'); if(up) up.onclick = async ()=>{ up.disabled = true; up.textContent = '⏳';
+      try{ const x = await LF.get(b, id); const res = await driveUpload(new File([x.blob], x.name, {type:x.type}), b.extra.drive.folderId, ()=>{}); await LF.del(id);
+        const dv = b.extra.drive, ds = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'}; ds.files = [slimFile(res, dv.folderId), ...(ds.files || dv.cache?.files || [])]; dv.cache = {files: ds.files, at: Date.now()}; save();
+        toast('☁️ نُقل إلى Drive', x.name); lfLoad(b); }catch(e){ up.disabled = false; up.textContent = '☁️ انقل إلى Drive'; toast('تعذّر النقل', driveErr(e), 'yellow'); } };
+    q('[data-ldel]').onclick = ()=>confirmBox('حذف الملف؟', `سيُحذف «${f.name}» من هذا الجهاز نهائياً.`, async ()=>{ await LF.del(id); toast('تم الحذف', f.name); lfLoad(b); });
+  });
+}
+
+/* ---------------- «مواعيدي» ← كل أحداث تقويم Google (نفس بريد الجوال) ---------------- */
+const calState = {loading:false, error:'', at:0, all:false, renewTried:false};
+async function calRefresh(force){
+  if(!gcalOn() || calState.loading || !gTokenValid([SC_CAL])) return;
+  if(!force && calState.at && Date.now()-calState.at < 120000) return;
+  calState.loading = true; calState.error = ''; rerenderCal();
+  try{
+    const min = new Date(); min.setHours(0,0,0,0); const max = new Date(min); max.setDate(max.getDate()+90);
+    let cals = [{id:'primary', summary:'تقويمي', color:'#3f7d77'}];
+    try{ const cl = await gcalApi('GET', 'users/me/calendarList?maxResults=100&fields=items(id,summary,summaryOverride,backgroundColor,selected,primary)');
+      const items = (cl?.items||[]).filter(c=>c.selected!==false); if(items.length) cals = items.map(c=>({id:c.id, summary:c.summaryOverride||c.summary||'', color:c.backgroundColor||'#3f7d77'})); }catch(e){}
+    const seen = new Set(), events = [];
+    for(const c of cals){
+      let pt = '';
+      do{
+        const d = await gcalApi('GET', `calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(min.toISOString())}&timeMax=${encodeURIComponent(max.toISOString())}&fields=${encodeURIComponent('nextPageToken,items(id,status,summary,location,htmlLink,start,end,extendedProperties)')}${pt?'&pageToken='+encodeURIComponent(pt):''}`);
+        (d?.items||[]).forEach(e=>{ if(e.status==='cancelled' || seen.has(e.id)) return; seen.add(e.id);
+          events.push({id:e.id, title:e.summary||'(بدون عنوان)', start:e.start?.dateTime||e.start?.date||'', end:e.end?.dateTime||e.end?.date||'', allDay:!!e.start?.date, loc:e.location||'', link:e.htmlLink||'', cal:c.summary, color:c.color, mine:!!e.extendedProperties?.private?.musaedId}); });
+        pt = d?.nextPageToken;
+      } while(pt && events.length < 1500);
+    }
+    events.sort((a,b)=>evStart(a)-evStart(b));
+    const changed = JSON.stringify(events) !== JSON.stringify(data.calCache?.events||[]);
+    calState.at = Date.now();
+    if(changed){ data.calCache = {at: calState.at, events}; save(); } else if(data.calCache) data.calCache.at = calState.at;
+  }catch(e){ calState.error = gcalErr(e); }
+  finally{ calState.loading = false; rerenderCal(); }
+}
+const evStart = e => e.allDay ? parseYmd(e.start) : new Date(e.start);
+function rerenderCal(){
+  if($('#modal-root').innerHTML || listening || document.activeElement?.matches('input,textarea,select')) return;
+  const y = window.scrollY;
+  if(view.name==='home'){ renderHome(); window.scrollTo(0,y); }
+  else if(view.name==='box' && kindOfBox(boxById(view.id))==='appt'){ renderBox(); window.scrollTo(0,y); }
+}
+const calEvents = () => (data.calCache?.events||[]).filter(e=>{ const en = e.allDay ? parseYmd(e.end) : new Date(e.end||e.start); return en.getTime() > Date.now() - (e.allDay?0:0); });
+function evRow(e, showDay){
+  const st = evStart(e);
+  return `<div class="ev" data-evlink="${esc(e.link)}"><span class="dot" style="background:${esc(e.color||'#3f7d77')}"></span><span class="tm">${e.allDay?'طوال اليوم':fmtTime(st)}</span>
+    <span style="flex:1;min-width:0"><b style="word-break:break-word">${esc(e.title)}</b>${e.mine?' <span class="chip box-chip">من مساعد</span>':''}
+    <span class="small-note" style="display:block;margin:2px 0 0">${showDay?esc(dayLabel(st))+' · ':''}${esc(e.cal||'')}${e.loc?' · 📍 '+esc(e.loc):''}</span></span></div>`;
+}
+function calPanel(){
+  if(!gcalOn()) return `<div class="panel"><h2>📅 مواعيد تقويمك</h2>
+    <div class="warn info">اربط تقويم Google (نفس البريد المرتبط بجوالك) لتظهر هنا كل أحداثك ومواعيدك تلقائياً، وأي موعد تضيفه هنا يُضاف لتقويم جوالك.</div>
+    <button class="btn block" id="calConnect" style="margin-top:10px">📅 ربط التقويم</button></div>`;
+  const ev = calEvents(); const lim = new Date(); lim.setHours(0,0,0,0); lim.setDate(lim.getDate() + (calState.all ? 90 : 14));
+  const shown = ev.filter(e=>evStart(e) < lim);
+  let lastDay = '', html = '';
+  shown.forEach(e=>{ const d = ymd(evStart(e)); if(d!==lastDay){ html += `<div class="evday">${esc(dayLabel(evStart(e)))}</div>`; lastDay = d; } html += evRow(e); });
+  const last = calState.at || data.calCache?.at;
+  return `<div class="panel"><div class="add-row"><h2 style="margin:0">📅 مواعيد تقويمك <span class="count">${shown.length}</span></h2><button class="btn small ghost" id="calRef">${calState.loading?'⏳':'↻'} تحديث</button></div>
+    <div class="small-note" style="margin-top:-4px">🔄 آخر تحديث: <b>${last?esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))):'—'}</b> · كل التقويمات على حسابك${data.google?.account?` (<span dir="ltr">${esc(data.google.account)}</span>)`:''}</div>
+    ${calState.error?`<div class="warn red">⚠️ ${esc(calState.error)}</div>`:''}
+    ${!gTokenValid([SC_CAL]) && !calState.loading ? `<div class="warn info" style="display:flex;gap:8px;align-items:center"><span style="flex:1">يتطلب Google ضغطة واحدة كل جلسة لتحديث التقويم.</span><button class="btn small" id="calRenew">تحديث الآن</button></div>`:''}
+    ${html || `<div class="empty">${data.calCache ? 'لا توجد أحداث خلال هذه الفترة.' : 'لم تُجلب الأحداث بعد.'}</div>`}
+    ${ev.length > shown.length || calState.all ? `<button class="link" id="calAll">${calState.all ? 'عرض أسبوعين فقط' : `عرض كل الأحداث (${ev.length}) لـ 90 يوماً`}</button>`:''}
+  </div>`;
+}
+function bindCal(){
+  const c = $('#calConnect'); if(c) c.onclick = ()=>openGoogleConnect('cal');
+  if(!gcalOn()) return;
+  const r = $('#calRef'); if(r) r.onclick = ()=>{ if(gTokenValid([SC_CAL])) calRefresh(true); else gToken([SC_CAL]).then(()=>calRefresh(true)).catch(e=>toast('تعذّر الدخول إلى Google', gcalErr(e), 'yellow')); };
+  const rn = $('#calRenew'); if(rn) rn.onclick = ()=>{ loadGis().then(()=>gToken([SC_CAL])).then(()=>calRefresh(true)).catch(e=>toast('تعذّر الدخول إلى Google', gcalErr(e), 'yellow')); };
+  const al = $('#calAll'); if(al) al.onclick = ()=>{ calState.all = !calState.all; renderBox(); };
+  document.querySelectorAll('.ev[data-evlink]').forEach(el=>el.onclick = ()=>{ if(!el.dataset.evlink) return; const l = document.createElement('a'); l.href = el.dataset.evlink; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); });
+  if(gTokenValid([SC_CAL])) calRefresh();
+  else if(!calState.renewTried && window.google?.accounts?.oauth2){ calState.renewTried = true; gToken([SC_CAL]).then(()=>calRefresh(true)).catch(()=>{}); }
+}
+setInterval(()=>calRefresh(true), 5*60000);
+
 function shareDriveFile(f){
   openModal(`<div class="ask-ic">📤</div><div class="ask-title">إرسال الملف</div><div class="ask-sub">${esc(f.name)}</div><div id="shBody" class="empty" style="text-align:center">جارٍ تجهيز الملف من Drive…</div>
     <div class="actions"><button class="btn ghost" id="shNo">إغلاق</button><button class="btn hidden" id="shGo">📤 إرسال الآن</button><button class="btn ghost hidden" id="shDl">⬇️ تحميل</button></div>`, async m=>{
@@ -1483,7 +1692,9 @@ function suggCard(){
   const s = suggestions(); const collapsed = safeGet('pa_sugg_c')==='1';
   const lines = [];
   if(s.overdue.length) lines.push(['⏰', `<b style="color:var(--red)">${s.overdue.length} مهمة متأخرة</b>: ${s.overdue.slice(0,3).map(t=>esc(t.title)).join('، ')}`]);
-  if(s.nearestAppt) lines.push(['📅', `أقرب موعد: <b>${esc(s.nearestAppt.title)}</b> — ${esc(dueText(s.nearestAppt))}`]);
+  const nev = gcalOn() ? calEvents().find(e=>!e.mine && evStart(e).getTime() > Date.now()) : null;
+  if(nev && (!s.nearestAppt || evStart(nev) < dueOf(s.nearestAppt))) lines.push(['📅', `أقرب موعد: <b>${esc(nev.title)}</b> — ${esc(dayLabel(evStart(nev)))}${nev.allDay?'':' · '+fmtTime(evStart(nev))}`]);
+  else if(s.nearestAppt) lines.push(['📅', `أقرب موعد: <b>${esc(s.nearestAppt.title)}</b> — ${esc(dueText(s.nearestAppt))}`]);
   if(s.weekPays.length) lines.push(['💳', `دفعات هذا الأسبوع: <b>${s.weekPays.length}</b> بمجموع <b>${money(s.weekPays.reduce((a,x)=>a+x.p.amount,0))}</b>`]);
   if(s.latePays) lines.push(['⚠️', `<b style="color:var(--red)">${s.latePays} دفعة متأخرة</b> لم تُسجَّل كمدفوعة`]);
   if(s.instNext) lines.push(['🧾', `أقساط خلال 30 يوماً: <b>${money(s.instNext)}</b>`]);
@@ -1542,6 +1753,7 @@ function bindTaskRows(container, rerender){
 function renderHome(){
   const visible = data.boxes.filter(b=>!b.hidden);
   const today = todayStr();
+  const todayEv = gcalOn() ? calEvents().filter(e=>!e.mine && ymd(evStart(e))===today) : [];
   const todays = sortTasks(data.tasks.filter(t=>{
     const b = boxById(t.boxId); if(!b || isSecretBox(b)) return false;
     if(t.done) return kindOfBox(b)!=='spend' && t.doneAt && ymd(new Date(t.doneAt))===today;
@@ -1564,8 +1776,9 @@ function renderHome(){
     <div id="homeMain">
       ${suggCard()}
       <div class="panel" id="todayPanel">
-        <h2>📌 مهام اليوم <span class="count">${todays.filter(t=>!t.done).length}</span></h2>
-        <div id="todayList">${todays.length ? todays.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('') : '<div class="empty">لا توجد مهام لليوم. استمتع بيومك 🌿</div>'}</div>
+        <h2>📌 مهام اليوم <span class="count">${todays.filter(t=>!t.done).length + todayEv.length}</span></h2>
+        ${todayEv.length?`<div id="todayEv">${todayEv.map(e=>evRow(e)).join('')}</div>`:''}
+        <div id="todayList">${todays.length ? todays.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('') : todayEv.length ? '' : '<div class="empty">لا توجد مهام لليوم. استمتع بيومك 🌿</div>'}</div>
       </div>
     </div>
     <div class="grid" id="grid">
@@ -1575,6 +1788,7 @@ function renderHome(){
   </div>`;
   bindQuick(null);
   bindTaskRows($('#todayList'), renderHome);
+  document.querySelectorAll('#todayEv .ev').forEach(el=>el.onclick = ()=>{ const b = data.boxes.find(x=>x.preset==='appointments'); if(b){ view={name:'box', id:b.id}; render(); window.scrollTo(0,0); } });
   document.querySelectorAll('.box[data-id]').forEach(el=>{
     el.onclick = ()=>{ view={name:'box', id:el.dataset.id}; render(); window.scrollTo(0,0); };
     el.querySelector('.more').onclick = e=>{ e.stopPropagation(); boxMenu(el.dataset.id); };
@@ -1777,7 +1991,7 @@ function renderVaultGate(b){
     <div class="actions"><button class="btn ghost" id="fgNo">إلغاء</button><button class="btn danger" id="fgYes">حذف والبدء من جديد</button></div>`, m=>{
     m.querySelector('#fgNo').onclick=closeModal;
     m.querySelector('#fgYes').onclick=()=>{ if(m.querySelector('#fgT').value.trim()!=='حذف الديون'){ m.querySelector('#fgE').textContent='اكتب العبارة كما هي.'; return; }
-      delete b.extra.vault; data.tasks=data.tasks.filter(t=>t.boxId!==b.id); save(); closeModal(); render(); };
+      delete b.extra.vault; data.tasks=data.tasks.filter(t=>t.boxId!==b.id); LF.open().then(async()=>{ const st = await LF.st('readwrite'); const keys = await LF.req(st.index('owner').getAllKeys(LF.owner(b.id))); for(const k of keys) await LF.del(k); }).catch(()=>{}); save(); closeModal(); render(); };
   });
 }
 function afterVaultOpen(b){
@@ -1792,7 +2006,9 @@ function openVaultPassword(b){
     m.querySelector('#npNo').onclick=closeModal;
     m.querySelector('#npYes').onclick=async ()=>{ const a=m.querySelector('#np1').value, c=m.querySelector('#np2').value, e=m.querySelector('#npE');
       if(a.length<6){ e.textContent='6 أحرف على الأقل.'; return; } if(a!==c){ e.textContent='غير متطابقتين.'; return; }
-      e.textContent='جارٍ إعادة التشفير…'; try{ await vaultSetup(b, a); closeModal(); toast('تم تغيير كلمة السر ✔','أُعيد تشفير الديون بالكلمة الجديدة.'); }catch(x){ e.textContent='تعذّر الحفظ، حاول مرة أخرى.'; } };
+      e.textContent='جارٍ إعادة التشفير…'; try{
+        const keep = []; for(const f of await LF.list(b)){ const x = await LF.get(b, f.id); keep.push({id:f.id, file:new File([x.blob], x.name, {type:x.type})}); }
+        await vaultSetup(b, a); for(const k of keep) await LF.add(b, k.file, k.id); closeModal(); toast('تم تغيير كلمة السر ✔','أُعيد تشفير الديون بالكلمة الجديدة.'); }catch(x){ e.textContent='تعذّر الحفظ، حاول مرة أخرى.'; } };
   });
 }
 
@@ -1808,17 +2024,23 @@ function renderBox(){
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
     <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1>${noTasks?'':`<div class="sub" style="color:var(--muted);font-size:.9rem">${pending} ${PLAN_KINDS.includes(k)?'جدول قائم':k==='spend'?'غير مُشترى':'مهمة قائمة'}</div>`}</div></div>
+    <div class="io-bar"><button class="io-btn" id="ioImp"><span class="ar">↑</span> استيراد</button><button class="io-btn ghost" id="ioExp"><span class="ar">↓</span> تصدير</button></div>
+    <input type="file" id="ioIn" multiple class="hidden">
     ${noTasks?'':quickBar(b.id)}
+    ${k==='appt' && b.preset!=='hospital' ? calPanel() : ''}
     ${specialPanel(b)}
     ${noTasks?'':`<div class="panel">
       <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
       <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا يوجد شيء بعد. اضغط المايك أو «＋ إضافة».</div>'}</div>
     </div>`}
+    ${filesPanel(b)}
   </div>`;
   $('#back').onclick=()=>{ view={name:'home'}; render(); };
   $('#bMore').onclick=()=>boxMenu(b.id);
   if(!noTasks){ bindQuick(b.id); $('#addTask').onclick=()=>openTaskForm({boxId:b.id}); bindTaskRows($('#taskList'), renderBox); }
   bindSpecial(b);
+  bindFiles(b);
+  if(k==='appt' && b.preset!=='hospital') bindCal();
 }
 
 function specialPanel(b){
@@ -2533,7 +2755,7 @@ function processAsk(){
   try{ await Backend.init(); }catch(e){ $('#app').innerHTML = `<div class="auth"><div class="logo">!</div><p class="c">تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد تحميل الصفحة.</p></div>`; return; }
   Backend.onAuth(u=>afterAuth(u));
   setInterval(tick, 20000);
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ tick(); driveSyncAll(); } else { flushSave(); lockVaults(); } });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ tick(); driveSyncAll(); calRefresh(true); } else { flushSave(); lockVaults(); } });
   window.addEventListener('pagehide', flushSave);
 })();
 </script>
