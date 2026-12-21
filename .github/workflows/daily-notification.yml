@@ -1,26 +1,18 @@
-# إشعار «مساعد» اليومي — مجاني على GitHub Actions (بلا Cloud Functions وبلا Blaze)
-# الموعد: 05:00 UTC = 8:00 صباحاً بتوقيت الرياض تقريباً (GitHub قد يؤخر الجدولة دقائق في أوقات الضغط)
-# يحتاج سراً واحداً: Settings ← Secrets and variables ← Actions ← FIREBASE_SERVICE_ACCOUNT_JSON
-# ⚠️ لا ترفع ملف JSON لحساب الخدمة إلى المستودع أبداً.
-name: إشعار مساعد اليومي
-
+name: Musaed daily notification
 on:
   schedule:
-    - cron: '0 5 * * *'
+    - cron: "0 5 \u002A \u002A \u002A"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'تجربة دون إرسال (تعرض الأعداد فقط)'
+        description: Dry run without sending
         type: boolean
         default: false
-
 permissions:
   contents: read
-
 concurrency:
   group: musaed-daily-notification
   cancel-in-progress: false
-
 jobs:
   send:
     runs-on: ubuntu-latest
@@ -33,37 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: إرسال ملخص مواعيد اليوم
+      - name: Send daily appointments summary
         run: node scripts/send-daily-notification.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
-ON لحساب الخدمة إلى المستودع أبداً.
-name: إشعار مساعد اليومي
-
-on:
-  schedule:
-    - cron: '0 5 * * *'
-  workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'تجربة دون إرسال (تعرض الأعداد فقط)'
-        type: boolean
-        default: false
-
-permissions:
-  contents: read
-
-concurrency:
-  group: musaed-daily-notification
-  cancel-in-progress: false
-
-jobs:
-  send:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: scripts
-   
