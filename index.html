@@ -1487,7 +1487,11 @@ function bindDrive(b){
     up.click();
   };
   if(up) up.onchange = async ()=>{
-    const list = [...up.files]; up.value = ''; if(!list.length) return; let ok = 0;
+    let list = [...up.files]; up.value = ''; if(!list.length) return;
+    const ex = await expandZips(list); list = ex.files;
+    if(ex.zips && list.length) toast('🗜️ فُكّت الحزمة', `${list.length} ملف من داخل ZIP`);
+    if(ex.failed.length) toast('تعذّر فك بعض الملفات', ex.failed.slice(0,3).join('، '), 'yellow');
+    if(!list.length) return; let ok = 0;
     for(const f of list){
       st.upload = {name:f.name, p:0}; rerenderDrive(b);
       const target = st.trail?.length ? st.trail[st.trail.length-1].id : dv.folderId;
@@ -1606,10 +1610,62 @@ function showPlayer(host, blob, type){
   const el = document.createElement(isVideo ? 'video' : 'audio'); el.className = 'player'; el.controls = true; el.setAttribute('playsinline','');
   el.src = URL.createObjectURL(blob); host.appendChild(el); el.play().catch(()=>{});
 }
+
+/* ---------------- فك ZIP تلقائياً عند الاستيراد (داخل المتصفح فقط) ---------------- */
+const ZIP_MIME = {pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',zip:'application/zip'};
+const isZipFile = f => /\.zip$/i.test(f.name||'') || /zip/i.test(f.type||'');
+async function unzipFiles(file){
+  const buf = await file.arrayBuffer(); const dv = new DataView(buf); const u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for(let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65536); i--){ if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+  if(eocd < 0) throw new Error('bad-zip');
+  const count = dv.getUint16(eocd + 10, true); let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8'); const out = []; const failed = [];
+  for(let n = 0; n < count; n++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true), extraLen = dv.getUint16(off + 30, true), commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const path = dec.decode(u8.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+    const base = path.split('/').filter(Boolean).pop() || '';
+    if(!base || path.endsWith('/') || path.includes('__MACOSX/') || base === '.DS_Store' || base === 'Thumbs.db' || base === 'desktop.ini') continue;
+    try{
+      if(dv.getUint32(localOff, true) !== 0x04034b50) throw new Error('bad-entry');
+      const lNameLen = dv.getUint16(localOff + 26, true), lExtraLen = dv.getUint16(localOff + 28, true);
+      const start = localOff + 30 + lNameLen + lExtraLen;
+      const comp = u8.subarray(start, start + compSize);
+      let blob;
+      if(method === 0) blob = new Blob([comp]);
+      else if(method === 8){
+        if(typeof DecompressionStream === 'undefined') throw new Error('no-deflate');
+        blob = await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      } else throw new Error('method-' + method);
+      const ext = (base.split('.').pop() || '').toLowerCase();
+      out.push(new File([blob], base, {type: ZIP_MIME[ext] || 'application/octet-stream'}));
+    }catch(e){ failed.push(base); }
+  }
+  return {files: out, failed};
+}
+async function expandZips(files){
+  const out = []; const failed = []; let zips = 0;
+  for(const f of files){
+    if(!isZipFile(f)){ out.push(f); continue; }
+    zips++;
+    try{ const r = await unzipFiles(f); out.push(...r.files); failed.push(...r.failed); if(!r.files.length && !r.failed.length) failed.push(f.name); }
+    catch(e){ failed.push(f.name); }
+  }
+  return {files: out, failed, zips};
+}
 async function importFiles(b, files){
   files = [...files]; if(!files.length) return;
-  if(isDriveBox(b)){ const up = $('#dUp'); if(up){ const dt = new DataTransfer(); files.forEach(f=>dt.items.add(f)); up.files = dt.files; up.dispatchEvent(new Event('change')); } return; }
   if(isSecretBox(b) && !isUnlocked(b)){ toast('القسم مقفل','افتحه بكلمة السر أولاً.'); return; }
+  const ex = await expandZips(files); files = ex.files;
+  if(ex.zips && files.length) toast('🗜️ فُكّت الحزمة', `${files.length} ملف من داخل ZIP`);
+  if(ex.failed.length) toast('تعذّر فك بعض الملفات', ex.failed.slice(0,3).join('، ') + (ex.failed.length>3 ? ` و${ex.failed.length-3} غيرها` : ''), 'yellow');
+  if(!files.length) return;
+  if(isDriveBox(b)){ const up = $('#dUp'); if(up){ const dt = new DataTransfer(); files.forEach(f=>dt.items.add(f)); up.files = dt.files; up.dispatchEvent(new Event('change')); } return; }
   let ok = 0; toast('↑ جارٍ الاستيراد', `${files.length} ملف`);
   for(const f of files){ try{ await LF.add(b, f); ok++; }catch(e){ toast('تعذّر حفظ ' + f.name, e?.name==='QuotaExceededError' ? 'مساحة التخزين في المتصفح ممتلئة.' : 'حاول مرة أخرى.', 'yellow'); } }
   if(ok) toast('✔ تم الاستيراد', `${ok} ملف في «${b.name}»`);
