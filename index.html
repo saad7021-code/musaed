@@ -147,14 +147,15 @@ a{color:var(--accent)}
 .bar>i{display:block;height:100%;background:var(--accent);border-radius:10px;transition:width .3s}
 .inline-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
 .inline-form .field{flex:1;min-width:120px;margin:0}
-.walk-hero{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;margin-bottom:12px}
-.walk-counter{background:linear-gradient(160deg,#1e9e57,#0f7a3d);color:#fff;border-radius:18px;padding:16px 20px;min-width:230px;flex:1;box-shadow:0 6px 18px rgba(15,122,61,.35);text-align:center}
-.walk-counter .wc-label{font-size:.95rem;opacity:.92;font-weight:700}
-.walk-counter .wc-steps{font-size:4.4rem;font-weight:900;line-height:1.15;letter-spacing:.5px}
+.walk-title{font-size:1.9rem;font-weight:900;margin:0 0 10px}
+.walk-counter{background:linear-gradient(160deg,#1e9e57,#0f7a3d);color:#fff;border-radius:14px;padding:18px 22px;width:100%;box-sizing:border-box;box-shadow:0 6px 18px rgba(15,122,61,.35);text-align:center;margin-bottom:12px}
+.walk-counter .wc-label{font-size:1rem;opacity:.92;font-weight:700}
+.walk-counter .wc-steps{font-size:4.6rem;font-weight:900;line-height:1.15;letter-spacing:.5px}
 .walk-counter .wc-unit{font-size:1.05rem;font-weight:700;opacity:.95}
-.walk-counter .wc-km{font-size:1.7rem;font-weight:800;margin-top:2px}
-.walk-counter .wc-meta{font-size:.8rem;opacity:.9;margin-top:8px;line-height:1.7}
-.walk-side{flex:1.4;min-width:230px;display:flex;flex-direction:column;justify-content:center}
+.walk-counter .wc-km{font-size:1.8rem;font-weight:800;margin-top:2px}
+.walk-counter .wc-meta{font-size:.85rem;opacity:.92;margin-top:8px;line-height:1.7}
+.walk-counter .bar{background:rgba(255,255,255,.28);max-width:520px;margin:12px auto 4px}
+.walk-counter .bar>i{background:#fff}
 .walk-hist{margin-top:6px}
 .walk-hist .wh-row{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--border,#e5e5e5);font-size:.95rem}
 .walk-hist .wh-row.today{background:#e7f6ec;border-radius:10px;font-weight:800}
@@ -2565,27 +2566,17 @@ function specialPanel(b){
     const mx = Math.max(goal, ...week.map(w=>w.rec?w.rec.steps:0));
     const prog = st.progress ? `<div class="warn ${st.progress.diff>=0?'info':''}">${st.progress.diff>=0?'📈':'📉'} تطوّر المشي: متوسط آخر ٧ أيام ${num(st.progress.last7.avgSteps)} خطوة يومياً، مقابل ${num(st.progress.prev7.avgSteps)} في السبعة قبلها (${st.progress.diff>=0?'+':''}${st.progress.diff}%).</div>`
       : `<div class="small-note">التطوّر: لا توجد بيانات كافية للمقارنة بعد (نحتاج أياماً مسجلة في الأسبوع الذي قبل الأخير).</div>`;
-    const last = days.length?days[days.length-1]:null;
-    const show = t || last;
     const hist = [...days].reverse().slice(0,14);
-    const est = show && x.est && x.est[show.date];
+    const est = t && x.est && x.est[today];
     return `<div class="panel">
-      <div class="walk-hero">
-        <div class="walk-counter">
-          <div class="wc-label">🚶 عدّاد خطوات ${t?'اليوم':'آخر يوم مسجل'}</div>
-          <div class="wc-steps">${show?num(show.steps):'—'}</div>
-          <div class="wc-unit">خطوة</div>
-          <div class="wc-km">${show?kmTxt(show.km):'— كم'}${est?' <span style="font-size:.85rem">(تقدير)</span>':''}</div>
-          <div class="wc-meta">📅 ${show?DAYS[parseYmd(show.date).getDay()]+' '+show.date:'لا توجد بيانات بعد'}<br>آخر تحديث: ${esc(x.healthAt||'—')}${x.healthSrc?'<br>المصدر: '+esc(x.healthSrc):''}</div>
-        </div>
-        <div class="walk-side">
-          <h2 style="margin:0 0 6px">المشي اليومي</h2>
-          ${t?`<div class="small-note" style="margin:0">هدف اليوم ${num(goal)} خطوة · أنجزت ${pct}%</div>
-          <div class="bar"><i style="width:${pct}%;${pct>=100?'background:var(--green)':''}"></i></div>
-          ${pct>=100?'<div class="empty" style="color:var(--green)">🎉 حققت هدف اليوم!</div>':`<div class="small-note">باقي لك ${num(goal-t.steps)} خطوة على هدف اليوم.</div>`}`
-          :`<div class="small-note" style="margin:0">لا توجد بيانات مشي لليوم (${today}) بعد، والعدّاد يعرض آخر قيمة مسجلة. أدخل خطوات اليوم تحت أو اضغط «تحديث من Drive».</div>`}
-          <div class="small-note">العدّاد يعرض آخر قيمة مدخلة أو مزامنة ووقتها، ولا يقرأ «صحتي» حياً من جوالك.</div>
-        </div>
+      <h2 class="walk-title">🚶 المشي اليومي</h2>
+      <div class="walk-counter">
+        <div class="wc-label">عدّاد خطوات اليوم · ${DAYS[parseYmd(today).getDay()]} ${today}</div>
+        <div class="wc-steps">${t?num(t.steps):'0'}</div>
+        <div class="wc-unit">خطوة</div>
+        <div class="wc-km">${t?kmTxt(t.km):'0 كم'}${est?' <span style="font-size:.85rem">(تقدير)</span>':''}</div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="wc-meta">${t?(pct>=100?'🎉 حققت هدف اليوم!':`هدف اليوم ${num(goal)} خطوة · أنجزت ${pct}% · باقي ${num(goal-t.steps)} خطوة`):`لم تصل بيانات اليوم بعد · هدف اليوم ${num(goal)} خطوة`}<br>آخر تحديث: ${esc(x.healthAt||'—')}${x.healthSrc?' · المصدر: '+esc(x.healthSrc):''}</div>
       </div>
       <div class="week">${week.map(w=>`<div class="d ${w.rec&&w.rec.steps>=goal?'ok':''}"><i style="height:${w.rec?Math.max(2,Math.round(w.rec.steps/mx*60)):0}px" title="${w.rec?num(w.rec.steps)+' خطوة':'لا توجد بيانات'}"></i>${DAYS[w.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
       <h3 style="margin:14px 0 6px">سجل الأيام السابقة</h3>
