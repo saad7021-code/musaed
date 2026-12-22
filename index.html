@@ -1052,6 +1052,13 @@ async function afterAuth(u){
       data.v9 = true; save();
       setTimeout(()=>toast('🏥 تقارير المستشفى','صار مربع المستشفى باسم «تقارير المستشفى» بأقسام للتقارير والدكاترة والوصفات. ملفاتك ومواعيدك كما هي.'), 1200);
     }
+    if(!data.v10){ /* تقارير المستشفى من Drive تلقائياً: مجلد خاص في حساب المستخدم، بلا بيانات في الكود */
+      data.boxes.filter(b=>kindOfBox(b)==='hospital').forEach(b=>{
+        b.extra = b.extra || {};
+        if(!b.extra.drive) b.extra.drive = {folderName:'تقارير المستشفى - الحبيب', folderId:null, private:true};
+      });
+      data.v10 = true; save();
+    }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
       data.v4 = true; save(); setTimeout(()=>toast('مربعات جديدة','أضفنا «زحمة الرياض» و«كتبي».'), 1600);
@@ -2389,12 +2396,17 @@ function hospitalPanel(b){
   const files = (lfState[b.id]?.list || []);
   const byCat = {reports:[], doctors:[], prescriptions:[]};
   files.forEach(f=>byCat[medFileCat(f.name)].push(f));
+  const dvFiles = ((driveState[b.id]?.files || b.extra?.drive?.cache?.files || [])).filter(f=>f.mimeType!==DRIVE_FOLDER);
+  const dvCat = {reports:[], doctors:[], prescriptions:[]};
+  dvFiles.forEach(f=>dvCat[medFileCat(f.name)].push(f));
+  const dvDoctors = [...new Set(dvFiles.map(f=>{ const p=String(f.name).replace(/\.pdf$/i,'').split(' - '); return p.length>2 ? p[p.length-1] : ''; }).filter(x=>x && !/^فاتورة/.test(x)))];
   const taskDoctors = [...new Set(data.tasks.filter(t=>t.boxId===b.id && t.person).map(t=>t.person))];
-  const sec = (key, icon, title, items, fileItems, ph) => `<div class="panel med-sec" data-sec="${key}"><h2>${icon} ${title} <span class="count">${items.length + fileItems.length}</span></h2>
+  const sec = (key, icon, title, items, fileItems, ph) => `<div class="panel med-sec" data-sec="${key}"><h2>${icon} ${title} <span class="count">${items.length + fileItems.length + (dvCat[key]?.length||0)}</span></h2>
+    ${(dvCat[key]||[]).length ? dvCat[key].map(f=>`<div class="fitem med-item" data-n="${esc(normTok(f.name))}"><div class="h"><span style="font-size:1.4rem">📄</span><div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">من Google Drive · ${fmtSize(f.size)}</div></div></div><div class="links">${f.webViewLink?`<a class="btn small" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">فتح ↗</a>`:''}<button class="btn small ghost" data-meddl="${esc(f.id)}">⬇️ تنزيل</button></div></div>`).join('') : ''}
     ${items.length ? items.map(it=>`<div class="fitem med-item" data-n="${esc(normTok(it.title+' '+(it.note||'')))}"><div class="h"><div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(it.title)}</b>${it.note?`<div class="small-note" style="margin:2px 0 0">${esc(it.note)}</div>`:''}${it.date?`<div class="small-note" style="margin:2px 0 0">📅 ${esc(it.date)}</div>`:''}</div>
       <button class="link" data-meddel="${key}:${it.id}" style="color:var(--red)">حذف</button></div></div>`).join('') : ''}
     ${fileItems.length ? fileItems.map(f=>`<div class="fitem med-item" data-n="${esc(normTok(f.name))}"><div class="h"><span style="font-size:1.4rem">${fileKind(f)[1]}</span><div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">ملف محفوظ في هذا المربع · ${fmtSize(f.size)} · ${fmtDateY.format(new Date(f.added))} — التصدير وتعديل الاسم والحذف من «ملفات القسم» تحت</div></div></div></div>`).join('') : ''}
-    ${!items.length && !fileItems.length ? '<div class="empty">لا يوجد شيء هنا بعد. استورد ملفاً بزر «↑ استيراد» فوق، أو أضف سطراً من تحت.</div>' : ''}
+    ${!items.length && !fileItems.length && !(dvCat[key]||[]).length ? '<div class="empty">لا يوجد شيء هنا بعد. استورد ملفاً بزر «↑ استيراد» فوق، أو أضف سطراً من تحت.</div>' : ''}
     <div class="inline-form">
       <label class="field" style="min-width:180px"><span>${title==='الدكاترة اللي راجعتهم'?'اسم الدكتور':'العنوان'}</span><input id="medT-${key}" placeholder="${ph}"></label>
       <label class="field"><span>ملاحظة (اختياري)</span><input id="medN-${key}" placeholder="المستشفى / التخصص / النتيجة"></label>
@@ -2407,14 +2419,17 @@ function hospitalPanel(b){
     <input class="search" id="medQ" style="margin:8px 0 0" placeholder="🔍 ابحث في التقارير والدكاترة والوصفات والملفات">
     <h3 style="margin:14px 0 6px">مصادر التقارير</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      ${srcCard('🏥','مستشفى الحبيب','تقاريرك ووصفاتك ومواعيدك من تطبيق الحبيب')}
+      <div class="fitem" style="flex:1;min-width:220px"><div class="h"><span style="font-size:1.6rem">🏥</span><div style="flex:1"><b>مستشفى الحبيب</b><div class="small-note" style="margin:2px 0 0">تقاريرك محفوظة في مجلد «تقارير المستشفى - الحبيب» في Google Drive الخاص بك وتظهر هنا تلقائياً</div></div><span class="chip ${driveOn()?'p-low':''}">${driveOn()?'✅ مرتبط عبر Drive':'⚪ Drive غير مرتبط'}</span></div>
+      ${driveOn()?`<div class="links"><button class="btn small ghost" id="medRef">${driveState[b.id]?.loading?'⏳ جارٍ التحديث…':'↻ تحديث من Drive'}</button></div><div class="small-note">آخر تحديث: ${driveLast(b)}${driveState[b.id]?.error?' · ⚠️ '+esc(driveState[b.id].error):''}</div>`
+        :`<div class="links"><button class="btn small" id="dConnect">🔗 ربط Google Drive لعرض تقاريرك</button></div>`}</div>
       ${srcCard('🩻','الشعاع الطبي','تقاريرك من تطبيق الشعاع الطبي (الاسم كما ذكرته، يحتاج تأكيداً)')}
     </div>
-    <div class="small-note">الربط الفعلي يحتاج تسجيل دخولك أنت في حسابك بالمستشفى، ولا يتم من هنا دون ذلك. حتى يتم الربط، استورد ملفات تقاريرك بزر «↑ استيراد» وستظهر مصنفة في أقسامها تحت.</div>
+    <div class="small-note">تقارير الحبيب تظهر هنا مباشرة من Drive حسابك دون استيراد يدوي، على الجوال والكمبيوتر. تحديثها من بوابة الحبيب يحتاج سحباً جديداً عند طلبك لأن البوابة تطلب رمز تحقق كل مرة. الاستيراد اليدوي وفك ZIP باقيان خياراً إضافياً.</div>
   </div>`
   + sec('reports','🩺','التقارير', m.reports, byCat.reports, 'مثال: تقرير أشعة الركبة')
   + sec('doctors','👨‍⚕️','الدكاترة اللي راجعتهم', m.doctors, byCat.doctors, 'مثال: د. فلان — عظام')
   + (taskDoctors.length ? `<div class="panel med-sec"><h2>👨‍⚕️ من مواعيدك</h2>${taskDoctors.map(d=>`<div class="fitem med-item" data-n="${esc(normTok(d))}"><b>${esc(d)}</b><div class="small-note" style="margin:2px 0 0">ظهر في مواعيد هذا المربع</div></div>`).join('')}</div>` : '')
+  + (dvDoctors.length ? `<div class="panel med-sec"><h2>👨‍⚕️ دكاترة الحبيب من تقاريرك <span class="count">${dvDoctors.length}</span></h2>${dvDoctors.map(d=>`<div class="fitem med-item" data-n="${esc(normTok(d))}"><b>${esc(d)}</b><div class="small-note" style="margin:2px 0 0">ظهر في ملفات مجلد Drive</div></div>`).join('')}</div>` : '')
   + sec('prescriptions','💊','الوصفات الطبية', m.prescriptions, byCat.prescriptions, 'مثال: وصفة الضغط — شهر');
 }
 function specialPanel(b){
@@ -2991,6 +3006,11 @@ function bindSpecial(b){
   if(k==='traffic') bindTraffic(b);
   if(k==='books'){ bindDrive(b); bindBooks(b); }
   if(k==='drive') bindDrive(b);
+  if(k==='hospital'){ bindDrive(b);
+    const mr=$('#medRef'); if(mr) mr.onclick=()=>{ const st=driveState[b.id]=driveState[b.id]||{q:'',sort:'date'}; st.at=0; driveRefresh(b,true); };
+    document.querySelectorAll('[data-meddl]').forEach(btn=>btn.onclick=async()=>{ const f=((driveState[b.id]?.files||b.extra?.drive?.cache?.files||[])).find(x=>x.id===btn.dataset.meddl); if(!f) return; btn.disabled=true; btn.textContent='⏳ جارٍ التنزيل…';
+      try{ saveBlob(await driveBlob(f)); toast('⬇️ تم التنزيل', f.name); }catch(e){ toast('تعذّر التنزيل', driveErr(e), 'yellow'); } btn.disabled=false; btn.textContent='⬇️ تنزيل'; });
+  }
   if(k==='weather'){
     const setCity = (name, lat, lon)=>{ x.city=name; x.lat=lat; x.lon=lon; delete wxMem[b.id]; safeDel('pa_wx_'+b.id); save(); renderBox(); fetchWeather(b, true); };
     document.querySelectorAll('[data-city]').forEach(bt=>bt.onclick=()=>{ const c=CITIES.find(z=>z[0]===bt.dataset.city); setCity(c[0],c[1],c[2]); });
