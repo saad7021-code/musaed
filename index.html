@@ -277,7 +277,7 @@ table.yr th{color:var(--muted);font-weight:500}
 /* أقساط مهدي */
 .mahdi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
 @media(max-width:480px){.mahdi-grid{grid-template-columns:repeat(4,1fr)}}
-.mahdi-cell{border:2px solid var(--line);background:#f3f1ea;color:var(--muted);border-radius:14px;padding:12px 4px;font-weight:800;font-size:1rem;cursor:default}
+.mahdi-cell{border:2px solid var(--line);background:#f3f1ea;color:var(--muted);border-radius:14px;padding:10px 4px;font-weight:800;font-size:.95rem;cursor:default;line-height:1.35}
 .mahdi-cell.paid{background:var(--green);border-color:var(--green);color:#fff}
 .mahdi-cell.next{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);cursor:pointer;animation:pulseG 1.6s infinite}
 .mahdi-cell small{display:block;font-size:.68rem;font-weight:700;margin-top:2px}
@@ -491,17 +491,23 @@ function touchActivity(){ lastActivity = Date.now(); }
 ['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev, touchActivity, {passive:true, capture:true}));
 setInterval(()=>{ if(Object.keys(Vault.keys).length && Date.now()-lastActivity > VAULT_IDLE_MS) lockVaults('قُفل تلقائياً بعد 3 دقائق بدون استخدام.'); }, 10000);
 let pendingDebt = null;
-/* أقساط مهدي: مربع مؤقت — 24 قسطاً، الاستحقاق 25 من كل شهر */
+/* أقساط مهدي: مربع مؤقت — 24 قسطاً بالأشهر من أغسطس 2026، الاستحقاق 28 من كل شهر */
+const MAHDI_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function mahdiExtra(b){ b.extra = b.extra || {}; const x=b.extra;
   x.total = Number(x.total)||24; x.paid = Math.max(0, Math.min(x.total, Number(x.paid)||0));
-  x.dueDay = Number(x.dueDay)||25; if(x.amount===undefined) x.amount='';
+  if(x.amount===undefined) x.amount='';
+  if(!x.v2){ /* تصحيح أبو خالد 2026-12-22: بدأت أغسطس 2026 وسدد حتى ديسمبر 2026 = 5، والاستحقاق 28 */
+    x.start = '2026-08'; x.dueDay = 28; if(x.paid < 5) x.paid = 5; x.v2 = true; }
+  x.start = x.start || '2026-08'; x.dueDay = Number(x.dueDay)||28;
   return x; }
+function mahdiMonth(x, i){ const [y,m] = String(x.start||'2026-08').split('-').map(Number);
+  const d = new Date(y, (m-1)+i, x.dueDay||28);
+  return {date:d, label: MAHDI_MONTHS[d.getMonth()] + ' ' + d.getFullYear()}; }
 function mahdiNextDue(x){
   if(x.paid >= x.total) return null;
   const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let due = new Date(now.getFullYear(), now.getMonth(), x.dueDay);
-  if(due < today) due = new Date(now.getFullYear(), now.getMonth()+1, x.dueDay);
-  return {date:due, days:Math.round((due-today)/86400000)};
+  const nm = mahdiMonth(x, x.paid);
+  return {date:nm.date, label:nm.label, days:Math.round((nm.date-today)/86400000)};
 }
 function newBoxFromPreset(p){
   const b = {id:uid(), preset:p.key, name:p.name, icon:p.icon, color:p.color, kind:p.kind||'list', hidden:false};
@@ -1026,12 +1032,16 @@ async function afterAuth(u){
     if(!data.v7){
       if(!data.boxes.some(b=>kindOfBox(b)==='mahdi')){
         const mb = {id:uid(), preset:'mahdi', name:'أقساط مهدي', icon:'🧾', color:'#e1efe4', kind:'mahdi', hidden:false,
-          extra:{total:24, paid:3, amount:'', dueDay:25}};
+          extra:{total:24, paid:5, amount:'', dueDay:28, start:'2026-08', v2:true}};
         const at = data.boxes.findIndex(b=>b.preset==='installments' || b.preset==='debts');
         data.boxes.splice(at>=0?at+1:data.boxes.length, 0, mb);
       }
       data.v7 = true; save();
-      setTimeout(()=>toast('مربع جديد','أضفنا «أقساط مهدي»: سددت 3 من 24، والتذكير يوم 25 من كل شهر.'), 1000);
+      setTimeout(()=>toast('مربع جديد','أضفنا «أقساط مهدي»: سددت 5 من 24، والتذكير يوم 28 من كل شهر.'), 1000);
+    }
+    if(!data.v8){ /* تصحيح أقساط مهدي: تثبيت paid=5 وdueDay=28 وبدء أغسطس 2026 في الحساب */
+      data.boxes.filter(b=>kindOfBox(b)==='mahdi').forEach(b=>mahdiExtra(b));
+      data.v8 = true; save();
     }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
@@ -1876,7 +1886,7 @@ function suggestions(){
   const conflicts = apptConflicts();
   let mahdi = null;
   const mb = data.boxes.find(b=>!b.hidden && kindOfBox(b)==='mahdi');
-  if(mb){ const x = mahdiExtra(mb); const nd = mahdiNextDue(x); if(nd && nd.days<=7) mahdi = {paid:x.paid, total:x.total, days:nd.days, date:nd.date}; }
+  if(mb){ const x = mahdiExtra(mb); const nd = mahdiNextDue(x); if(nd && nd.days<=7) mahdi = {paid:x.paid, total:x.total, days:nd.days, date:nd.date, label:nd.label}; }
   const wxAl = []; data.boxes.filter(b=>!b.hidden && kindOfBox(b)==='weather').forEach(b=>{ const w=wxCached(b); if(w) wxAlerts(w).forEach(a=>wxAl.push(a)); });
   return {overdue, nearestAppt, weekPays, debtRem, instNext, latePays, sp, prio, conflicts, wxAl, mahdi};
 }
@@ -1893,8 +1903,10 @@ function suggCard(){
   if(s.sp.month) lines.push(['🛍️', `مشتريات الشهر: <b>${money(s.sp.month)}</b> (اليوم ${money(s.sp.today)})`]);
   if(s.conflicts.length) lines.push(['⚡', `<b style="color:#a67c00">تعارض في المواعيد</b>: ${esc(s.conflicts[0][0].title)} و${esc(s.conflicts[0][1].title)}`]);
   if(s.mahdi) lines.push(['🧾', s.mahdi.days===0
-    ? `<b>اليوم قسط مهدي</b> رقم ${s.mahdi.paid+1} من ${s.mahdi.total} — سدده ثم لوّنه في مربع «أقساط مهدي»`
-    : `قسط مهدي رقم ${s.mahdi.paid+1} من ${s.mahdi.total} يستحق ${esc(dayLabel(s.mahdi.date))} (باقي ${s.mahdi.days} ${s.mahdi.days===1?'يوم':'أيام'})`]);
+    ? `<b>اليوم قسط مهدي</b> رقم ${s.mahdi.paid+1} من ${s.mahdi.total} (${esc(s.mahdi.label)}) — سدده ثم لوّنه في مربع «أقساط مهدي»`
+    : s.mahdi.days<0
+    ? `<b>قسط مهدي متأخر</b> رقم ${s.mahdi.paid+1} من ${s.mahdi.total} (${esc(s.mahdi.label)}) استحق ${esc(dayLabel(s.mahdi.date))}`
+    : `قسط مهدي رقم ${s.mahdi.paid+1} من ${s.mahdi.total} (${esc(s.mahdi.label)}) يستحق ${esc(dayLabel(s.mahdi.date))} (باقي ${s.mahdi.days} ${s.mahdi.days===1?'يوم':'أيام'})`]);
   s.wxAl.slice(0,2).forEach(a=>lines.push([a.icon, esc(a.text)]));
   const shown = collapsed ? lines.slice(0,2) : lines;
   return `<div class="panel sugg"><h2><span>✨ اقتراحات المساعد</span>${lines.length>2||s.prio.length?`<button class="toggle" id="suggT">${collapsed?'عرض الكل':'تصغير'}</button>`:''}</h2>
@@ -2029,7 +2041,7 @@ function boxTile(b){
   if(PLAN_KINDS.includes(k)){ const rem = tasks.filter(t=>t.plan).reduce((s,t)=>s+planStats(t.plan).remaining,0); meta = `المتبقي ${money(rem)}`; }
   if(k==='mahdi'){ const x=mahdiExtra(b); const nd=mahdiNextDue(x);
     meta = `سدد ${x.paid} من ${x.total} · باقي ${x.total-x.paid}`;
-    nx = nd ? `🧾 القسط القادم ${fmtDate.format(nd.date)}${nd.days===0?' — اليوم!':` (باقي ${nd.days} ${nd.days===1?'يوم':'أيام'})`}` : '🎉 اكتملت الأقساط'; }
+    nx = nd ? `🧾 القسط القادم ${nd.label} · ${fmtDate.format(nd.date)}${nd.days===0?' — اليوم!':nd.days<0?' — متأخر':` (باقي ${nd.days} ${nd.days===1?'يوم':'أيام'})`}` : '🎉 اكتملت الأقساط'; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
   if(k==='drive'){ const dv=b.extra?.drive||{}; const st=driveState[b.id];
     meta = dv.private ? '🔒 أوراق خاصة · من Google Drive' : `📁 مجلد «${esc(dv.folderName||'')}» في Drive`;
@@ -2296,14 +2308,14 @@ function specialPanel(b){
     const rem = mx.total - mx.paid; const pct = Math.round(mx.paid/mx.total*100);
     const amt = Number(mx.amount)||0;
     const cells = Array.from({length:mx.total},(_,i)=>{
-      const n=i+1, paid=n<=mx.paid, next=n===mx.paid+1;
-      return `<button class="mahdi-cell ${paid?'paid':next?'next':''}" ${next?'id="mahdiNext"':''} ${paid||!next?'disabled':''} aria-label="القسط ${n}${paid?' مسدد':next?' القادم':''}">${n}<small>${paid?'✓ مسدد':next?'اضغط بعد السداد':'—'}</small></button>`;
+      const n=i+1, paid=n<=mx.paid, next=n===mx.paid+1, mm=mahdiMonth(mx,i);
+      return `<button class="mahdi-cell ${paid?'paid':next?'next':''}" ${next?'id="mahdiNext"':''} ${paid||!next?'disabled':''} aria-label="قسط ${mm.label}${paid?' مسدد':next?' القادم':''}">${mm.label}<small>${paid?'✓ مسدد':next?'اضغط بعد السداد':'يستحق '+mx.dueDay+' '+mm.label.split(' ')[0]}</small></button>`;
     }).join('');
     return `<div class="panel"><h2>🧾 أقساط مهدي</h2>
       <div class="stat-row">
         <div class="stat"><div class="l">سددت</div><div class="v">${mx.paid} من ${mx.total}</div></div>
         <div class="stat"><div class="l">الباقي</div><div class="v">${rem} قسط</div></div>
-        <div class="stat"><div class="l">القسط القادم</div><div class="v" style="font-size:1.05rem">${nd?fmtDate.format(nd.date):'اكتملت 🎉'}</div>${nd?`<div class="l">${nd.days===0?'اليوم!':'باقي '+nd.days+' '+(nd.days===1?'يوم':'أيام')} · رقم ${mx.paid+1}</div>`:''}</div>
+        <div class="stat"><div class="l">القسط القادم</div><div class="v" style="font-size:1.05rem">${nd?fmtDate.format(nd.date):'اكتملت 🎉'}</div>${nd?`<div class="l">${nd.label} · ${nd.days===0?'اليوم!':nd.days<0?'متأخر':'باقي '+nd.days+' '+(nd.days===1?'يوم':'أيام')} · رقم ${mx.paid+1}</div>`:''}</div>
         ${amt?`<div class="stat"><div class="l">المتبقي الإجمالي</div><div class="v" style="font-size:1.05rem">${money(amt*rem)}</div><div class="l">القسط ${money(amt)}</div></div>`:''}
       </div>
       <div class="bar"><i style="width:${pct}%;background:var(--green)"></i></div>
@@ -2808,7 +2820,7 @@ function bindSpecial(b){
   }
   if(k==='mahdi'){
     const mx = mahdiExtra(b);
-    const pay = ()=>{ openModal(`<h3>تأكيد سداد القسط ${mx.paid+1}</h3><p style="color:var(--muted);margin-top:0">لوّن القسط رقم ${mx.paid+1} من ${mx.total} على أنه مسدد؟</p>
+    const pay = ()=>{ const lbl = mahdiMonth(mx, mx.paid).label; openModal(`<h3>تأكيد سداد قسط ${lbl}</h3><p style="color:var(--muted);margin-top:0">لوّن قسط ${lbl} (رقم ${mx.paid+1} من ${mx.total}) على أنه مسدد؟</p>
       <div class="actions"><button class="btn ghost" id="mNo">إلغاء</button><button class="btn" id="mYes">نعم، سدّدته</button></div>`, m=>{
       m.querySelector('#mNo').onclick=closeModal;
       m.querySelector('#mYes').onclick=()=>{ closeModal(); mx.paid=Math.min(mx.total, mx.paid+1); save();
@@ -2816,7 +2828,7 @@ function bindSpecial(b){
     }); };
     const pn=$('#mahdiNext'); if(pn) pn.onclick=pay;
     const pb=$('#mahdiPay'); if(pb) pb.onclick=pay;
-    const un=$('#mahdiUndo'); if(un) un.onclick=()=>{ openModal(`<h3>التراجع عن القسط ${mx.paid}</h3><p style="color:var(--muted);margin-top:0">يرجع القسط رقم ${mx.paid} غير مسدد؟</p>
+    const un=$('#mahdiUndo'); if(un) un.onclick=()=>{ const lbl = mahdiMonth(mx, mx.paid-1).label; openModal(`<h3>التراجع عن قسط ${lbl}</h3><p style="color:var(--muted);margin-top:0">يرجع قسط ${lbl} (رقم ${mx.paid}) غير مسدد؟</p>
       <div class="actions"><button class="btn ghost" id="mNo">إلغاء</button><button class="btn danger" id="mYes">نعم، تراجع</button></div>`, m=>{
       m.querySelector('#mNo').onclick=closeModal;
       m.querySelector('#mYes').onclick=()=>{ closeModal(); mx.paid=Math.max(0, mx.paid-1); save(); toast('تم التراجع', `سددت ${mx.paid} من ${mx.total}`); renderBox(); };

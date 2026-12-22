@@ -146,13 +146,22 @@ export function buildDigest(data, today, nowMs, tz = TZ) {
     if (e.allDay) { const s = String(e.start || '').slice(0, 10), en = String(e.end || '').slice(0, 10) || s; if (s <= today && (today < en || s === today)) items.push({ title: e.title || 'حدث', hm: '' }); }
     else { const z = zoned(new Date(e.start), tz); if (z.ymd === today) items.push({ title: e.title || 'حدث', hm: z.hm }); }
   }
-  // تذكير قسط مهدي: يوم 25 من كل شهر ما دامت الأقساط لم تكتمل
+  // تذكير قسط مهدي: يوم 28 من كل شهر، بالأشهر من أغسطس 2026، ما دامت الأقساط لم تكتمل
   let mahdiNote = '';
   const mb = (data.boxes || []).find(b => b && b.kind === 'mahdi');
-  if (mb && Number(today.slice(8, 10)) === (Number(mb.extra && mb.extra.dueDay) || 25)) {
-    const total = Number(mb.extra && mb.extra.total) || 24;
-    const paid = Math.max(0, Math.min(total, Number(mb.extra && mb.extra.paid) || 0));
-    if (paid < total) mahdiNote = ` · 🧾 اليوم قسط مهدي رقم ${paid + 1} من ${total}`;
+  if (mb) {
+    const ex = mb.extra || {};
+    const total = Number(ex.total) || 24;
+    let paid = Math.max(0, Math.min(total, Number(ex.paid) || 0));
+    if (!ex.v2 && paid < 5) paid = 5; // تصحيح 2026-12-22 قبل أن يفتح التطبيق ويحفظه
+    const dueDay = ex.v2 ? (Number(ex.dueDay) || 28) : 28;
+    const [sy, sm] = String(ex.start || '2026-08').split('-').map(Number);
+    if (paid < total) {
+      const due = new Date(Date.UTC(sy, (sm - 1) + paid, dueDay));
+      const dueYmd = due.toISOString().slice(0, 10);
+      const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+      if (today === dueYmd) mahdiNote = ` · 🧾 اليوم قسط مهدي رقم ${paid + 1} من ${total} (${MONTHS[due.getUTCMonth()]} ${due.getUTCFullYear()})`;
+    }
   }
   const ordered = [...items.filter(i => i.hm).sort((a, b) => a.hm.localeCompare(b.hm)), ...items.filter(i => !i.hm)];
   const calAt = data.calCache && data.calCache.at;
