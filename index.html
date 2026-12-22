@@ -86,6 +86,24 @@ a{color:var(--accent)}
 @keyframes pulseG{0%,100%{box-shadow:0 0 0 0 rgba(60,154,95,.45)}50%{box-shadow:0 0 0 9px rgba(60,154,95,0)}}
 .bg-red{background:var(--red)}.bg-yellow{background:var(--yellow)}.bg-green{background:var(--green)}
 
+
+/* تقويم شهري — مواعيدي */
+.mcal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mcal-head h2{margin:0;flex:1;text-align:center;font-size:1.15rem}
+.mcal-nav{border:1px solid var(--line);background:var(--card);border-radius:11px;width:38px;height:38px;font-size:1.05rem;color:var(--ink)}
+.mcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mcal-dow{text-align:center;font-size:.78rem;font-weight:700;color:var(--muted);padding:4px 0}
+.mcal-day{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:74px;padding:4px;text-align:right;vertical-align:top;cursor:pointer;overflow:hidden;font:inherit;color:var(--ink)}
+.mcal-day.out{opacity:.38}
+.mcal-day.today{border:2px solid var(--accent);background:#eef6f4}
+.mcal-day .dn{font-weight:800;font-size:.85rem;display:inline-block;min-width:22px;text-align:center}
+.mcal-day.today .dn{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px}
+.mcal-ev{display:block;font-size:.68rem;line-height:1.35;background:#dbe8f5;border-radius:5px;padding:1px 4px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcal-ev.g{background:#e1f2e7}
+.mcal-ev.done{opacity:.5;text-decoration:line-through}
+.mcal-more{display:block;font-size:.68rem;color:var(--muted);margin-top:2px;font-weight:700}
+@media(max-width:560px){.mcal-day{min-height:64px;padding:3px}.mcal-ev{font-size:.62rem}}
+
 /* tasks */
 .task{display:flex;gap:10px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
 .task:last-child{border-bottom:none}
@@ -1598,8 +1616,8 @@ function bindFiles(b){
 const calState = {loading:false, error:'', at:0, all:false, renewTried:false};
 const CAL_TZ = 'Asia/Riyadh';
 async function calFetch(){
-  const now = new Date(); const max = new Date(now.getTime() + 90*86400000);
-  const range = `timeMin=${encodeURIComponent(now.toISOString())}&timeMax=${encodeURIComponent(max.toISOString())}&timeZone=${encodeURIComponent(CAL_TZ)}`;
+  const now = new Date(); const min = new Date(now.getTime() - 62*86400000); const max = new Date(now.getTime() + 90*86400000);
+  const range = `timeMin=${encodeURIComponent(min.toISOString())}&timeMax=${encodeURIComponent(max.toISOString())}&timeZone=${encodeURIComponent(CAL_TZ)}`;
   // 1) قائمة التقويمات (إن سُمح بها) — وإلا التقويم الأساسي وحده
   let cals = [], listErr = null;
   try{
@@ -1654,7 +1672,7 @@ function rerenderCal(fromUi){
   if(view.name==='home'){ renderHome(); window.scrollTo(0,y); }
   else if(view.name==='box' && kindOfBox(boxById(view.id))==='appt'){ renderBox(); window.scrollTo(0,y); }
 }
-const calEvents = () => (data.calCache?.events||[]).filter(e=>{ const en = e.allDay ? parseYmd(e.end) : new Date(e.end||e.start); return en.getTime() > Date.now() - (e.allDay?0:0); });
+const calEvents = () => (data.calCache?.events||[]);
 function evRow(e, showDay){
   const st = evStart(e);
   return `<div class="ev" data-evlink="${esc(e.link)}"><span class="dot" style="background:${esc(e.color||'#3f7d77')}"></span><span class="tm">${e.allDay?'طوال اليوم':fmtTime(st)}</span>
@@ -1668,7 +1686,7 @@ function calPanel(){
   const myIds = new Set(data.tasks.filter(t=>t.gcalId).map(t=>t.gcalId));
   const ev = calEvents().filter(e=>!e.mine && !myIds.has(e.id));       // مواعيد مساعد تظهر في قائمة المهام فقط — بلا تكرار
   const lim = new Date(Date.now() + (calState.all ? 90 : 14)*86400000);
-  const shown = ev.filter(e=>evStart(e) < lim);
+  const shown = ev.filter(e=>evStart(e) < lim && evStart(e).getTime() > Date.now()-86400000);
   let lastDay = '', html = '';
   shown.forEach(e=>{ const d = ymd(evStart(e)); if(d!==lastDay){ html += `<div class="evday">${esc(dayLabel(evStart(e)))}</div>`; lastDay = d; } html += evRow(e); });
   const last = calState.at || data.calCache?.at;
@@ -1683,6 +1701,92 @@ function calPanel(){
     ${ev.length > shown.length || calState.all ? `<button class="link" id="calAll">${calState.all ? 'عرض 14 يوماً فقط' : `عرض 90 يوماً (${ev.length} حدث)`}</button>`:''}
   </div>`;
 }
+
+/* ---------------- تقويم شهري لمواعيدي ---------------- */
+const mcalState = {y:new Date().getFullYear(), m:new Date().getMonth(), mode:'cal'};
+const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function taskOnDay(t, ds){
+  if(!t.date) return false;
+  if(t.date===ds) return true;
+  if(!t.repeat || t.repeat==='once' || ds < t.date) return false;
+  const a=parseYmd(t.date), b=parseYmd(ds);
+  if(t.repeat==='daily') return true;
+  if(t.repeat==='weekly') return a.getDay()===b.getDay();
+  if(t.repeat==='monthly') return a.getDate()===b.getDate();
+  if(t.repeat==='yearly') return a.getDate()===b.getDate() && a.getMonth()===b.getMonth();
+  return false;
+}
+function dayItems(b, ds){
+  const local = data.tasks.filter(t=>t.boxId===b.id && taskOnDay(t,ds))
+    .map(t=>({kind:'task', t, title:t.title, time:t.time||'', sort:t.time||'99:99'}));
+  const myIds = new Set(data.tasks.filter(t=>t.gcalId).map(t=>t.gcalId));
+  const gev = gcalOn() ? calEvents().filter(e=>!e.mine && !myIds.has(e.id) && ymd(evStart(e))===ds)
+    .map(e=>({kind:'gev', e, title:e.title, time:e.allDay?'':hm(evStart(e)), sort:e.allDay?'00:00':hm(evStart(e))})) : [];
+  return local.concat(gev).sort((x,y)=>x.sort<y.sort?-1:1);
+}
+function monthCalPanel(b){
+  const {y,m} = mcalState;
+  const first = new Date(y,m,1), startDow = first.getDay();
+  const cells = [];
+  for(let i=0;i<42;i++){
+    const d = new Date(y,m,1-startDow+i), ds = ymd(d);
+    const items = dayItems(b, ds);
+    const shown = items.slice(0,3);
+    cells.push(`<button type="button" class="mcal-day ${d.getMonth()!==m?'out':''} ${ds===todayStr()?'today':''}" data-mday="${ds}">
+      <span class="dn">${d.getDate()}</span>
+      ${shown.map(it=>`<span class="mcal-ev ${it.kind==='gev'?'g':''} ${it.t?.done?'done':''}">${it.time?esc(fmtTime(new Date(ds+'T'+it.time)))+' ':''}${esc(it.title)}</span>`).join('')}
+      ${items.length>3?`<span class="mcal-more">+${items.length-3} مواعيد أخرى</span>`:''}
+    </button>`);
+    if(i>=35 && new Date(y,m,1-startDow+i+1).getMonth()!==m && (i+1)%7===0) break;
+  }
+  const last = calState.at || data.calCache?.at;
+  return `<div class="panel" id="mcalPanel">
+    <div class="mcal-head">
+      <button class="mcal-nav" id="mcalPrev" aria-label="الشهر السابق">›</button>
+      <h2>📅 ${MONTHS_AR[m]} ${y}</h2>
+      <button class="btn small ghost" id="mcalToday">اليوم</button>
+      <button class="mcal-nav" id="mcalNext" aria-label="الشهر التالي">‹</button>
+    </div>
+    <div class="mcal-grid">${DAYS.map(d=>`<div class="mcal-dow">${d}</div>`).join('')}${cells.join('')}</div>
+    <div class="small-note" style="margin-top:8px">اضغط أي يوم لعرض تفاصيل مواعيده وإضافة موعد له.${gcalOn()?` · مواعيد Google بالأخضر · ${calState.loading?'⏳ جارٍ جلب الأحداث من Google…':`آخر تحديث: ${last?esc(dayLabel(new Date(last))+' '+fmtTime(new Date(last))):'لم تُجلب بعد'}`}`:''}</div>
+    ${calState.error?`<div class="warn red">⚠️ ${esc(calState.error)}</div>`:''}
+    ${gcalOn() && !calState.loading && !gTokenValid([SC_CAL]) ? `<div class="warn info" style="display:flex;gap:8px;align-items:center"><span style="flex:1">يتطلب Google ضغطة واحدة كل جلسة لتحديث التقويم.</span><button class="btn small" id="calRenew">تحديث الآن</button></div>`:''}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn small" id="mcalAdd">＋ إضافة موعد</button>
+      ${gcalOn()?`<button class="btn small ghost" id="calRef" ${calState.loading?'disabled':''}>${calState.loading?'⏳ جارٍ الجلب…':'↻ تحديث تقويم Google'}</button>`:`<button class="btn small ghost" id="calConnect">📅 ربط تقويم Google</button>`}
+      <button class="btn small ghost" id="mcalMode">عرض القائمة</button>
+    </div>
+  </div>`;
+}
+function openDayDetail(b, ds){
+  const items = dayItems(b, ds);
+  const d = parseYmd(ds);
+  const local = items.filter(i=>i.kind==='task').map(i=>i.t);
+  const gev = items.filter(i=>i.kind==='gev').map(i=>i.e);
+  openModal(`<h3>📅 ${esc(DAYS[d.getDay()])} ${esc(fmtDateY.format(d))}</h3>
+    <div id="dayBody">
+    ${local.length?local.map(t=>taskRow(t)).join(''):''}
+    ${gev.length?gev.map(e=>evRow(e)).join(''):''}
+    ${!items.length?'<div class="empty">لا توجد مواعيد في هذا اليوم.</div>':''}
+    </div>
+    <div class="actions"><button class="btn ghost" id="dayNo">إغلاق</button><button class="btn" id="dayAdd">＋ إضافة موعد لهذا اليوم</button></div>`, m=>{
+    m.querySelector('#dayNo').onclick = closeModal;
+    m.querySelector('#dayAdd').onclick = ()=>{ closeModal(); openTaskForm({boxId:b.id, prefill:{boxRef:'id:'+b.id, date:ds, title:'', time:'', priority:'low', repeat:'once', remind:60}}); };
+    bindTaskRows(m.querySelector('#dayBody'), ()=>{ closeModal(); renderBox(); });
+    m.querySelectorAll('.ev[data-evlink]').forEach(el=>el.onclick=()=>{ if(el.dataset.evlink) window.open(el.dataset.evlink,'_blank','noopener'); });
+  });
+}
+function bindMonthCal(b){
+  const prev=$('#mcalPrev'), next=$('#mcalNext'), today=$('#mcalToday'), mode=$('#mcalMode'), add=$('#mcalAdd');
+  if(prev) prev.onclick=()=>{ mcalState.m--; if(mcalState.m<0){mcalState.m=11;mcalState.y--;} renderBox(); };
+  if(next) next.onclick=()=>{ mcalState.m++; if(mcalState.m>11){mcalState.m=0;mcalState.y++;} renderBox(); };
+  if(today) today.onclick=()=>{ const n=new Date(); mcalState.y=n.getFullYear(); mcalState.m=n.getMonth(); renderBox(); };
+  if(mode) mode.onclick=()=>{ mcalState.mode='list'; renderBox(); };
+  if(add) add.onclick=()=>openTaskForm({boxId:b.id});
+  document.querySelectorAll('[data-mday]').forEach(el=>el.onclick=()=>openDayDetail(b, el.dataset.mday));
+  bindCal();
+}
+
 function bindCal(){
   const c = $('#calConnect'); if(c) c.onclick = ()=>openGoogleConnect('cal');
   if(!gcalOn()) return;
@@ -2083,9 +2187,10 @@ function renderBox(){
     <div class="io-bar"><button class="io-btn" id="ioImp"><span class="ar">↑</span> استيراد</button><button class="io-btn ghost" id="ioExp"><span class="ar">↓</span> تصدير</button></div>
     <input type="file" id="ioIn" multiple class="hidden">
     ${noTasks?'':quickBar(b.id)}
-    ${k==='appt' && b.preset!=='hospital' ? calPanel() : ''}
+    ${k==='appt' && b.preset!=='hospital' && mcalState.mode==='cal' ? monthCalPanel(b) : ''}
+    ${k==='appt' && b.preset!=='hospital' && mcalState.mode!=='cal' ? calPanel() + '<div style="margin:0 0 12px"><button class="btn small ghost" id="mcalMode2">📅 عرض التقويم الشهري</button></div>' : ''}
     ${specialPanel(b)}
-    ${noTasks?'':`<div class="panel">
+    ${noTasks || (k==='appt' && b.preset!=='hospital' && mcalState.mode==='cal') ?'':`<div class="panel">
       <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
       <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا يوجد شيء بعد. اضغط المايك أو «＋ إضافة».</div>'}</div>
     </div>`}
@@ -2093,10 +2198,10 @@ function renderBox(){
   </div>`;
   $('#back').onclick=()=>{ view={name:'home'}; render(); };
   $('#bMore').onclick=()=>boxMenu(b.id);
-  if(!noTasks){ bindQuick(b.id); $('#addTask').onclick=()=>openTaskForm({boxId:b.id}); bindTaskRows($('#taskList'), renderBox); }
+  if(!noTasks){ bindQuick(b.id); const at=$('#addTask'); if(at) at.onclick=()=>openTaskForm({boxId:b.id}); bindTaskRows($('#taskList'), renderBox); }
   bindSpecial(b);
   bindFiles(b);
-  if(k==='appt' && b.preset!=='hospital') bindCal();
+  if(k==='appt' && b.preset!=='hospital'){ if(mcalState.mode==='cal') bindMonthCal(b); else { bindCal(); const mm=$('#mcalMode2'); if(mm) mm.onclick=()=>{ mcalState.mode='cal'; renderBox(); }; } }
 }
 
 
