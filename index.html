@@ -320,7 +320,7 @@ const PRESETS = [
   {key:'car', name:'صيانة السيارة وغيار الزيت', icon:'🚗', color:'#e0e6ee', kind:'car'},
   {key:'book', name:'قراءة كتاب', icon:'📖', color:'#efe7da', kind:'book'},
   {key:'walk', name:'المشي اليومي وعدد الخطوات', icon:'🚶', color:'#dff0e6', kind:'walk'},
-  {key:'hospital', name:'مواعيد المستشفى', icon:'🏥', color:'#f5dfe0', kind:'appt'},
+  {key:'hospital', name:'تقارير المستشفى', icon:'🏥', color:'#f5dfe0', kind:'hospital'},
   {key:'follow', name:'متابعة الجديد', icon:'🔎', color:'#e6eef3', kind:'follow'},
   {key:'weather', name:'المناخ', icon:'🌤️', color:'#dcebf6', kind:'weather'},
   {key:'sites', name:'مواقعي', icon:'🔗', color:'#e3efed', kind:'sites'},
@@ -518,6 +518,7 @@ function newBoxFromPreset(p){
   if(p.kind==='weather') b.extra = {city:'', lat:null, lon:null};
   if(p.kind==='books') b.extra = {books:[]};
   if(p.folder){ b.extra = b.extra || {}; b.extra.drive = {folderName:p.folder, folderId:null}; if(p.private) b.extra.drive.private = true; }
+  if(p.kind==='hospital') b.extra = {medical:{doctors:[],reports:[],prescriptions:[],sources:{habib:false,sha3a:false}}};
   if(p.kind==='sites') b.extra = {items: DEFAULT_SITES.map(([name,cat])=>({id:uid(), name, url:'', cat, pinned:false, created:Date.now()})), seeded:true, v2:true};
   return b;
 }
@@ -738,7 +739,7 @@ const BOX_WORDS = {
   car:{name:['صيانه السياره','غيار الزيت'], hint:['زيت','كفرات','ورشه','السياره']},
   book:{name:['قراءه كتاب','القراءه'], hint:['كتاب']},
   walk:{name:['المشي'], hint:['خطوات']},
-  hospital:{name:['مواعيد المستشفى','المستشفى','المستشفي'], hint:['دكتور','طبيب','عياده','مستوصف','الدكتور']},
+  hospital:{name:['تقارير المستشفى','مواعيد المستشفى','المستشفى','المستشفي'], hint:['دكتور','طبيب','عياده','مستوصف','الدكتور','تقرير','وصفه','وصفة']},
   follow:{name:['متابعه الجديد'], hint:[]},
   weather:{name:['المناخ','الطقس'], hint:[]},
   sites:{name:['مواقعي','المواقع'], hint:[]},
@@ -1005,7 +1006,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -1042,6 +1043,14 @@ async function afterAuth(u){
     if(!data.v8){ /* تصحيح أقساط مهدي: تثبيت paid=5 وdueDay=28 وبدء أغسطس 2026 في الحساب */
       data.boxes.filter(b=>kindOfBox(b)==='mahdi').forEach(b=>mahdiExtra(b));
       data.v8 = true; save();
+    }
+    if(!data.v9){ /* تقارير المستشفى: تغيير اسم «مواعيد المستشفى» دون حذف ملفاته أو مواعيده */
+      data.boxes.filter(b=>b.preset==='hospital' || b.name==='مواعيد المستشفى').forEach(b=>{
+        b.name = 'تقارير المستشفى'; b.kind = 'hospital'; b.preset = b.preset || 'hospital';
+        b.extra = b.extra || {}; b.extra.medical = b.extra.medical || {doctors:[],reports:[],prescriptions:[],sources:{habib:false,sha3a:false}};
+      });
+      data.v9 = true; save();
+      setTimeout(()=>toast('🏥 تقارير المستشفى','صار مربع المستشفى باسم «تقارير المستشفى» بأقسام للتقارير والدكاترة والوصفات. ملفاتك ومواعيدك كما هي.'), 1200);
     }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
@@ -1566,7 +1575,11 @@ const LF = {
     const k = Vault.keys[b.id]; if(!k) throw {error:'locked'};
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(r.iv)}, k.key, await r.blob.arrayBuffer()); const m = await Vault.decrypt(k.key, r.encMeta);
     return {blob:new Blob([pt], {type:m.type}), name:m.name, type:m.type}; },
-  async del(id){ await this.req((await this.st('readwrite')).delete(id)); }
+  async del(id){ await this.req((await this.st('readwrite')).delete(id)); },
+  async rename(b, id, name){ const r = await this.req((await this.st('readonly')).get(id)); if(!r || r.owner!==this.owner(b.id)) throw {error:'missing'};
+    if(r.enc){ const k = Vault.keys[b.id]; if(!k) throw {error:'locked'}; const m = await Vault.decrypt(k.key, r.encMeta); m.name = name; r.encMeta = await Vault.encrypt(k.key, k.salt, m); }
+    else r.name = name;
+    await this.req((await this.st('readwrite')).put(r)); }
 };
 try{ navigator.storage?.persist?.(); }catch(e){}
 const lfState = {};
@@ -1581,7 +1594,7 @@ function filesPanel(b){
     ${!st.loaded ? '<div class="empty">جارٍ التحميل…</div>' : list.length ? list.map(f=>{ const [kl, ki] = fileKind(f); const media = /^(audio|video)\//.test(f.mimeType) || /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma|mp4|m4v|mov|webm|3gp|mkv)$/i.test(f.name);
       return `<div class="fitem" data-lid="${esc(f.id)}"><div class="h" style="align-items:flex-start"><span style="font-size:1.8rem;line-height:1">${/^audio|\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma)$/i.test(f.mimeType||f.name)?'🎧':ki}</span>
         <div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">${esc(kl)} · ${fmtSize(f.size)} · ${fmtDateY.format(new Date(f.added))}</div></div></div>
-        <div class="links">${media?'<button class="btn small" data-lplay>▶ تشغيل</button>':''}<button class="btn small ghost" data-ldl>↓ تصدير</button><button class="btn small ghost" data-lshare>📤 إرسال</button>
+        <div class="links">${media?'<button class="btn small" data-lplay>▶ تشغيل</button>':''}<button class="btn small ghost" data-lren>✏️ تعديل الاسم</button><button class="btn small ghost" data-ldl>↓ تصدير</button><button class="btn small ghost" data-lshare>📤 إرسال</button>
           ${b.extra?.drive && driveOn() && b.extra.drive.folderId ? '<button class="btn small ghost" data-lup>☁️ انقل إلى Drive</button>':''}<button class="btn small ghost" data-ldel style="color:var(--red)">🗑️</button></div></div>`; }).join('')
       : `<div class="empty">لا توجد ملفات بعد. اضغط «↑ استيراد» واختر أي ملف: PDF، مستند، تلاوة، نشيد، فيديو…</div>`}
     <div class="small-note">${b.extra?.drive ? (driveOn() ? 'ملفات قديمة على هذا الجهاز — انقلها إلى Drive لتظهر في كل أجهزتك.' : 'ستُحفظ على هذا الجهاز حتى تربط Google Drive، وبعدها تنتقل لمجلدها.') : 'تُحفظ بصيغتها الأصلية على هذا الجهاز ولا تُرسل لأي جهة. تظهر على الجهاز الذي رفعتها منه فقط.'}</div>
@@ -1648,6 +1661,10 @@ function bindFiles(b){
       try{ const x = await LF.get(b, id); const res = await driveUpload(new File([x.blob], x.name, {type:x.type}), b.extra.drive.folderId, ()=>{}); await LF.del(id);
         const dv = b.extra.drive, ds = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'}; ds.files = [slimFile(res, dv.folderId), ...(ds.files || dv.cache?.files || [])]; dv.cache = {files: ds.files, at: Date.now()}; save();
         toast('☁️ نُقل إلى Drive', x.name); lfLoad(b); }catch(e){ up.disabled = false; up.textContent = '☁️ انقل إلى Drive'; toast('تعذّر النقل', driveErr(e), 'yellow'); } };
+    const rn = q('[data-lren]'); if(rn) rn.onclick = ()=>{ openModal(`<h3>✏️ تعديل اسم الملف</h3><label class="field"><span>الاسم الجديد</span><input id="rnName" value="${esc(f.name)}"></label><div class="actions"><button class="btn ghost" id="rnNo">إلغاء</button><button class="btn" id="rnGo">حفظ الاسم</button></div>`, m=>{
+      m.querySelector('#rnNo').onclick = closeModal;
+      m.querySelector('#rnGo').onclick = async ()=>{ const v = m.querySelector('#rnName').value.trim(); if(!v) return; try{ await LF.rename(b, id, v); closeModal(); toast('تم تعديل الاسم', v); lfLoad(b); }catch(e){ toast('تعذّر تعديل الاسم','حاول مرة أخرى.','yellow'); } };
+    }); };
     q('[data-ldel]').onclick = ()=>confirmBox('حذف الملف؟', `سيُحذف «${f.name}» من هذا الجهاز نهائياً.`, async ()=>{ await LF.del(id); toast('تم الحذف', f.name); lfLoad(b); });
   });
 }
@@ -2042,6 +2059,7 @@ function boxTile(b){
   if(k==='mahdi'){ const x=mahdiExtra(b); const nd=mahdiNextDue(x);
     meta = `سدد ${x.paid} من ${x.total} · باقي ${x.total-x.paid}`;
     nx = nd ? `🧾 القسط القادم ${nd.label} · ${fmtDate.format(nd.date)}${nd.days===0?' — اليوم!':nd.days<0?' — متأخر':` (باقي ${nd.days} ${nd.days===1?'يوم':'أيام'})`}` : '🎉 اكتملت الأقساط'; }
+  if(k==='hospital'){ const md=b.extra?.medical||{}; meta = `🩺 ${(md.reports||[]).length} تقرير · 👨‍⚕️ ${(md.doctors||[]).length} دكتور · 💊 ${(md.prescriptions||[]).length} وصفة`; if(!pending.length) nx='الحبيب والشعاع الطبي: غير مربوطين بعد'; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
   if(k==='drive'){ const dv=b.extra?.drive||{}; const st=driveState[b.id];
     meta = dv.private ? '🔒 أوراق خاصة · من Google Drive' : `📁 مجلد «${esc(dv.folderName||'')}» في Drive`;
@@ -2234,7 +2252,7 @@ function renderBox(){
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
-    <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1>${noTasks?'':`<div class="sub" style="color:var(--muted);font-size:.9rem">${pending} ${PLAN_KINDS.includes(k)?'جدول قائم':k==='spend'?'غير مُشترى':'مهمة قائمة'}</div>`}</div></div>
+    <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1>${noTasks?'':`<div class="sub" style="color:var(--muted);font-size:.9rem">${pending} ${PLAN_KINDS.includes(k)?'جدول قائم':k==='spend'?'غير مُشترى':k==='hospital'?'موعد قادم':'مهمة قائمة'}</div>`}</div></div>
     <div class="io-bar"><button class="io-btn" id="ioImp"><span class="ar">↑</span> استيراد</button><button class="io-btn ghost" id="ioExp"><span class="ar">↓</span> تصدير</button></div>
     <input type="file" id="ioIn" multiple class="hidden">
     ${noTasks?'':quickBar(b.id)}
@@ -2242,7 +2260,7 @@ function renderBox(){
     ${k==='appt' && b.preset!=='hospital' && mcalState.mode!=='cal' ? calPanel() + '<div style="margin:0 0 12px"><button class="btn small ghost" id="mcalMode2">📅 عرض التقويم الشهري</button></div>' : ''}
     ${specialPanel(b)}
     ${noTasks || (k==='appt' && b.preset!=='hospital' && mcalState.mode==='cal') ?'':`<div class="panel">
-      <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
+      <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':k==='hospital'?'📅 مواعيدي القادمة':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
       <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا يوجد شيء بعد. اضغط المايك أو «＋ إضافة».</div>'}</div>
     </div>`}
     ${filesPanel(b)}
@@ -2301,6 +2319,48 @@ async function walkFromDrive(x){
   return walkApply(x, payload, 'ملف «مشي.json» في Google Drive');
 }
 
+
+/* ---------------- تقارير المستشفى ---------------- */
+function medicalExtra(b){ b.extra = b.extra || {}; const m = b.extra.medical = b.extra.medical || {};
+  m.doctors = m.doctors||[]; m.reports = m.reports||[]; m.prescriptions = m.prescriptions||[];
+  m.sources = m.sources || {habib:false, sha3a:false}; return m; }
+function medFileCat(name){ const n = String(name||'');
+  if(/وصف|prescription|rx/i.test(n)) return 'prescriptions';
+  if(/دكتور|طبيب|doctor/i.test(n)) return 'doctors';
+  return 'reports'; }
+function hospitalPanel(b){
+  const m = medicalExtra(b);
+  const files = (lfState[b.id]?.list || []);
+  const byCat = {reports:[], doctors:[], prescriptions:[]};
+  files.forEach(f=>byCat[medFileCat(f.name)].push(f));
+  const taskDoctors = [...new Set(data.tasks.filter(t=>t.boxId===b.id && t.person).map(t=>t.person))];
+  const sec = (key, icon, title, items, fileItems, ph) => `<div class="panel med-sec" data-sec="${key}"><h2>${icon} ${title} <span class="count">${items.length + fileItems.length}</span></h2>
+    ${items.length ? items.map(it=>`<div class="fitem med-item" data-n="${esc(normTok(it.title+' '+(it.note||'')))}"><div class="h"><div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(it.title)}</b>${it.note?`<div class="small-note" style="margin:2px 0 0">${esc(it.note)}</div>`:''}${it.date?`<div class="small-note" style="margin:2px 0 0">📅 ${esc(it.date)}</div>`:''}</div>
+      <button class="link" data-meddel="${key}:${it.id}" style="color:var(--red)">حذف</button></div></div>`).join('') : ''}
+    ${fileItems.length ? fileItems.map(f=>`<div class="fitem med-item" data-n="${esc(normTok(f.name))}"><div class="h"><span style="font-size:1.4rem">${fileKind(f)[1]}</span><div style="flex:1;min-width:0"><b style="word-break:break-word">${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">ملف محفوظ في هذا المربع · ${fmtSize(f.size)} · ${fmtDateY.format(new Date(f.added))} — التصدير وتعديل الاسم والحذف من «ملفات القسم» تحت</div></div></div></div>`).join('') : ''}
+    ${!items.length && !fileItems.length ? '<div class="empty">لا يوجد شيء هنا بعد. استورد ملفاً بزر «↑ استيراد» فوق، أو أضف سطراً من تحت.</div>' : ''}
+    <div class="inline-form">
+      <label class="field" style="min-width:180px"><span>${title==='الدكاترة اللي راجعتهم'?'اسم الدكتور':'العنوان'}</span><input id="medT-${key}" placeholder="${ph}"></label>
+      <label class="field"><span>ملاحظة (اختياري)</span><input id="medN-${key}" placeholder="المستشفى / التخصص / النتيجة"></label>
+      <button class="btn" data-medadd="${key}">＋ إضافة</button>
+    </div></div>`;
+  const srcCard = (icon, name, note) => `<div class="fitem" style="flex:1;min-width:220px"><div class="h"><span style="font-size:1.6rem">${icon}</span><div style="flex:1"><b>${name}</b><div class="small-note" style="margin:2px 0 0">${note}</div></div><span class="chip">غير مربوط بعد</span></div>
+    <div class="links"><button class="btn small ghost" data-medlink="${name}">🔗 ربط الحساب</button></div></div>`;
+  return `<div class="panel"><h2>🏥 تقارير المستشفى</h2>
+    <div class="small-note">تقاريرك ودكاترتك ووصفاتك ومواعيدك القادمة في مكان واحد، محفوظة في حسابك وحدك ولا تُرسل لأي جهة. الملفات المستوردة تبقى على هذا الجهاز بصيغتها الأصلية.</div>
+    <input class="search" id="medQ" style="margin:8px 0 0" placeholder="🔍 ابحث في التقارير والدكاترة والوصفات والملفات">
+    <h3 style="margin:14px 0 6px">مصادر التقارير</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${srcCard('🏥','مستشفى الحبيب','تقاريرك ووصفاتك ومواعيدك من تطبيق الحبيب')}
+      ${srcCard('🩻','الشعاع الطبي','تقاريرك من تطبيق الشعاع الطبي (الاسم كما ذكرته، يحتاج تأكيداً)')}
+    </div>
+    <div class="small-note">الربط الفعلي يحتاج تسجيل دخولك أنت في حسابك بالمستشفى، ولا يتم من هنا دون ذلك. حتى يتم الربط، استورد ملفات تقاريرك بزر «↑ استيراد» وستظهر مصنفة في أقسامها تحت.</div>
+  </div>`
+  + sec('reports','🩺','التقارير', m.reports, byCat.reports, 'مثال: تقرير أشعة الركبة')
+  + sec('doctors','👨‍⚕️','الدكاترة اللي راجعتهم', m.doctors, byCat.doctors, 'مثال: د. فلان — عظام')
+  + (taskDoctors.length ? `<div class="panel med-sec"><h2>👨‍⚕️ من مواعيدك</h2>${taskDoctors.map(d=>`<div class="fitem med-item" data-n="${esc(normTok(d))}"><b>${esc(d)}</b><div class="small-note" style="margin:2px 0 0">ظهر في مواعيد هذا المربع</div></div>`).join('')}</div>` : '')
+  + sec('prescriptions','💊','الوصفات الطبية', m.prescriptions, byCat.prescriptions, 'مثال: وصفة الضغط — شهر');
+}
 function specialPanel(b){
   const x = b.extra || {}; const k = kindOfBox(b);
   if(k==='mahdi'){
@@ -2411,6 +2471,7 @@ function specialPanel(b){
       <div class="week">${days.map(x=>`<div class="d"><i style="height:${Math.round(x.v/mx*60)}px" title="${money(x.v)}"></i>${DAYS[x.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
     </div>`;
   }
+  if(k==='hospital') return hospitalPanel(b);
   if(k==='appt'){
     const c = apptConflicts().filter(([a,bb])=>a.boxId===b.id||bb.boxId===b.id);
     return c.length ? `<div class="panel"><h2>⚡ تعارض في المواعيد</h2>${c.map(([a,bb])=>`<div class="warn">«${esc(a.title)}» (${esc(dueText(a))}) و«${esc(bb.title)}» (${esc(dueText(bb))}) بينهما أقل من ساعة.</div>`).join('')}</div>` : '';
@@ -2834,6 +2895,18 @@ function bindSpecial(b){
       m.querySelector('#mYes').onclick=()=>{ closeModal(); mx.paid=Math.max(0, mx.paid-1); save(); toast('تم التراجع', `سددت ${mx.paid} من ${mx.total}`); renderBox(); };
     }); };
     $('#mahdiAmtSave').onclick=()=>{ mx.amount=$('#mahdiAmt').value; save(); toast('تم حفظ مبلغ القسط'); renderBox(); };
+  }
+  if(k==='hospital'){
+    const m = medicalExtra(b);
+    document.querySelectorAll('[data-medadd]').forEach(btn=>btn.onclick=()=>{ const key=btn.dataset.medadd;
+      const t=$('#medT-'+key).value.trim(); if(!t){ toast('اكتب العنوان أولاً'); return; }
+      m[key].unshift({id:uid(), title:t, note:$('#medN-'+key).value.trim(), date:todayStr()}); save(); toast('تمت الإضافة', t); renderBox(); });
+    document.querySelectorAll('[data-meddel]').forEach(btn=>btn.onclick=()=>{ const [key,id]=btn.dataset.meddel.split(':');
+      const it=(m[key]||[]).find(z=>z.id===id); confirmBox('حذف؟', `سيُحذف «${it?it.title:''}» من هذا القسم.`, ()=>{ m[key]=m[key].filter(z=>z.id!==id); save(); renderBox(); }); });
+    document.querySelectorAll('[data-medlink]').forEach(btn=>btn.onclick=()=>toast('🔗 ربط '+btn.dataset.medlink, 'الربط يحتاج تسجيل دخولك أنت في حسابك بالمستشفى أولاً، واسم التطبيق الدقيق. حتى يتم، استورد تقاريرك بزر «↑ استيراد».', 'yellow'));
+    const q=$('#medQ'); if(q) q.oninput=()=>{ const v=normTok(q.value);
+      document.querySelectorAll('.med-item').forEach(el=>el.classList.toggle('hidden', !!v && !el.dataset.n.includes(v)));
+      document.querySelectorAll('#filesPanel .fitem[data-lid]').forEach(el=>{ const nm=normTok(el.querySelector('b')?.textContent||''); el.classList.toggle('hidden', !!v && !nm.includes(v)); }); };
   }
   if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
   if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
