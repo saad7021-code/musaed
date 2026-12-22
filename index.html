@@ -281,6 +281,14 @@ table.yr th{color:var(--muted);font-weight:500}
 .mahdi-cell.paid{background:var(--green);border-color:var(--green);color:#fff}
 .mahdi-cell.next{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);cursor:pointer;animation:pulseG 1.6s infinite}
 .mahdi-cell small{display:block;font-size:.68rem;font-weight:700;margin-top:2px}
+
+/* مذكراتي */
+.mem-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+@media(max-width:480px){.mem-grid{grid-template-columns:repeat(4,1fr)}}
+.mem-cell{border:2px solid var(--line);background:var(--accent-soft);color:var(--ink);border-radius:14px;padding:10px 4px;font-weight:800;font-size:1rem;cursor:pointer;line-height:1.35}
+.mem-cell small{display:block;font-size:.68rem;font-weight:700;color:var(--muted);margin-top:2px}
+.mem-cell.empty-y{background:#f3f1ea;color:var(--muted);cursor:default;opacity:.65}
+.mem-ev{padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card);line-height:1.9}
 </style>
 </head>
 <body>
@@ -321,6 +329,7 @@ const PRESETS = [
   {key:'book', name:'قراءة كتاب', icon:'📖', color:'#efe7da', kind:'book'},
   {key:'walk', name:'المشي اليومي وعدد الخطوات', icon:'🚶', color:'#dff0e6', kind:'walk'},
   {key:'hospital', name:'تقارير المستشفى', icon:'🏥', color:'#f5dfe0', kind:'hospital'},
+  {key:'memoirs', name:'مذكراتي', icon:'📔', color:'#efe7da', kind:'memoirs'},
   {key:'follow', name:'متابعة الجديد', icon:'🔎', color:'#e6eef3', kind:'follow'},
   {key:'weather', name:'المناخ', icon:'🌤️', color:'#dcebf6', kind:'weather'},
   {key:'sites', name:'مواقعي', icon:'🔗', color:'#e3efed', kind:'sites'},
@@ -330,7 +339,7 @@ const PRESETS = [
   {key:'projects', name:'مشاريعي', icon:'🗂️', color:'#e6eef3'},
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true}
 ];
-const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi'];
+const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
 const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
@@ -1006,7 +1015,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -1058,6 +1067,15 @@ async function afterAuth(u){
         if(!b.extra.drive) b.extra.drive = {folderName:'تقارير المستشفى - الحبيب', folderId:null, private:true};
       });
       data.v10 = true; save();
+    }
+    if(!data.v11){ /* مذكراتي: مربع سنوات يقرأ ملف مذكراته من Drive حسابه، بلا أي بيانات في الكود */
+      if(!data.boxes.some(b=>kindOfBox(b)==='memoirs')){
+        const mb = {id:uid(), preset:'memoirs', name:'مذكراتي', icon:'📔', color:'#efe7da', kind:'memoirs', hidden:false, extra:{}};
+        const at = data.boxes.findIndex(b=>b.preset==='hospital');
+        data.boxes.splice(at>=0?at+1:data.boxes.length, 0, mb);
+      }
+      data.v11 = true; save();
+      setTimeout(()=>toast('📔 مذكراتي','أضفنا مربع «مذكراتي»: سنواتك مربعات صغيرة، اضغط أي سنة لترى أحداثها.'), 1400);
     }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
@@ -2123,6 +2141,8 @@ function boxTile(b){
     meta = `سدد ${x.paid} من ${x.total} · باقي ${x.total-x.paid}`;
     nx = nd ? `🧾 القسط القادم ${nd.label} · ${fmtDate.format(nd.date)}${nd.days===0?' — اليوم!':nd.days<0?' — متأخر':` (باقي ${nd.days} ${nd.days===1?'يوم':'أيام'})`}` : '🎉 اكتملت الأقساط'; }
   if(k==='hospital'){ const md=b.extra?.medical||{}; meta = `🩺 ${(md.reports||[]).length} تقرير · 👨‍⚕️ ${(md.doctors||[]).length} دكتور · 💊 ${(md.prescriptions||[]).length} وصفة`; if(!pending.length) nx='الحبيب والشعاع الطبي: غير مربوطين بعد'; }
+  if(k==='memoirs'){ const ms=memState[b.id]; const yrs=ms?.data?.years||[]; const ne=yrs.reduce((a,y)=>a+(y.events?.length||0),0);
+    meta = yrs.length ? `📔 ${yrs.filter(y=>y.events?.length).length} سنة · ${ne} حدث` : '📔 سنواتك مربعات صغيرة'; nx = !driveOn() ? 'اربط Google Drive لعرض مذكراتك' : yrs.length ? 'اضغط أي سنة لترى وين رحت ووين جيت' : 'افتح المربع لسحب مذكراتك من Drive'; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
   if(k==='drive'){ const dv=b.extra?.drive||{}; const st=driveState[b.id];
     meta = dv.private ? '🔒 أوراق خاصة · من Google Drive' : `📁 مجلد «${esc(dv.folderName||'')}» في Drive`;
@@ -2432,6 +2452,65 @@ function hospitalPanel(b){
   + (dvDoctors.length ? `<div class="panel med-sec"><h2>👨‍⚕️ دكاترة الحبيب من تقاريرك <span class="count">${dvDoctors.length}</span></h2>${dvDoctors.map(d=>`<div class="fitem med-item" data-n="${esc(normTok(d))}"><b>${esc(d)}</b><div class="small-note" style="margin:2px 0 0">ظهر في ملفات مجلد Drive</div></div>`).join('')}</div>` : '')
   + sec('prescriptions','💊','الوصفات الطبية', m.prescriptions, byCat.prescriptions, 'مثال: وصفة الضغط — شهر');
 }
+
+/* ---------------- مذكراتي: سنوات من ملف خاص في Drive حساب المستخدم ----------------
+   البيانات لا توجد في الكود المنشور أبداً؛ تُقرأ من ملف «مذكراتي.json» في Google Drive
+   الخاص بالمستخدم بعد تسجيل دخوله وربط Drive، فتظهر على الجوال والكمبيوتر. */
+const memState = {};
+async function memoirsFromDrive(){
+  const q = encodeURIComponent("name='مذكراتي.json' and trashed=false");
+  const res = await gdApi(`files?q=${q}&fields=${encodeURIComponent('files(id,name,modifiedTime)')}&orderBy=modifiedTime%20desc&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+  const f = (res.files||[])[0];
+  if(!f) throw {error:'memoirs-not-found'};
+  const r = await gdApi(`files/${f.id}?alt=media&supportsAllDrives=true`, {raw:true});
+  const payload = await r.json();
+  if(!payload || !Array.isArray(payload.years)) throw {error:'memoirs-bad'};
+  return payload;
+}
+function memoirsLoad(b, force){
+  const st = memState[b.id] = memState[b.id] || {q:'', year:null};
+  if(st.loading || (st.data && !force)) return;
+  if(!driveOn() || !gTokenValid([SC_DRIVE])) return;
+  st.loading = true; st.error = '';
+  memoirsFromDrive().then(d=>{ st.data = d; st.at = Date.now(); })
+    .catch(e=>{ st.error = e?.error==='memoirs-not-found' ? 'ما لقيت ملف «مذكراتي.json» في Drive حسابك بعد.' : 'تعذّر سحب مذكراتك من Drive: ' + driveErr(e); })
+    .finally(()=>{ st.loading = false; if(view.name==='box' && view.id===b.id && !$('#modal-root').innerHTML){ const y=window.scrollY; renderBox(); window.scrollTo(0,y); } });
+}
+function memoirsPanel(b){
+  const st = memState[b.id] = memState[b.id] || {q:'', year:null};
+  const head = `<div class="panel"><h2>📔 مذكراتي</h2>
+    <div class="small-note">سنواتك مربعات صغيرة: اضغط أي سنة لتعرف وش مكتوب فيها ووين رحت ووين جيت. مذكراتك محفوظة في Google Drive الخاص بك وحدك، ولا توجد في كود التطبيق.</div>`;
+  if(!driveOn()) return head + `<div class="warn info" style="margin-top:10px">اربط Google Drive مرة واحدة لتظهر مذكراتك هنا مباشرة على الجوال والكمبيوتر دون استيراد يدوي.</div>
+    <button class="btn block" id="memConnect" style="margin-top:10px">🔗 ربط Google Drive لعرض مذكراتي</button></div>`;
+  if(!st.data){
+    const needTok = !gTokenValid([SC_DRIVE]);
+    return head + (st.loading ? '<div class="empty" style="margin-top:10px">جارٍ سحب مذكراتك من Drive…</div>'
+      : st.error ? `<div class="warn red" style="margin-top:10px">⚠️ ${esc(st.error)}</div><button class="btn" id="memLoad" style="margin-top:10px">↻ حاول مرة ثانية</button>`
+      : `<button class="btn block" id="memLoad" style="margin-top:10px">${needTok?'🔗 تحديث دخول Google وعرض مذكراتي':'↻ سحب مذكراتي من Drive'}</button>`) + '</div>';
+  }
+  const years = st.data.years || [];
+  const q = normTok(st.q || '');
+  const search = `<input class="search" id="memQ" style="margin:10px 0 0" placeholder="🔍 ابحث بكلمة أو مكان أو شخص" value="${esc(st.q||'')}">
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small ghost" id="memRef">${st.loading?'⏳ جارٍ التحديث…':'↻ تحديث من Drive'}</button>
+    <span class="small-note" style="align-self:center">${years.filter(y=>y.events?.length).length} سنة فيها أحداث · ${years.reduce((a,y)=>a+(y.events?.length||0),0)} حدث${st.data.updated?' · آخر تحديث للملف '+esc(st.data.updated):''}</span></div>`;
+  if(q){
+    const hits = [];
+    years.forEach(y=>(y.events||[]).forEach(ev=>{ if(normTok(ev).includes(q) || String(y.year)===st.q.trim()) hits.push({year:y.year, ev}); }));
+    return head + search + `<h3 style="margin:14px 0 6px">نتائج البحث <span class="count">${hits.length}</span></h3>`
+      + (hits.length ? hits.map(h=>`<div class="mem-ev"><b>${h.year}هـ</b> · ${esc(h.ev)}</div>`).join('') : '<div class="empty">لا توجد نتائج مطابقة في مذكراتك.</div>')
+      + '</div>';
+  }
+  if(st.year){
+    const rec = years.find(y=>y.year===st.year) || {year:st.year, events:[]};
+    return head + search + `<div style="display:flex;gap:8px;align-items:center;margin-top:14px"><button class="btn small ghost" id="memBack">→ كل السنوات</button><h3 style="margin:0">${rec.year}هـ <span class="count">${rec.events.length} حدث</span></h3></div>`
+      + (rec.events.length ? rec.events.map(ev=>`<div class="mem-ev">${esc(ev)}</div>`).join('') : '<div class="empty" style="margin-top:10px">لا أحداث مسجلة في هذه السنة في ملفك.</div>')
+      + '</div>';
+  }
+  return head + search + `<div class="mem-grid">${years.map(y=>{
+      const n = y.events?.length || 0;
+      return `<button class="mem-cell ${n?'':'empty-y'}" data-memyear="${y.year}" ${n?'':'disabled'}>${y.year}هـ<small>${n?n+' حدث':'لا أحداث'}</small></button>`;
+    }).join('')}</div></div>`;
+}
 function specialPanel(b){
   const x = b.extra || {}; const k = kindOfBox(b);
   if(k==='mahdi'){
@@ -2543,6 +2622,7 @@ function specialPanel(b){
     </div>`;
   }
   if(k==='hospital') return hospitalPanel(b);
+  if(k==='memoirs') return memoirsPanel(b);
   if(k==='appt'){
     const c = apptConflicts().filter(([a,bb])=>a.boxId===b.id||bb.boxId===b.id);
     return c.length ? `<div class="panel"><h2>⚡ تعارض في المواعيد</h2>${c.map(([a,bb])=>`<div class="warn">«${esc(a.title)}» (${esc(dueText(a))}) و«${esc(bb.title)}» (${esc(dueText(bb))}) بينهما أقل من ساعة.</div>`).join('')}</div>` : '';
@@ -2978,6 +3058,18 @@ function bindSpecial(b){
     const q=$('#medQ'); if(q) q.oninput=()=>{ const v=normTok(q.value);
       document.querySelectorAll('.med-item').forEach(el=>el.classList.toggle('hidden', !!v && !el.dataset.n.includes(v)));
       document.querySelectorAll('#filesPanel .fitem[data-lid]').forEach(el=>{ const nm=normTok(el.querySelector('b')?.textContent||''); el.classList.toggle('hidden', !!v && !nm.includes(v)); }); };
+  }
+  if(k==='memoirs'){
+    const st = memState[b.id] = memState[b.id] || {q:'', year:null};
+    const cn = $('#memConnect'); if(cn) cn.onclick = ()=>openDriveConnect(b);
+    const ld = $('#memLoad'); if(ld) ld.onclick = ()=>{ if(gTokenValid([SC_DRIVE])) memoirsLoad(b, true);
+      else { ld.disabled = true; ld.textContent = '⏳ جارٍ الدخول…'; loadGis().then(()=>gToken([SC_DRIVE])).then(()=>{ memoirsLoad(b, true); renderBox(); }).catch(e=>{ toast('تعذّر الدخول إلى Drive', driveErr(e), 'yellow'); renderBox(); }); } };
+    const rf = $('#memRef'); if(rf) rf.onclick = ()=>{ if(gTokenValid([SC_DRIVE])){ memoirsLoad(b, true); renderBox(); }
+      else loadGis().then(()=>gToken([SC_DRIVE])).then(()=>{ memoirsLoad(b, true); renderBox(); }).catch(e=>toast('تعذّر الدخول إلى Drive', driveErr(e), 'yellow')); };
+    const q = $('#memQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#memQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
+    document.querySelectorAll('[data-memyear]').forEach(bt=>bt.onclick = ()=>{ st.year = +bt.dataset.memyear; renderBox(); window.scrollTo(0,0); });
+    const bk = $('#memBack'); if(bk) bk.onclick = ()=>{ st.year = null; renderBox(); };
+    if(driveOn() && gTokenValid([SC_DRIVE]) && !st.data && !st.loading) memoirsLoad(b);
   }
   if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
   if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
