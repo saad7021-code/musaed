@@ -300,8 +300,20 @@ table.yr th{color:var(--muted);font-weight:500}
 @media(max-width:480px){.mem-grid{grid-template-columns:repeat(4,1fr)}}
 .mem-cell{border:2px solid var(--line);background:var(--accent-soft);color:var(--ink);border-radius:14px;padding:10px 4px;font-weight:800;font-size:1rem;cursor:pointer;line-height:1.35}
 .mem-cell small{display:block;font-size:.68rem;font-weight:700;color:var(--muted);margin-top:2px}
-.mem-cell.empty-y{background:#f3f1ea;color:var(--muted);cursor:default;opacity:.65}
+.mem-cell.empty-y{background:#f3f1ea;color:var(--muted);opacity:.75}
 .mem-ev{padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card);line-height:1.9}
+.mem-ev .mem-meta{color:var(--muted);font-size:.82rem;margin-top:4px;line-height:1.6}
+.mem-ev .mem-acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.mem-add{border:2px solid var(--accent-soft);background:var(--accent-soft);border-radius:16px;padding:14px;margin-top:12px}
+.mem-add h3{margin:0 0 4px}
+.mem-add textarea{width:100%;min-height:86px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none;font-size:16px;line-height:1.8;resize:vertical}
+.mem-add textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.mem-add-row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.mem-mic{flex:none;width:64px;height:64px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(63,125,119,.35);cursor:pointer}
+.mem-mic svg{width:30px;height:30px}
+.mem-mic.on{background:var(--red);animation:micP 1.2s infinite}
+.mem-rec-status{flex:1;min-width:180px;color:var(--muted);line-height:1.7}
+.mem-rec-status.live{color:var(--red);font-weight:800}
 
 /* السفر */
 .trip-card{padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--card);line-height:1.8}
@@ -1224,7 +1236,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-22.6';
+const APP_VERSION = '2026-12-22.7';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2177,8 +2189,8 @@ function boxTile(b){
     meta = `سدد ${x.paid} من ${x.total} · باقي ${x.total-x.paid}`;
     nx = nd ? `🧾 القسط القادم ${nd.label} · ${fmtDate.format(nd.date)}${nd.days===0?' — اليوم!':nd.days<0?' — متأخر':` (باقي ${nd.days} ${nd.days===1?'يوم':'أيام'})`}` : '🎉 اكتملت الأقساط'; }
   if(k==='hospital'){ const md=b.extra?.medical||{}; meta = `🩺 ${(md.reports||[]).length} تقرير · 👨‍⚕️ ${(md.doctors||[]).length} دكتور · 💊 ${(md.prescriptions||[]).length} وصفة`; if(!pending.length) nx='الحبيب والشعاع الطبي: غير مربوطين بعد'; }
-  if(k==='memoirs'){ const ms=memState[b.id]; const yrs=ms?.data?.years||[]; const ne=yrs.reduce((a,y)=>a+(y.events?.length||0),0);
-    meta = yrs.length ? `📔 ${yrs.filter(y=>y.events?.length).length} سنة · ${ne} حدث` : '📔 سنواتك مربعات صغيرة'; nx = yrs.length ? 'اضغط أي سنة لترى وين رحت ووين جيت' : 'افتح المربع لعرض سنواتك'; }
+  if(k==='memoirs'){ const ms=memState[b.id]; const yrs=ms?.data?.years||[]; const ne=yrs.reduce((a,y)=>a+(y.events?.length||0),0) + (Array.isArray(data.memoirEntries)?data.memoirEntries.length:0);
+    meta = yrs.length ? `📔 ${yrs.length} سنة · ${ne} حدث` : '📔 سنواتك مربعات صغيرة'; nx = '🎤 سجّل حدثاً بصوتك أو اضغط أي سنة'; }
   if(k==='travel'){ const ts=travelState[b.id]; const tr=ts?.data?.trips||[]; const up=tr.filter(t=>travelIsUpcoming(t)).length;
     meta = tr.length ? `✈️ ${tr.length} رحلة · ${new Set(tr.map(t=>t.country).filter(Boolean)).size} دولة` : '✈️ رحلاتك من Booking';
     nx = !driveOn() ? 'اربط Google Drive لعرض رحلاتك' : up ? `القادمة: ${up} رحلة` : tr.length ? 'افتح المربع لرحلاتك القديمة' : 'افتح المربع لسحب رحلاتك من Drive'; }
@@ -2582,36 +2594,166 @@ function memoirsAutoOpen(b){
   }).catch(()=>{ st.error = 'تعذّر فتح مذكراتك تلقائياً، اضغط «حاول مرة ثانية» أو أخبر همام.'; })
   .finally(()=>{ st.loading = false; if(view.name==='box' && view.id===b.id) renderBox(); });
 }
+
+/* أحداث مذكرات جديدة يسجلها صاحب الحساب صوتاً أو كتابة.
+   تُحفظ في حسابه نفسه data.memoirEntries داخل JSON حسابه في Firestore
+   (users/{uid})، فتظهر على الجوال وكمبيوتر المكتب وتبقى بعد إعادة الفتح.
+   الأحداث الأصلية المشفرة لا تُعدّل أبداً؛ الجديدة تُدمج معها في العرض والبحث فقط. */
+const MEM_HIJRI_MONTHS = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+function memoirEntries(){
+  if(!Array.isArray(data.memoirEntries)) data.memoirEntries = [];
+  return data.memoirEntries.filter(e=>e && e.id && Number(e.year) && String(e.text||'').trim());
+}
+function memoirHijriParts(date){
+  try{
+    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-nu-latn',{day:'numeric',month:'numeric',year:'numeric',timeZone:'Asia/Riyadh'}).formatToParts(date);
+    const get = t => Number((parts.find(x=>x.type===t)||{}).value);
+    const day=get('day'), month=get('month'), year=get('year');
+    if(day && month && year) return {day, month, year, label:`${day} ${MEM_HIJRI_MONTHS[month-1]||''} ${year}هـ`};
+  }catch(e){}
+  return {day:date.getDate(), month:date.getMonth()+1, year:1448, label:''};
+}
+function memoirNowStamp(){
+  const now = new Date();
+  const hijri = memoirHijriParts(now);
+  const gregorian = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Riyadh'}).format(now);
+  const time = new Intl.DateTimeFormat('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'}).format(now);
+  return {year:hijri.year, hijri:hijri.label, gregorian, time, createdAt:now.getTime()};
+}
+function memoirMergedYears(baseYears){
+  const map = new Map();
+  (baseYears||[]).forEach(y=>{
+    const year = Number(y.year); if(!year) return;
+    map.set(year, {year, events:(y.events||[]).map(text=>({text:String(text), original:true}))});
+  });
+  memoirEntries().slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(e=>{
+    const year = Number(e.year);
+    if(!map.has(year)) map.set(year, {year, events:[]});
+    map.get(year).events.push({id:e.id, text:String(e.text), hijri:e.hijri||'', gregorian:e.gregorian||'', time:e.time||'', createdAt:e.createdAt||0, source:e.source||'', original:false});
+  });
+  return [...map.values()].sort((a,b)=>a.year-b.year);
+}
+function memoirEventHtml(ev, year){
+  const meta = ev.original ? '' : `<div class="mem-meta">🗓 ${esc(ev.hijri||((year||'')+'هـ'))}${ev.gregorian?' · '+esc(ev.gregorian):''}${ev.time?' · '+esc(ev.time):''}${ev.source==='voice'?' · 🎤 سُجل بالصوت':' · ✍️ سُجل كتابة'}</div>
+    <div class="mem-acts"><button class="btn small ghost" data-memedit="${esc(ev.id)}">✏️ تعديل</button><button class="btn small danger" data-memdel="${esc(ev.id)}">🗑 حذف</button></div>`;
+  return `<div class="mem-ev">${year?`<b>${year}هـ</b> · `:''}${esc(ev.text)}${meta}</div>`;
+}
+function memoirAddHtml(st){
+  const target = Number(st.year) || memoirNowStamp().year;
+  const supported = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  return `<div class="mem-add">
+    <h3>🎤 سجّل حدثاً جديداً في ${target}هـ</h3>
+    <div class="small-note" style="margin:0 0 10px">اضغط الميكروفون وقل الحدث، مثل: «سافرنا اليوم إلى كذا وصار كذا». سيظهر كلامك مكتوباً هنا لتراجعه وتعدله قبل الحفظ، ويُحفظ في مربع سنة ${target}هـ بتاريخ اليوم الهجري والميلادي ووقت التسجيل.</div>
+    <textarea id="memText" placeholder="اكتب الحدث هنا، أو اضغط الميكروفون وتكلّم…">${esc(st.draft||'')}</textarea>
+    <div class="mem-add-row">
+      <button class="mem-mic ${st.recording?'on':''}" id="memMic" aria-label="تسجيل حدث بالصوت">${MIC_SVG}</button>
+      <div class="mem-rec-status ${st.recording?'live':''}" id="memRecStatus">${st.recording?'● أستمع الآن… تكلّم، واضغط الميكروفون مرة ثانية للإيقاف':supported?'اضغط الميكروفون وابدأ الكلام، ثم راجع النص واحفظه.':'متصفحك لا يدعم التعرف الصوتي داخل الصفحة؛ اكتب الحدث هنا، أو اضغط الخانة واستخدم مايك لوحة مفاتيح الجوال للإملاء.'}</div>
+      <button class="btn" id="memSave">حفظ الحدث في ${target}هـ</button>
+    </div>
+  </div>`;
+}
+async function memoirPersist(){
+  clearTimeout(saveTimer); saveTimer = null;
+  try{ await persist(); return true; }
+  catch(e){ toast('تعذّر الحفظ في حسابك','تحقق من الاتصال ثم اضغط حفظ مرة ثانية.'); save(); return false; }
+}
+async function memoirSaveEntry(b, source){
+  const st = memState[b.id] = memState[b.id] || {q:'', year:null};
+  const text = String($('#memText')?.value || st.draft || '').trim();
+  if(!text){ toast('اكتب أو سجّل الحدث أولاً','اضغط الميكروفون وتكلّم، أو اكتب الحدث في الخانة.'); return; }
+  const stamp = memoirNowStamp();
+  const year = Number(st.year) || stamp.year;
+  const entry = {id:uid(), year, text, hijri:stamp.hijri, gregorian:stamp.gregorian, time:stamp.time, createdAt:stamp.createdAt, source:source||st.lastSource||'text'};
+  data.memoirEntries = memoirEntries(); data.memoirEntries.push(entry);
+  st.draft = ''; st.lastSource = ''; st.q = ''; st.year = year;
+  const ok = await memoirPersist();
+  toast(ok?'تم حفظ الحدث 📔':'حُفظ على الجهاز وسيُرفع لحسابك', `في مربع ${year}هـ بتاريخ ${stamp.hijri}.`); renderBox();
+}
+function memoirStartVoice(b){
+  const st = memState[b.id] = memState[b.id] || {q:'', year:null};
+  const ta = $('#memText'), mic = $('#memMic'), status = $('#memRecStatus');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    if(status) status.textContent = 'متصفحك لا يدعم التعرف الصوتي داخل الصفحة؛ اكتب الحدث هنا، أو اضغط الخانة واستخدم مايك لوحة مفاتيح الجوال للإملاء.';
+    if(ta) ta.focus();
+    return;
+  }
+  if(st.recording && st.recog){ try{ st.recog.stop(); }catch(e){} return; }
+  const base = String(ta?.value || st.draft || '').trim();
+  let finalText = '', lastText = '';
+  const recog = new SR(); st.recog = recog;
+  recog.lang = 'ar-SA'; recog.interimResults = true; recog.continuous = true; recog.maxAlternatives = 1;
+  recog.onresult = e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript; }
+    lastText = (finalText + interim).trim();
+    st.draft = [base, lastText].filter(Boolean).join(base && lastText ? ' ' : '');
+    st.lastSource = 'voice';
+    if(ta) ta.value = st.draft;
+  };
+  recog.onerror = e=>{
+    const msgs = {'not-allowed':'الميكروفون غير مسموح؛ اسمح للموقع باستخدامه من إعدادات المتصفح، أو اكتب الحدث.','service-not-allowed':'خدمة التعرف الصوتي غير مسموحة في هذا المتصفح؛ اكتب الحدث أو استخدم مايك لوحة المفاتيح.','no-speech':'لم أسمع شيئاً؛ اضغط الميكروفون وتكلّم بوضوح.','network':'التعرف الصوتي يحتاج إنترنت؛ تحقق من الاتصال أو اكتب الحدث.','audio-capture':'تعذّر الوصول إلى الميكروفون؛ تحقق من صلاحيات الجوال أو اكتب الحدث.'};
+    if(status && e.error!=='aborted') status.textContent = msgs[e.error] || 'تعذّر التعرف على الصوت؛ اكتب الحدث بدلاً من ذلك.';
+  };
+  recog.onend = ()=>{
+    st.recording = false; st.recog = null;
+    if(mic) mic.classList.remove('on');
+    if(status){ status.classList.remove('live'); status.textContent = String(st.draft||'').trim() ? 'هذا كلامك مكتوباً؛ راجعه وعدّله إن احتجت، ثم اضغط «حفظ الحدث».' : 'اضغط الميكروفون وابدأ الكلام، ثم راجع النص واحفظه.'; }
+    if(ta) ta.focus();
+  };
+  try{
+    recog.start(); st.recording = true;
+    if(mic) mic.classList.add('on');
+    if(status){ status.classList.add('live'); status.textContent = '● أستمع الآن… تكلّم، واضغط الميكروفون مرة ثانية للإيقاف'; }
+  }catch(e){ if(status) status.textContent = 'تعذّر تشغيل الميكروفون؛ اكتب الحدث بدلاً من ذلك.'; }
+}
+function memoirEditEntry(b, id){
+  const entry = memoirEntries().find(e=>e.id===id); if(!entry) return;
+  openModal(`<h3>✏️ تعديل حدث ${entry.year}هـ</h3>
+    <div class="small-note" style="margin-bottom:10px">🗓 ${esc(entry.hijri||'')}${entry.gregorian?' · '+esc(entry.gregorian):''}${entry.time?' · '+esc(entry.time):''}</div>
+    <label class="field"><span>نص الحدث</span><textarea id="memEditText" rows="5">${esc(entry.text)}</textarea></label>
+    <div class="err" id="memEditErr"></div>
+    <div class="actions"><button class="btn ghost" id="memEditCancel">إلغاء</button><button class="btn" id="memEditSave">حفظ التعديل</button></div>`, m=>{
+    m.querySelector('#memEditCancel').onclick = closeModal;
+    m.querySelector('#memEditSave').onclick = async ()=>{
+      const text = m.querySelector('#memEditText').value.trim();
+      if(!text){ m.querySelector('#memEditErr').textContent = 'اكتب نص الحدث أولاً.'; return; }
+      entry.text = text; entry.editedAt = Date.now();
+      data.memoirEntries = memoirEntries(); await memoirPersist(); closeModal(); toast('تم تعديل الحدث 📔'); renderBox();
+    };
+  });
+}
 function memoirsPanel(b){
   const st = memState[b.id] = memState[b.id] || {q:'', year:null};
   const head = `<div class="panel"><h2>📔 مذكراتي</h2>
-    <div class="small-note">سنواتك مربعات صغيرة: اضغط أي سنة لتعرف وش مكتوب فيها ووين رحت ووين جيت. تفتح مباشرة بعد دخولك «مساعد» دون مفتاح ودون نافذة Google.<br><span dir="ltr">نسخة ${APP_VERSION}</span></div>`;
+    <div class="small-note">سنواتك مربعات صغيرة: اضغط أي سنة لتعرف وش مكتوب فيها ووين رحت ووين جيت. تفتح مباشرة بعد دخولك «مساعد» دون مفتاح ودون نافذة Google. وسجّل أي حدث جديد بالميكروفون أو الكتابة فيُحفظ في سنة التسجيل.<br><span dir="ltr">نسخة ${APP_VERSION}</span></div>`;
   if(!st.data){
     if(st.loading || !st.error) return head + '<div class="empty" style="margin-top:10px">جارٍ فتح مذكراتك…</div></div>';
     return head + `<div class="warn red" style="margin-top:10px">⚠️ ${esc(st.error)}</div>
       <button class="btn block" id="memRetry" style="margin-top:10px">↻ حاول مرة ثانية</button></div>`;
   }
-  const years = st.data.years || [];
+  const years = memoirMergedYears(st.data.years || []);
+  const addCard = memoirAddHtml(st);
   const q = normTok(st.q || '');
   const search = `<input class="search" id="memQ" style="margin:10px 0 0" placeholder="🔍 ابحث بكلمة أو مكان أو شخص" value="${esc(st.q||'')}">
     <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small ghost" id="memRef">${st.loading?'⏳ جارٍ الفتح…':'↻ إعادة فتح مذكراتي'}</button>
     <span class="small-note" style="align-self:center">${years.filter(y=>y.events?.length).length} سنة فيها أحداث · ${years.reduce((a,y)=>a+(y.events?.length||0),0)} حدث${st.data.updated?' · آخر تحديث للملف '+esc(st.data.updated):''}</span></div>`;
   if(q){
     const hits = [];
-    years.forEach(y=>(y.events||[]).forEach(ev=>{ if(normTok(ev).includes(q) || String(y.year)===st.q.trim()) hits.push({year:y.year, ev}); }));
-    return head + search + `<h3 style="margin:14px 0 6px">نتائج البحث <span class="count">${hits.length}</span></h3>`
-      + (hits.length ? hits.map(h=>`<div class="mem-ev"><b>${h.year}هـ</b> · ${esc(h.ev)}</div>`).join('') : '<div class="empty">لا توجد نتائج مطابقة في مذكراتك.</div>')
+    years.forEach(y=>(y.events||[]).forEach(ev=>{ if(normTok(ev.text+' '+(ev.hijri||'')+' '+(ev.gregorian||'')).includes(q) || String(y.year)===st.q.trim()) hits.push({year:y.year, ev}); }));
+    return head + addCard + search + `<h3 style="margin:14px 0 6px">نتائج البحث <span class="count">${hits.length}</span></h3>`
+      + (hits.length ? hits.map(h=>memoirEventHtml(h.ev, h.year)).join('') : '<div class="empty">لا توجد نتائج مطابقة في مذكراتك.</div>')
       + '</div>';
   }
   if(st.year){
     const rec = years.find(y=>y.year===st.year) || {year:st.year, events:[]};
-    return head + search + `<div style="display:flex;gap:8px;align-items:center;margin-top:14px"><button class="btn small ghost" id="memBack">→ كل السنوات</button><h3 style="margin:0">${rec.year}هـ <span class="count">${rec.events.length} حدث</span></h3></div>`
-      + (rec.events.length ? rec.events.map(ev=>`<div class="mem-ev">${esc(ev)}</div>`).join('') : '<div class="empty" style="margin-top:10px">لا أحداث مسجلة في هذه السنة في ملفك.</div>')
+    return head + addCard + search + `<div style="display:flex;gap:8px;align-items:center;margin-top:14px"><button class="btn small ghost" id="memBack">→ كل السنوات</button><h3 style="margin:0">${rec.year}هـ <span class="count">${rec.events.length} حدث</span></h3></div>`
+      + (rec.events.length ? rec.events.map(ev=>memoirEventHtml(ev)).join('') : '<div class="empty" style="margin-top:10px">لا أحداث مسجلة في هذه السنة بعد؛ سجّل أول حدث بالميكروفون أو الكتابة فوق.</div>')
       + '</div>';
   }
-  return head + search + `<div class="mem-grid">${years.map(y=>{
+  return head + addCard + search + `<div class="mem-grid">${years.map(y=>{
       const n = y.events?.length || 0;
-      return `<button class="mem-cell ${n?'':'empty-y'}" data-memyear="${y.year}" ${n?'':'disabled'}>${y.year}هـ<small>${n?n+' حدث':'لا أحداث'}</small></button>`;
+      return `<button class="mem-cell ${n?'':'empty-y'}" data-memyear="${y.year}">${y.year}هـ<small>${n?n+' حدث':'لا أحداث'}</small></button>`;
     }).join('')}</div></div>`;
 }
 /* ---------------- السفر: رحلات من ملف خاص في Drive حساب المستخدم ----------------
@@ -3313,6 +3455,16 @@ function bindSpecial(b){
     const q = $('#memQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#memQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
     document.querySelectorAll('[data-memyear]').forEach(bt=>bt.onclick = ()=>{ st.year = +bt.dataset.memyear; renderBox(); window.scrollTo(0,0); });
     const bk = $('#memBack'); if(bk) bk.onclick = ()=>{ st.year = null; renderBox(); };
+    const mt = $('#memText'); if(mt) mt.oninput = ()=>{ st.draft = mt.value; if(!st.recording) st.lastSource = 'text'; };
+    const mm = $('#memMic'); if(mm) mm.onclick = ()=>memoirStartVoice(b);
+    const ms = $('#memSave'); if(ms) ms.onclick = ()=>memoirSaveEntry(b);
+    document.querySelectorAll('[data-memedit]').forEach(bt=>bt.onclick = ()=>memoirEditEntry(b, bt.dataset.memedit));
+    document.querySelectorAll('[data-memdel]').forEach(bt=>bt.onclick = ()=>{
+      const entry = memoirEntries().find(e=>e.id===bt.dataset.memdel);
+      confirmBox('حذف هذا الحدث؟', `سيُحذف حدث ${entry?entry.year:''}هـ: «${entry?entry.text:''}» من مذكراتك، ولا يمكن التراجع.`, async ()=>{
+        data.memoirEntries = memoirEntries().filter(e=>e.id!==bt.dataset.memdel); await memoirPersist(); toast('تم حذف الحدث'); renderBox();
+      });
+    });
   }
   if(k==='travel'){
     const st = travelState[b.id] = travelState[b.id] || {q:''};
