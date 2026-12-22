@@ -2478,12 +2478,28 @@ async function memoirsFromDrive(){
 }
 function memoirsLoad(b, force){
   const st = memState[b.id] = memState[b.id] || {q:'', year:null};
-  if(st.loading || (st.data && !force)) return;
-  if(!driveOn() || !gTokenValid([SC_DRIVE])) return;
+  if(st.loading || (st.data && !force)) return Promise.resolve();
+  if(!driveOn() || !gTokenValid([SC_DRIVE])) return Promise.resolve();
   st.loading = true; st.error = '';
-  memoirsFromDrive().then(d=>{ st.data = d; st.at = Date.now(); })
-    .catch(e=>{ st.error = e?.error==='memoirs-not-found' ? 'ما لقيت ملف «مذكراتي.json» في Drive حسابك بعد.' : 'تعذّر سحب مذكراتك من Drive: ' + driveErr(e); })
+  return memoirsFromDrive().then(d=>{ st.data = d; st.at = Date.now(); st.error = ''; })
+    .catch(e=>{ st.error = e?.error==='memoirs-not-found' ? 'ما لقيت ملف «مذكراتي.json» في Drive حسابك بعد.' : e?.error==='memoirs-bad' ? 'لقيت ملف «مذكراتي.json» لكن صيغته غير سليمة، أخبر همام ليصلحه.' : 'تعذّر سحب مذكراتك من Drive: ' + driveErr(e); })
     .finally(()=>{ st.loading = false; if(view.name==='box' && view.id===b.id && !$('#modal-root').innerHTML){ const y=window.scrollY; renderBox(); window.scrollTo(0,y); } });
+}
+/* دخول Google يجب أن يبدأ متزامناً داخل ضغطة الزر نفسها، وإلا حجب متصفح الجوال
+   نافذة Google بصمت. لذلك لا ننتظر loadGis() قبل طلب الرمز: الخدمة تُحمَّل مسبقاً
+   عند فتح المربع، والضغطة تستدعي gToken مباشرة، والخطأ يبقى مكتوباً على الشاشة. */
+function memoirsConnect(b){
+  const st = memState[b.id] = memState[b.id] || {q:'', year:null};
+  if(gTokenValid([SC_DRIVE])){ memoirsLoad(b, true); renderBox(); return; }
+  if(!window.google?.accounts?.oauth2){
+    st.error = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط الزر مرة ثانية.';
+    loadGis().then(()=>{ if(st.error.startsWith('جارٍ تحميل')) st.error=''; if(view.name==='box' && view.id===b.id) renderBox(); })
+      .catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت ثم اضغط الزر مرة ثانية.'; if(view.name==='box' && view.id===b.id) renderBox(); });
+    renderBox(); return;
+  }
+  st.loading = true; st.error = ''; renderBox();
+  gToken([SC_DRIVE]).then(()=>{ st.loading = false; return memoirsLoad(b, true); })
+    .catch(e=>{ st.loading = false; st.error = 'تعذّر الدخول إلى Google: ' + driveErr(e) + ' اضغط الزر وحاول مرة ثانية، ووافق على صلاحية Drive في نافذة Google.'; if(view.name==='box' && view.id===b.id) renderBox(); });
 }
 function memoirsPanel(b){
   const st = memState[b.id] = memState[b.id] || {q:'', year:null};
@@ -3095,10 +3111,9 @@ function bindSpecial(b){
   if(k==='memoirs'){
     const st = memState[b.id] = memState[b.id] || {q:'', year:null};
     const cn = $('#memConnect'); if(cn) cn.onclick = ()=>openDriveConnect(b);
-    const ld = $('#memLoad'); if(ld) ld.onclick = ()=>{ if(gTokenValid([SC_DRIVE])) memoirsLoad(b, true);
-      else { ld.disabled = true; ld.textContent = '⏳ جارٍ الدخول…'; loadGis().then(()=>gToken([SC_DRIVE])).then(()=>{ memoirsLoad(b, true); renderBox(); }).catch(e=>{ toast('تعذّر الدخول إلى Drive', driveErr(e), 'yellow'); renderBox(); }); } };
-    const rf = $('#memRef'); if(rf) rf.onclick = ()=>{ if(gTokenValid([SC_DRIVE])){ memoirsLoad(b, true); renderBox(); }
-      else loadGis().then(()=>gToken([SC_DRIVE])).then(()=>{ memoirsLoad(b, true); renderBox(); }).catch(e=>toast('تعذّر الدخول إلى Drive', driveErr(e), 'yellow')); };
+    loadGis().catch(()=>{});   // تحميل مسبق حتى تبدأ نافذة Google داخل الضغطة نفسها
+    const ld = $('#memLoad'); if(ld) ld.onclick = ()=>memoirsConnect(b);
+    const rf = $('#memRef'); if(rf) rf.onclick = ()=>memoirsConnect(b);
     const q = $('#memQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#memQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
     document.querySelectorAll('[data-memyear]').forEach(bt=>bt.onclick = ()=>{ st.year = +bt.dataset.memyear; renderBox(); window.scrollTo(0,0); });
     const bk = $('#memBack'); if(bk) bk.onclick = ()=>{ st.year = null; renderBox(); };
