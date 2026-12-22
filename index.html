@@ -302,6 +302,13 @@ table.yr th{color:var(--muted);font-weight:500}
 .mem-cell small{display:block;font-size:.68rem;font-weight:700;color:var(--muted);margin-top:2px}
 .mem-cell.empty-y{background:#f3f1ea;color:var(--muted);cursor:default;opacity:.65}
 .mem-ev{padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card);line-height:1.9}
+
+/* السفر */
+.trip-card{padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--card);line-height:1.8}
+.trip-card .th{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.trip-card .th b{font-size:1.05rem;flex:1}
+.trip-badge{border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800;background:var(--accent-soft);color:var(--accent)}
+.trip-badge.past{background:#f3f1ea;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -331,7 +338,7 @@ const PRESETS = [
   {key:'visits', name:'زياراتي', icon:'🤝', color:'#e1efe4'},
   {key:'monthly', name:'أغراضي اللي بشتريها هذا الشهر', icon:'🛒', color:'#f3ecd6'},
   {key:'debts', name:'الديون اللي عليّ', icon:'💳', color:'#f3dedd', kind:'debt'},
-  {key:'trips', name:'رحلاتي', icon:'✈️', color:'#d9ecf0'},
+  {key:'trips', name:'السفر', icon:'✈️', color:'#d9ecf0', kind:'travel'},
   {key:'home', name:'صيانة البيت', icon:'🔧', color:'#e6e3dc'},
   {key:'shop', name:'محلّي ومبيعات المحل', icon:'🏪', color:'#e2ecdf'},
   {key:'purchases', name:'مشترياتي', icon:'🛍️', color:'#f1e0ea', kind:'spend'},
@@ -541,6 +548,7 @@ function newBoxFromPreset(p){
   if(p.kind==='books') b.extra = {books:[]};
   if(p.folder){ b.extra = b.extra || {}; b.extra.drive = {folderName:p.folder, folderId:null}; if(p.private) b.extra.drive.private = true; }
   if(p.kind==='hospital') b.extra = {medical:{doctors:[],reports:[],prescriptions:[],sources:{habib:false,sha3a:false}}};
+  if(p.kind==='travel') b.extra = {travel:{folderName:'السفر', fileName:'رحلاتي.json'}};
   if(p.kind==='sites') b.extra = {items: DEFAULT_SITES.map(([name,cat])=>({id:uid(), name, url:'', cat, pinned:false, created:Date.now()})), seeded:true, v2:true};
   return b;
 }
@@ -751,7 +759,7 @@ const BOX_WORDS = {
   visits:{name:['زياراتي','الزيارات'], hint:['زياره','ازور','عزيمه']},
   monthly:{name:['اغراضي','اغراض الشهر'], hint:['اغراض']},
   debts:{name:['الديون','ديوني','ديون'], hint:['دين','سلف','سلفه','استلفت','تسلفت']},
-  trips:{name:['رحلاتي','الرحلات'], hint:['رحله','سفر','طيران','حجز']},
+  trips:{name:['السفر','رحلاتي','الرحلات'], hint:['رحله','سفر','طيران','حجز','فندق','بوكينج']},
   home:{name:['صيانه البيت','صيانه المنزل'], hint:['سباك','كهربائي','مكيف','تكييف','البيت']},
   shop:{name:['محلي','المحل','مبيعات المحل'], hint:['مبيعات','بعت']},
   purchases:{name:['مشترياتي','المشتريات','مشتريات'], hint:['اشتريت','شريت','شراء']},
@@ -1028,7 +1036,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true, v12:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -1089,6 +1097,19 @@ async function afterAuth(u){
       }
       data.v11 = true; save();
       setTimeout(()=>toast('📔 مذكراتي','أضفنا مربع «مذكراتي»: سنواتك مربعات صغيرة، اضغط أي سنة لترى أحداثها.'), 1400);
+    }
+    if(!data.v12){ /* السفر: تطوير «رحلاتي» إلى «السفر» مع حفظ مهامه وملفاته، والرحلات من ملف خاص في Drive */
+      let tb = data.boxes.find(b=>b.preset==='trips' || kindOfBox(b)==='travel' || b.name==='رحلاتي');
+      if(!tb){
+        tb = {id:uid(), preset:'trips', name:'السفر', icon:'✈️', color:'#d9ecf0', kind:'travel', hidden:false, extra:{travel:{folderName:'السفر', fileName:'رحلاتي.json'}}};
+        const at = data.boxes.findIndex(b=>b.preset==='memoirs' || b.preset==='hospital');
+        data.boxes.splice(at>=0?at+1:data.boxes.length, 0, tb);
+      } else {
+        tb.name = 'السفر'; tb.kind = 'travel'; tb.preset = tb.preset || 'trips';
+        tb.extra = tb.extra || {}; tb.extra.travel = tb.extra.travel || {folderName:'السفر', fileName:'رحلاتي.json'};
+      }
+      data.v12 = true; save();
+      setTimeout(()=>toast('✈️ السفر','صار مربع «رحلاتي» باسم «السفر»، ورحلاتك من Booking تظهر فيه من ملفك الخاص في Drive. مهامك وملفاتك كما هي.'), 1600);
     }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
@@ -1203,7 +1224,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-22.3';
+const APP_VERSION = '2026-12-22.4';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2158,6 +2179,9 @@ function boxTile(b){
   if(k==='hospital'){ const md=b.extra?.medical||{}; meta = `🩺 ${(md.reports||[]).length} تقرير · 👨‍⚕️ ${(md.doctors||[]).length} دكتور · 💊 ${(md.prescriptions||[]).length} وصفة`; if(!pending.length) nx='الحبيب والشعاع الطبي: غير مربوطين بعد'; }
   if(k==='memoirs'){ const ms=memState[b.id]; const yrs=ms?.data?.years||[]; const ne=yrs.reduce((a,y)=>a+(y.events?.length||0),0);
     meta = yrs.length ? `📔 ${yrs.filter(y=>y.events?.length).length} سنة · ${ne} حدث` : '📔 سنواتك مربعات صغيرة'; nx = !driveOn() ? 'اربط Google Drive لعرض مذكراتك' : yrs.length ? 'اضغط أي سنة لترى وين رحت ووين جيت' : 'افتح المربع لسحب مذكراتك من Drive'; }
+  if(k==='travel'){ const ts=travelState[b.id]; const tr=ts?.data?.trips||[]; const up=tr.filter(t=>travelIsUpcoming(t)).length;
+    meta = tr.length ? `✈️ ${tr.length} رحلة · ${new Set(tr.map(t=>t.country).filter(Boolean)).size} دولة` : '✈️ رحلاتك من Booking';
+    nx = !driveOn() ? 'اربط Google Drive لعرض رحلاتك' : up ? `القادمة: ${up} رحلة` : tr.length ? 'افتح المربع لرحلاتك القديمة' : 'افتح المربع لسحب رحلاتك من Drive'; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
   if(k==='drive'){ const dv=b.extra?.drive||{}; const st=driveState[b.id];
     meta = dv.private ? '🔒 أوراق خاصة · من Google Drive' : `📁 مجلد «${esc(dv.folderName||'')}» في Drive`;
@@ -2565,6 +2589,124 @@ function memoirsPanel(b){
       return `<button class="mem-cell ${n?'':'empty-y'}" data-memyear="${y.year}" ${n?'':'disabled'}>${y.year}هـ<small>${n?n+' حدث':'لا أحداث'}</small></button>`;
     }).join('')}</div></div>`;
 }
+/* ---------------- السفر: رحلات من ملف خاص في Drive حساب المستخدم ----------------
+   البيانات لا توجد في الكود المنشور أبداً؛ تُقرأ من ملف «رحلاتي.json» في مجلد «السفر»
+   في Google Drive الخاص بالمستخدم بعد تسجيل دخوله وقبوله، فتظهر على الجوال والكمبيوتر.
+   الصيغة: {updated, source, trips:[{destination,hotel,city,country,checkIn,checkOut,nights,status,amount,currency}]} */
+const travelState = {};
+const travelDate = v => { const m = String(v||'').match(/\d{4}-\d{2}-\d{2}/); return m ? m[0] : ''; };
+const travelIsUpcoming = t => { const today = todayStr(); const out = travelDate(t.checkOut), inn = travelDate(t.checkIn);
+  if(/cancel|ملغ/i.test(String(t.status||''))) return false;
+  return (out && out >= today) || (!out && inn && inn >= today); };
+async function travelFromDrive(){
+  const fields = encodeURIComponent('files(id,name,modifiedTime,parents)');
+  const fq = encodeURIComponent("name='السفر' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const fres = await gdApi(`files?q=${fq}&fields=${fields}&orderBy=modifiedTime%20desc&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+  const folder = (fres.files||[])[0];
+  let f = null;
+  if(folder){
+    const q = encodeURIComponent(`name='رحلاتي.json' and '${folder.id}' in parents and trashed=false`);
+    const res = await gdApi(`files?q=${q}&fields=${fields}&orderBy=modifiedTime%20desc&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+    f = (res.files||[])[0] || null;
+  }
+  if(!f){
+    const q = encodeURIComponent("name='رحلاتي.json' and trashed=false");
+    const res = await gdApi(`files?q=${q}&fields=${fields}&orderBy=modifiedTime%20desc&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+    f = (res.files||[])[0] || null;
+  }
+  if(!f) throw {error:'travel-not-found'};
+  const r = await gdApi(`files/${f.id}?alt=media&supportsAllDrives=true`, {raw:true});
+  const payload = await r.json();
+  if(!payload || !Array.isArray(payload.trips)) throw {error:'travel-bad'};
+  return payload;
+}
+function travelLoad(b, force){
+  const st = travelState[b.id] = travelState[b.id] || {q:''};
+  if(st.loading || (st.data && !force)) return Promise.resolve();
+  if(!driveOn() || !gTokenValid([SC_DRIVE])) return Promise.resolve();
+  st.loading = true; st.error = '';
+  return travelFromDrive().then(d=>{ st.data = d; st.at = Date.now(); st.error = ''; })
+    .catch(e=>{ st.error = e?.error==='travel-not-found' ? 'لا رحلات بعد: ما وصل ملف «رحلاتي.json» في مجلد «السفر» في Drive حسابك بعد.' : e?.error==='travel-bad' ? 'لقيت ملف «رحلاتي.json» لكن صيغته غير سليمة، أخبر همام ليصلحه.' : 'تعذّر سحب رحلاتك من Drive: ' + driveErr(e); })
+    .finally(()=>{ st.loading = false; if(view.name==='box' && view.id===b.id && !$('#modal-root').innerHTML){ const y=window.scrollY; renderBox(); window.scrollTo(0,y); } });
+}
+/* مثل «مذكراتي»: طلب رمز Google متزامن داخل ضغطة الزر حتى لا تُحجب النافذة، والخطأ ثابت على الشاشة */
+function travelConnect(b){
+  const st = travelState[b.id] = travelState[b.id] || {q:''};
+  if(gTokenValid([SC_DRIVE])){ travelLoad(b, true); renderBox(); return; }
+  const cid = googleClientId();
+  if(!cid || !cid.startsWith(GOOGLE_PROJECT_NUMBER + '-')){
+    st.error = 'معرّف عميل Google المحفوظ ليس من مشروع «مساعد» (almusaed-ec0d2)، لذلك لا تفتح نافذة الدخول. أخبر همام بهذه الشاشة. [' + memDiag() + ']';
+    renderBox(); return;
+  }
+  if(!window.google?.accounts?.oauth2){
+    st.error = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط الزر مرة ثانية. [' + memDiag() + ']';
+    loadGis().then(()=>{ if(st.error.startsWith('جارٍ تحميل')) st.error=''; if(view.name==='box' && view.id===b.id) renderBox(); })
+      .catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت ثم اضغط الزر مرة ثانية. [' + memDiag() + ']'; if(view.name==='box' && view.id===b.id) renderBox(); });
+    renderBox(); return;
+  }
+  const btn = document.querySelector('#trLoad');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ افتح نافذة Google ووافق على صلاحية Drive…'; }
+  st.loading = true; st.error = '';
+  let settled = false;
+  const timer = setTimeout(()=>{
+    if(settled) return; settled = true; st.loading = false;
+    st.error = 'لم ترد نافذة Google خلال 25 ثانية. إن فتحت نافذة أو تبويباً جديداً باسم Google فأكمل الموافقة فيه ثم ارجع هنا واضغط الزر. [' + memDiag() + ']';
+    if(view.name==='box' && view.id===b.id) renderBox();
+  }, 25000);
+  gToken([SC_DRIVE]).then(()=>{
+      if(settled) return; settled = true; clearTimeout(timer); st.loading = false;
+      return travelLoad(b, true);
+    })
+    .catch(e=>{
+      if(settled) return; settled = true; clearTimeout(timer); st.loading = false;
+      const code = e?.type || e?.error || e?.status || 'unknown';
+      st.error = 'تعذّر الدخول إلى Google: ' + driveErr(e) + ' اضغط الزر وحاول مرة ثانية، ووافق على صلاحية Drive في نافذة Google. [رمز: ' + code + ' · ' + memDiag() + ']';
+      if(view.name==='box' && view.id===b.id) renderBox();
+    });
+}
+function travelCard(t, upcoming){
+  const inn = travelDate(t.checkIn), out = travelDate(t.checkOut);
+  const dTxt = d => d ? fmtDateY.format(parseYmd(d)) : '';
+  const nights = t.nights != null && t.nights !== '' ? Number(t.nights) : (inn && out ? Math.round((parseYmd(out)-parseYmd(inn))/86400000) : null);
+  const place = [t.city, t.country].filter(Boolean).join(' · ');
+  const title = t.hotel || t.destination || place || 'رحلة';
+  const amt = t.amount != null && t.amount !== '' ? `${num(t.amount)}${t.currency?' '+esc(t.currency):''}` : '';
+  return `<div class="trip-card"><div class="th"><b>✈️ ${esc(title)}</b><span class="trip-badge ${upcoming?'':'past'}">${upcoming?'قادمة':'سابقة'}</span>${t.status?`<span class="trip-badge past">${esc(t.status)}</span>`:''}</div>
+    ${place && place!==title?`<div>📍 ${esc(place)}${t.destination && t.destination!==title && t.destination!==place?' · '+esc(t.destination):''}</div>`:''}
+    <div class="small-note" style="margin:2px 0 0">${inn?'الوصول '+dTxt(inn):''}${out?' · المغادرة '+dTxt(out):''}${nights!=null && !isNaN(nights)?' · '+nights+' ليلة':''}${amt?' · '+amt:''}</div></div>`;
+}
+function travelPanel(b){
+  const st = travelState[b.id] = travelState[b.id] || {q:''};
+  const head = `<div class="panel"><h2>✈️ السفر</h2>
+    <div class="small-note">رحلاتك القادمة والقديمة من Booking، محفوظة في ملف «رحلاتي.json» داخل مجلد «السفر» في Google Drive الخاص بك وحدك، ولا توجد في كود التطبيق.<br><span dir="ltr">${memDiag()}</span></div>`;
+  if(!driveOn()) return head + `<div class="warn info" style="margin-top:10px">اربط Google Drive مرة واحدة لتظهر رحلاتك هنا مباشرة على الجوال والكمبيوتر دون استيراد يدوي.</div>
+    <button class="btn block" id="trConnect" style="margin-top:10px">🔗 ربط Google Drive لعرض رحلاتي</button></div>`;
+  if(!st.data){
+    const needTok = !gTokenValid([SC_DRIVE]);
+    return head + (st.loading ? '<div class="empty" style="margin-top:10px">جارٍ سحب رحلاتك من Drive…</div>'
+      : st.error ? `<div class="warn ${/لا رحلات بعد/.test(st.error)?'info':'red'}" style="margin-top:10px">⚠️ ${esc(st.error)}</div><button class="btn" id="trLoad" style="margin-top:10px">↻ حاول مرة ثانية</button>`
+      : `<button class="btn block" id="trLoad" style="margin-top:10px">${needTok?'🔗 تحديث دخول Google وعرض رحلاتي':'↻ سحب رحلاتي من Drive'}</button>`) + '</div>';
+  }
+  const trips = st.data.trips || [];
+  const countries = new Set(trips.map(t=>t.country).filter(Boolean));
+  const q = normTok(st.q || '');
+  const match = t => !q || normTok([t.destination,t.hotel,t.city,t.country,t.status].filter(Boolean).join(' ')).includes(q);
+  const byIn = (a,b2)=> (travelDate(a.checkIn)||'9999').localeCompare(travelDate(b2.checkIn)||'9999');
+  const upcoming = trips.filter(t=>travelIsUpcoming(t) && match(t)).sort(byIn);
+  const past = trips.filter(t=>!travelIsUpcoming(t) && match(t)).sort((a,b2)=>byIn(b2,a));
+  const search = `<input class="search" id="trQ" style="margin:10px 0 0" placeholder="🔍 ابحث بمدينة أو فندق أو دولة" value="${esc(st.q||'')}">
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small ghost" id="trRef">${st.loading?'⏳ جارٍ التحديث…':'↻ تحديث من Drive'}</button>
+    <span class="small-note" style="align-self:center">${trips.length} رحلة · ${countries.size} دولة${st.data.source?' · المصدر '+esc(st.data.source):''}${st.data.updated?' · آخر تحديث '+esc(st.data.updated):''}</span></div>
+    ${st.error?`<div class="warn red" style="margin-top:8px">⚠️ ${esc(st.error)}</div>`:''}`;
+  if(!trips.length) return head + search + '<div class="empty" style="margin-top:10px">لا رحلات بعد.</div></div>';
+  return head + search
+    + `<h3 style="margin:14px 0 6px">الرحلات القادمة <span class="count">${upcoming.length}</span></h3>`
+    + (upcoming.length ? upcoming.map(t=>travelCard(t,true)).join('') : '<div class="empty">لا رحلات قادمة مطابقة.</div>')
+    + `<h3 style="margin:14px 0 6px">الرحلات القديمة <span class="count">${past.length}</span></h3>`
+    + (past.length ? past.map(t=>travelCard(t,false)).join('') : '<div class="empty">لا رحلات قديمة مطابقة.</div>')
+    + '</div>';
+}
+
 function specialPanel(b){
   const x = b.extra || {}; const k = kindOfBox(b);
   if(k==='mahdi'){
@@ -2687,6 +2829,7 @@ function specialPanel(b){
   }
   if(k==='hospital') return hospitalPanel(b);
   if(k==='memoirs') return memoirsPanel(b);
+  if(k==='travel') return travelPanel(b);
   if(k==='appt'){
     const c = apptConflicts().filter(([a,bb])=>a.boxId===b.id||bb.boxId===b.id);
     return c.length ? `<div class="panel"><h2>⚡ تعارض في المواعيد</h2>${c.map(([a,bb])=>`<div class="warn">«${esc(a.title)}» (${esc(dueText(a))}) و«${esc(bb.title)}» (${esc(dueText(bb))}) بينهما أقل من ساعة.</div>`).join('')}</div>` : '';
@@ -3147,6 +3290,15 @@ function bindSpecial(b){
     document.querySelectorAll('[data-memyear]').forEach(bt=>bt.onclick = ()=>{ st.year = +bt.dataset.memyear; renderBox(); window.scrollTo(0,0); });
     const bk = $('#memBack'); if(bk) bk.onclick = ()=>{ st.year = null; renderBox(); };
     if(driveOn() && gTokenValid([SC_DRIVE]) && !st.data && !st.loading) memoirsLoad(b);
+  }
+  if(k==='travel'){
+    const st = travelState[b.id] = travelState[b.id] || {q:''};
+    const cn = $('#trConnect'); if(cn) cn.onclick = ()=>openDriveConnect(b);
+    loadGis().catch(()=>{});
+    const ld = $('#trLoad'); if(ld) ld.onclick = ()=>travelConnect(b);
+    const rf = $('#trRef'); if(rf) rf.onclick = ()=>travelConnect(b);
+    const q = $('#trQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#trQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
+    if(driveOn() && gTokenValid([SC_DRIVE]) && !st.data && !st.loading) travelLoad(b);
   }
   if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
   if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };
