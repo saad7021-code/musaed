@@ -2372,14 +2372,11 @@ function renderBox(){
 /* ---------------- المشي: بيانات الصحة (Health Connect عبر ملف Drive) ----------------
    صفحة ويب ثابتة لا تقرأ Health Connect من الجوال مباشرة؛ لذلك يقرأ المربع ملف
    «مشي.json» من Google Drive بنفس ربط Drive الموجود (كتبي/شهاداتي/عائلتي)،
-   ويحدّثه همام دورياً من بيانات صحة سعد. البيانات المدمجة أدناه بداية احتياطية فقط. */
-const WALK_SEED = {'2026-12-15':{steps:4205,km:2.71},'2026-12-16':{steps:6812,km:4.40},'2026-12-17':{steps:5619,km:3.63},'2026-12-18':{steps:4650,km:3.03},'2026-12-19':{steps:4493,km:2.92},'2026-12-20':{steps:3542,km:2.33},'2026-12-21':{steps:2311,km:1.48}};
-const WALK_SEED_AT = '2026-12-21 22:34';
-let walkAutoTried = false;
+   ويحدّثه همام كل ساعة نهاراً وليلاً من بيانات صحة سعد متى وصلت. لا بيانات صحية في الكود. */
+let walkAutoAt = 0; let walkTimer = null;
 function walkSeed(x){
   x.log = x.log||{}; x.km = x.km||{};
   if(!x.goal || x.goal===8000) x.goal = 10000;
-  if(!x.healthSeeded){ Object.entries(WALK_SEED).forEach(([d,v])=>{ if(x.log[d]==null){ x.log[d]=v.steps; x.km[d]=v.km; } }); x.healthSeeded = true; x.healthAt = x.healthAt||WALK_SEED_AT; x.healthSrc = x.healthSrc||'بيانات صحتك المدمجة كبداية'; }
 }
 function walkDays(x){ return Object.keys(x.log||{}).sort().map(d=>({date:d, steps:Number(x.log[d])||0, km:(x.km&&x.km[d]!=null)?Number(x.km[d]):null})); }
 function walkStats(days, today){
@@ -3060,8 +3057,10 @@ function bindSpecial(b){
       try{ const n=await walkFromDrive(x); save(); toast('🚶 تحدّث المشي من Drive', `${n} يوم`); renderBox(); }
       catch(e){ msg(e?.error==='walk-not-found' ? 'ما لقيت ملف «مشي.json» في Drive بعد. البيانات المعروضة هي آخر بيانات محفوظة.' : 'تعذّر التحديث من Drive: '+driveErr(e)); } };
     const wd=$('#wDrive'); if(wd) wd.onclick=doDrive;
-    // تحديث تلقائي عند فتح المربع إن كانت جلسة Google سارية (بدون نوافذ منبثقة)
-    if(driveOn() && gTokenValid([SC_DRIVE]) && !walkAutoTried){ walkAutoTried=true; doDrive(); }
+    // تحديث تلقائي عند كل فتح للمربع وكل ١٥ دقيقة أثناء بقائه مفتوحاً، نهاراً وليلاً
+    const autoDrive=()=>{ if(document.hidden) return; if(driveOn() && gTokenValid([SC_DRIVE]) && Date.now()-walkAutoAt>60000){ walkAutoAt=Date.now(); doDrive(); } };
+    if(walkTimer) clearInterval(walkTimer);
+    autoDrive(); walkTimer=setInterval(autoDrive, 15*60*1000);
     const wp=$('#wPasteSave'); if(wp) wp.onclick=()=>{ try{ const n=walkApply(x, JSON.parse($('#wPaste').value), 'لصق يدوي'); save(); toast('🚶 حُفظت بيانات المشي', `${n} يوم`); renderBox(); }catch(e){ toast('الصيغة غير صحيحة','تأكد من صيغة البيانات الملصقة.','yellow'); } };
   }
   if(k==='mahdi'){
