@@ -273,6 +273,14 @@ table.yr th{color:var(--muted);font-weight:500}
 .ask-sub{text-align:center;color:var(--muted);margin-bottom:14px}
 .notif-banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:.9rem}
 .notif-banner .grow{flex:1}
+
+/* أقساط مهدي */
+.mahdi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+@media(max-width:480px){.mahdi-grid{grid-template-columns:repeat(4,1fr)}}
+.mahdi-cell{border:2px solid var(--line);background:#f3f1ea;color:var(--muted);border-radius:14px;padding:12px 4px;font-weight:800;font-size:1rem;cursor:default}
+.mahdi-cell.paid{background:var(--green);border-color:var(--green);color:#fff}
+.mahdi-cell.next{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);cursor:pointer;animation:pulseG 1.6s infinite}
+.mahdi-cell small{display:block;font-size:.68rem;font-weight:700;margin-top:2px}
 </style>
 </head>
 <body>
@@ -322,7 +330,7 @@ const PRESETS = [
   {key:'projects', name:'مشاريعي', icon:'🗂️', color:'#e6eef3'},
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true}
 ];
-const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive'];
+const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
 const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
@@ -483,6 +491,18 @@ function touchActivity(){ lastActivity = Date.now(); }
 ['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev, touchActivity, {passive:true, capture:true}));
 setInterval(()=>{ if(Object.keys(Vault.keys).length && Date.now()-lastActivity > VAULT_IDLE_MS) lockVaults('قُفل تلقائياً بعد 3 دقائق بدون استخدام.'); }, 10000);
 let pendingDebt = null;
+/* أقساط مهدي: مربع مؤقت — 24 قسطاً، الاستحقاق 25 من كل شهر */
+function mahdiExtra(b){ b.extra = b.extra || {}; const x=b.extra;
+  x.total = Number(x.total)||24; x.paid = Math.max(0, Math.min(x.total, Number(x.paid)||0));
+  x.dueDay = Number(x.dueDay)||25; if(x.amount===undefined) x.amount='';
+  return x; }
+function mahdiNextDue(x){
+  if(x.paid >= x.total) return null;
+  const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let due = new Date(now.getFullYear(), now.getMonth(), x.dueDay);
+  if(due < today) due = new Date(now.getFullYear(), now.getMonth()+1, x.dueDay);
+  return {date:due, days:Math.round((due-today)/86400000)};
+}
 function newBoxFromPreset(p){
   const b = {id:uid(), preset:p.key, name:p.name, icon:p.icon, color:p.color, kind:p.kind||'list', hidden:false};
   if(p.kind==='walk') b.extra = {goal:8000, log:{}};
@@ -979,7 +999,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -1002,6 +1022,16 @@ async function afterAuth(u){
       ['certs','family'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
       data.boxes.filter(b=>b.preset==='books').forEach(b=>{ b.extra = b.extra||{}; if(!b.extra.drive) b.extra.drive = {folderName:'كتب', folderId:null}; });
       data.v5 = true; save(); setTimeout(()=>toast('مربعات Drive','«كتبي» و«شهاداتي» و«عائلتي» صارت مرتبطة بمجلداتك في Google Drive.'), 2400);
+    }
+    if(!data.v7){
+      if(!data.boxes.some(b=>kindOfBox(b)==='mahdi')){
+        const mb = {id:uid(), preset:'mahdi', name:'أقساط مهدي', icon:'🧾', color:'#e1efe4', kind:'mahdi', hidden:false,
+          extra:{total:24, paid:3, amount:'', dueDay:25}};
+        const at = data.boxes.findIndex(b=>b.preset==='installments' || b.preset==='debts');
+        data.boxes.splice(at>=0?at+1:data.boxes.length, 0, mb);
+      }
+      data.v7 = true; save();
+      setTimeout(()=>toast('مربع جديد','أضفنا «أقساط مهدي»: سددت 3 من 24، والتذكير يوم 25 من كل شهر.'), 1000);
     }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
@@ -1844,8 +1874,11 @@ function suggestions(){
     .sort((a,b)=>{ const oa=stateOf(a,now)==='overdue', ob=stateOf(b,now)==='overdue'; if(oa!==ob) return oa?-1:1;
       const pr=(PRIO_RANK[b.priority]||0)-(PRIO_RANK[a.priority]||0); if(pr) return pr; return dueOf(a)-dueOf(b); }).slice(0,5);
   const conflicts = apptConflicts();
+  let mahdi = null;
+  const mb = data.boxes.find(b=>!b.hidden && kindOfBox(b)==='mahdi');
+  if(mb){ const x = mahdiExtra(mb); const nd = mahdiNextDue(x); if(nd && nd.days<=7) mahdi = {paid:x.paid, total:x.total, days:nd.days, date:nd.date}; }
   const wxAl = []; data.boxes.filter(b=>!b.hidden && kindOfBox(b)==='weather').forEach(b=>{ const w=wxCached(b); if(w) wxAlerts(w).forEach(a=>wxAl.push(a)); });
-  return {overdue, nearestAppt, weekPays, debtRem, instNext, latePays, sp, prio, conflicts, wxAl};
+  return {overdue, nearestAppt, weekPays, debtRem, instNext, latePays, sp, prio, conflicts, wxAl, mahdi};
 }
 function suggCard(){
   const s = suggestions(); const collapsed = safeGet('pa_sugg_c')==='1';
@@ -1859,6 +1892,9 @@ function suggCard(){
   if(s.instNext) lines.push(['🧾', `أقساط خلال 30 يوماً: <b>${money(s.instNext)}</b>`]);
   if(s.sp.month) lines.push(['🛍️', `مشتريات الشهر: <b>${money(s.sp.month)}</b> (اليوم ${money(s.sp.today)})`]);
   if(s.conflicts.length) lines.push(['⚡', `<b style="color:#a67c00">تعارض في المواعيد</b>: ${esc(s.conflicts[0][0].title)} و${esc(s.conflicts[0][1].title)}`]);
+  if(s.mahdi) lines.push(['🧾', s.mahdi.days===0
+    ? `<b>اليوم قسط مهدي</b> رقم ${s.mahdi.paid+1} من ${s.mahdi.total} — سدده ثم لوّنه في مربع «أقساط مهدي»`
+    : `قسط مهدي رقم ${s.mahdi.paid+1} من ${s.mahdi.total} يستحق ${esc(dayLabel(s.mahdi.date))} (باقي ${s.mahdi.days} ${s.mahdi.days===1?'يوم':'أيام'})`]);
   s.wxAl.slice(0,2).forEach(a=>lines.push([a.icon, esc(a.text)]));
   const shown = collapsed ? lines.slice(0,2) : lines;
   return `<div class="panel sugg"><h2><span>✨ اقتراحات المساعد</span>${lines.length>2||s.prio.length?`<button class="toggle" id="suggT">${collapsed?'عرض الكل':'تصغير'}</button>`:''}</h2>
@@ -1991,6 +2027,9 @@ function boxTile(b){
   if(k==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(parseYmd(b.extra.nextOilDate)); }
   if(k==='spend'){ let d=0,m=0; const today=todayStr(); tasks.forEach(t=>{ if(!t.amount||!t.date) return; if(t.date===today) d+=+t.amount; if(t.date.slice(0,7)===today.slice(0,7)) m+=+t.amount; }); meta = `اليوم ${money(d)} · الشهر ${money(m)}`; }
   if(PLAN_KINDS.includes(k)){ const rem = tasks.filter(t=>t.plan).reduce((s,t)=>s+planStats(t.plan).remaining,0); meta = `المتبقي ${money(rem)}`; }
+  if(k==='mahdi'){ const x=mahdiExtra(b); const nd=mahdiNextDue(x);
+    meta = `سدد ${x.paid} من ${x.total} · باقي ${x.total-x.paid}`;
+    nx = nd ? `🧾 القسط القادم ${fmtDate.format(nd.date)}${nd.days===0?' — اليوم!':` (باقي ${nd.days} ${nd.days===1?'يوم':'أيام'})`}` : '🎉 اكتملت الأقساط'; }
   if(k==='follow'){ meta = `${(b.extra?.items||[]).length} عنصر أتابعه`; nx=''; }
   if(k==='drive'){ const dv=b.extra?.drive||{}; const st=driveState[b.id];
     meta = dv.private ? '🔒 أوراق خاصة · من Google Drive' : `📁 مجلد «${esc(dv.folderName||'')}» في Drive`;
@@ -2252,6 +2291,35 @@ async function walkFromDrive(x){
 
 function specialPanel(b){
   const x = b.extra || {}; const k = kindOfBox(b);
+  if(k==='mahdi'){
+    const mx = mahdiExtra(b); const nd = mahdiNextDue(mx);
+    const rem = mx.total - mx.paid; const pct = Math.round(mx.paid/mx.total*100);
+    const amt = Number(mx.amount)||0;
+    const cells = Array.from({length:mx.total},(_,i)=>{
+      const n=i+1, paid=n<=mx.paid, next=n===mx.paid+1;
+      return `<button class="mahdi-cell ${paid?'paid':next?'next':''}" ${next?'id="mahdiNext"':''} ${paid||!next?'disabled':''} aria-label="القسط ${n}${paid?' مسدد':next?' القادم':''}">${n}<small>${paid?'✓ مسدد':next?'اضغط بعد السداد':'—'}</small></button>`;
+    }).join('');
+    return `<div class="panel"><h2>🧾 أقساط مهدي</h2>
+      <div class="stat-row">
+        <div class="stat"><div class="l">سددت</div><div class="v">${mx.paid} من ${mx.total}</div></div>
+        <div class="stat"><div class="l">الباقي</div><div class="v">${rem} قسط</div></div>
+        <div class="stat"><div class="l">القسط القادم</div><div class="v" style="font-size:1.05rem">${nd?fmtDate.format(nd.date):'اكتملت 🎉'}</div>${nd?`<div class="l">${nd.days===0?'اليوم!':'باقي '+nd.days+' '+(nd.days===1?'يوم':'أيام')} · رقم ${mx.paid+1}</div>`:''}</div>
+        ${amt?`<div class="stat"><div class="l">المتبقي الإجمالي</div><div class="v" style="font-size:1.05rem">${money(amt*rem)}</div><div class="l">القسط ${money(amt)}</div></div>`:''}
+      </div>
+      <div class="bar"><i style="width:${pct}%;background:var(--green)"></i></div>
+      <div class="small-note">أنجزت ${pct}% · التذكير يوم ${mx.dueDay} من كل شهر${nd?'، ويصلك ضمن إشعار المواعيد الصباحي إذا كان الإشعار مفعّلاً على جهازك':''}.</div>
+      <div class="mahdi-grid">${cells}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${nd?`<button class="btn" id="mahdiPay">✓ سدّدت القسط ${mx.paid+1} — لوّنه</button>`:''}
+        ${mx.paid>0?`<button class="btn ghost" id="mahdiUndo">تراجع عن القسط ${mx.paid}</button>`:''}
+      </div>
+      <div class="inline-form">
+        <label class="field"><span>مبلغ القسط الشهري (اختياري)</span><input type="number" inputmode="decimal" min="0" id="mahdiAmt" value="${esc(mx.amount)}" placeholder="مثال: 1000"></label>
+        <button class="btn ghost" id="mahdiAmtSave">حفظ المبلغ</button>
+      </div>
+      <div class="small-note">الحالة محفوظة في حسابك، فتبقى بعد التحديث وعلى أجهزتك. المربع مؤقت: تقدر تخفيه أو تحذفه من قائمة المربع (⋯) متى خلصت الأقساط.</div>
+    </div>`;
+  }
   if(k==='walk'){
     walkSeed(x);
     const today = todayStr(); const goal = Number(x.goal)||10000;
@@ -2737,6 +2805,23 @@ function bindSpecial(b){
     // تحديث تلقائي عند فتح المربع إن كانت جلسة Google سارية (بدون نوافذ منبثقة)
     if(driveOn() && gTokenValid([SC_DRIVE]) && !walkAutoTried){ walkAutoTried=true; doDrive(); }
     const wp=$('#wPasteSave'); if(wp) wp.onclick=()=>{ try{ const n=walkApply(x, JSON.parse($('#wPaste').value), 'لصق يدوي'); save(); toast('🚶 حُفظت بيانات المشي', `${n} يوم`); renderBox(); }catch(e){ toast('الصيغة غير صحيحة','تأكد من صيغة البيانات الملصقة.','yellow'); } };
+  }
+  if(k==='mahdi'){
+    const mx = mahdiExtra(b);
+    const pay = ()=>{ openModal(`<h3>تأكيد سداد القسط ${mx.paid+1}</h3><p style="color:var(--muted);margin-top:0">لوّن القسط رقم ${mx.paid+1} من ${mx.total} على أنه مسدد؟</p>
+      <div class="actions"><button class="btn ghost" id="mNo">إلغاء</button><button class="btn" id="mYes">نعم، سدّدته</button></div>`, m=>{
+      m.querySelector('#mNo').onclick=closeModal;
+      m.querySelector('#mYes').onclick=()=>{ closeModal(); mx.paid=Math.min(mx.total, mx.paid+1); save();
+        toast(mx.paid>=mx.total?'🎉 اكتملت أقساط مهدي':'تم تلوين القسط ✔', `سددت ${mx.paid} من ${mx.total}، وباقي ${mx.total-mx.paid}`); renderBox(); };
+    }); };
+    const pn=$('#mahdiNext'); if(pn) pn.onclick=pay;
+    const pb=$('#mahdiPay'); if(pb) pb.onclick=pay;
+    const un=$('#mahdiUndo'); if(un) un.onclick=()=>{ openModal(`<h3>التراجع عن القسط ${mx.paid}</h3><p style="color:var(--muted);margin-top:0">يرجع القسط رقم ${mx.paid} غير مسدد؟</p>
+      <div class="actions"><button class="btn ghost" id="mNo">إلغاء</button><button class="btn danger" id="mYes">نعم، تراجع</button></div>`, m=>{
+      m.querySelector('#mNo').onclick=closeModal;
+      m.querySelector('#mYes').onclick=()=>{ closeModal(); mx.paid=Math.max(0, mx.paid-1); save(); toast('تم التراجع', `سددت ${mx.paid} من ${mx.total}`); renderBox(); };
+    }); };
+    $('#mahdiAmtSave').onclick=()=>{ mx.amount=$('#mahdiAmt').value; save(); toast('تم حفظ مبلغ القسط'); renderBox(); };
   }
   if(k==='car') $('#cSave').onclick=()=>{ x.nextOilDate=$('#cDate').value; x.currentKm=$('#cKm').value; x.nextOilKm=$('#cNext').value; save(); toast('تم الحفظ'); renderBox(); };
   if(k==='book') $('#kSave').onclick=()=>{ x.title=$('#kTitle').value.trim(); x.page=$('#kPage').value; x.total=$('#kTotal').value; save(); toast('تم الحفظ'); renderBox(); };

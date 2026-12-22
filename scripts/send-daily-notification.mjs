@@ -146,14 +146,24 @@ export function buildDigest(data, today, nowMs, tz = TZ) {
     if (e.allDay) { const s = String(e.start || '').slice(0, 10), en = String(e.end || '').slice(0, 10) || s; if (s <= today && (today < en || s === today)) items.push({ title: e.title || 'حدث', hm: '' }); }
     else { const z = zoned(new Date(e.start), tz); if (z.ymd === today) items.push({ title: e.title || 'حدث', hm: z.hm }); }
   }
+  // تذكير قسط مهدي: يوم 25 من كل شهر ما دامت الأقساط لم تكتمل
+  let mahdiNote = '';
+  const mb = (data.boxes || []).find(b => b && b.kind === 'mahdi');
+  if (mb && Number(today.slice(8, 10)) === (Number(mb.extra && mb.extra.dueDay) || 25)) {
+    const total = Number(mb.extra && mb.extra.total) || 24;
+    const paid = Math.max(0, Math.min(total, Number(mb.extra && mb.extra.paid) || 0));
+    if (paid < total) mahdiNote = ` · 🧾 اليوم قسط مهدي رقم ${paid + 1} من ${total}`;
+  }
   const ordered = [...items.filter(i => i.hm).sort((a, b) => a.hm.localeCompare(b.hm)), ...items.filter(i => !i.hm)];
   const calAt = data.calCache && data.calCache.at;
   const stale = !!(data.gcal && data.gcal.enabled) && (!calAt || nowMs - calAt > 36 * 3600e3);
   const note = stale ? (calAt ? ` (آخر مزامنة للتقويم ${zoned(new Date(calAt), tz).ymd})` : ' (التقويم لم يُزامن بعد)') : '';
-  if (!ordered.length) return { count: 0, title: '📅 مواعيد اليوم', body: 'لا مواعيد مسجلة اليوم' + note };
+  if (!ordered.length) return mahdiNote
+    ? { count: 1, title: '🧾 قسط مهدي اليوم', body: mahdiNote.replace(/^ · /, '') + note }
+    : { count: 0, title: '📅 مواعيد اليوم', body: 'لا مواعيد مسجلة اليوم' + note };
   const f = ordered[0];
   const first = f.hm ? `أول موعد ${fmtTime(f.hm)} ${cut(f.title)}` : `أول موعد: ${cut(f.title)} (طوال اليوم)`;
-  return { count: ordered.length, title: '📅 مواعيد اليوم', body: `مواعيد اليوم: ${ordered.length} — ${first}` + note };
+  return { count: ordered.length, title: '📅 مواعيد اليوم', body: `مواعيد اليوم: ${ordered.length} — ${first}` + mahdiNote + note };
 }
 
 /* ───────── الإرسال ───────── */
