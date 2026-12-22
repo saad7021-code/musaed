@@ -9,6 +9,7 @@
 <title>مساعد</title>
 <meta name="claude:search" content="تطبيق «مساعد» عربي لتنظيم المهام والمواعيد في مربعات كبيرة ملوّنة، مع إدخال سريع بالصوت أو الكتابة يفهم أوامر مثل سجل في مواعيدي اجتماع بكرة الساعة عشر. فيه جداول سداد للديون والأقساط، ومصروف المشتريات، واقتراحات يومية، ومربع للطقس ومتابعة المنتجات. يشبه تطبيقات قوائم المهام والمساعدات الشخصية.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -1202,6 +1203,8 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
+const APP_VERSION = '2026-12-22.3';
+const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
 const SC_CALLIST = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
@@ -2083,7 +2086,7 @@ function renderHome(){
   <div class="wrap">
     <div class="top">
       <div class="grow"><h1>${APP_NAME}<span class="save-dot" id="saveDot" title="الحفظ"></span></h1>
-      <div class="sub">${hr<12?'صباح الخير':'مساء الخير'}${data.profile.name?'، '+esc(data.profile.name):''} · ${DAYS[new Date().getDay()]} ${fmtDate.format(new Date())}</div></div>
+      <div class="sub">نسخة ${APP_VERSION} · ${hr<12?'صباح الخير':'مساء الخير'}${data.profile.name?'، '+esc(data.profile.name):''} · ${DAYS[new Date().getDay()]} ${fmtDate.format(new Date())}</div></div>
       <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙️</button>
     </div>
     ${quickBar(null)}
@@ -2488,23 +2491,49 @@ function memoirsLoad(b, force){
 /* دخول Google يجب أن يبدأ متزامناً داخل ضغطة الزر نفسها، وإلا حجب متصفح الجوال
    نافذة Google بصمت. لذلك لا ننتظر loadGis() قبل طلب الرمز: الخدمة تُحمَّل مسبقاً
    عند فتح المربع، والضغطة تستدعي gToken مباشرة، والخطأ يبقى مكتوباً على الشاشة. */
+function memDiag(){
+  const cid = googleClientId();
+  return `نسخة ${APP_VERSION} · خدمة Google ${window.google?.accounts?.oauth2?'جاهزة':'غير محمّلة'} · معرّف العميل ${cid?cid.split('-')[0]+'…':'غير موجود'} · ${location.origin}`;
+}
 function memoirsConnect(b){
   const st = memState[b.id] = memState[b.id] || {q:'', year:null};
   if(gTokenValid([SC_DRIVE])){ memoirsLoad(b, true); renderBox(); return; }
-  if(!window.google?.accounts?.oauth2){
-    st.error = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط الزر مرة ثانية.';
-    loadGis().then(()=>{ if(st.error.startsWith('جارٍ تحميل')) st.error=''; if(view.name==='box' && view.id===b.id) renderBox(); })
-      .catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت ثم اضغط الزر مرة ثانية.'; if(view.name==='box' && view.id===b.id) renderBox(); });
+  const cid = googleClientId();
+  if(!cid || !cid.startsWith(GOOGLE_PROJECT_NUMBER + '-')){
+    st.error = 'معرّف عميل Google المحفوظ ليس من مشروع «مساعد» (almusaed-ec0d2)، لذلك لا تفتح نافذة الدخول. أخبر همام بهذه الشاشة. [' + memDiag() + ']';
     renderBox(); return;
   }
-  st.loading = true; st.error = ''; renderBox();
-  gToken([SC_DRIVE]).then(()=>{ st.loading = false; return memoirsLoad(b, true); })
-    .catch(e=>{ st.loading = false; st.error = 'تعذّر الدخول إلى Google: ' + driveErr(e) + ' اضغط الزر وحاول مرة ثانية، ووافق على صلاحية Drive في نافذة Google.'; if(view.name==='box' && view.id===b.id) renderBox(); });
+  if(!window.google?.accounts?.oauth2){
+    st.error = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط الزر مرة ثانية. [' + memDiag() + ']';
+    loadGis().then(()=>{ if(st.error.startsWith('جارٍ تحميل')) st.error=''; if(view.name==='box' && view.id===b.id) renderBox(); })
+      .catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت ثم اضغط الزر مرة ثانية. [' + memDiag() + ']'; if(view.name==='box' && view.id===b.id) renderBox(); });
+    renderBox(); return;
+  }
+  // لا نعيد رسم الصفحة قبل طلب الرمز: إعادة الرسم داخل الضغطة قد تفصل نافذة Google عنها في متصفح الجوال
+  const btn = document.querySelector('#memLoad');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ افتح نافذة Google ووافق على صلاحية Drive…'; }
+  st.loading = true; st.error = '';
+  let settled = false;
+  const timer = setTimeout(()=>{
+    if(settled) return; settled = true; st.loading = false;
+    st.error = 'لم ترد نافذة Google خلال 25 ثانية. إن فتحت نافذة أو تبويباً جديداً باسم Google فأكمل الموافقة فيه ثم ارجع هنا واضغط الزر. [' + memDiag() + ']';
+    if(view.name==='box' && view.id===b.id) renderBox();
+  }, 25000);
+  gToken([SC_DRIVE]).then(()=>{
+      if(settled) return; settled = true; clearTimeout(timer); st.loading = false;
+      return memoirsLoad(b, true);
+    })
+    .catch(e=>{
+      if(settled) return; settled = true; clearTimeout(timer); st.loading = false;
+      const code = e?.type || e?.error || e?.status || 'unknown';
+      st.error = 'تعذّر الدخول إلى Google: ' + driveErr(e) + ' اضغط الزر وحاول مرة ثانية، ووافق على صلاحية Drive في نافذة Google. [رمز: ' + code + ' · ' + memDiag() + ']';
+      if(view.name==='box' && view.id===b.id) renderBox();
+    });
 }
 function memoirsPanel(b){
   const st = memState[b.id] = memState[b.id] || {q:'', year:null};
   const head = `<div class="panel"><h2>📔 مذكراتي</h2>
-    <div class="small-note">سنواتك مربعات صغيرة: اضغط أي سنة لتعرف وش مكتوب فيها ووين رحت ووين جيت. مذكراتك محفوظة في Google Drive الخاص بك وحدك، ولا توجد في كود التطبيق.</div>`;
+    <div class="small-note">سنواتك مربعات صغيرة: اضغط أي سنة لتعرف وش مكتوب فيها ووين رحت ووين جيت. مذكراتك محفوظة في Google Drive الخاص بك وحدك، ولا توجد في كود التطبيق.<br><span dir="ltr">${memDiag()}</span></div>`;
   if(!driveOn()) return head + `<div class="warn info" style="margin-top:10px">اربط Google Drive مرة واحدة لتظهر مذكراتك هنا مباشرة على الجوال والكمبيوتر دون استيراد يدوي.</div>
     <button class="btn block" id="memConnect" style="margin-top:10px">🔗 ربط Google Drive لعرض مذكراتي</button></div>`;
   if(!st.data){
@@ -3376,6 +3405,7 @@ function processAsk(){
   render();
   try{ await Backend.init(); }catch(e){ $('#app').innerHTML = `<div class="auth"><div class="logo">!</div><p class="c">تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد تحميل الصفحة.</p></div>`; return; }
   Backend.onAuth(u=>afterAuth(u));
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('firebase-messaging-sw.js').then(r=>r.update()).catch(()=>{}); }
   setInterval(tick, 20000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ tick(); driveSyncAll(); calRefresh(true); } else { flushSave(); lockVaults(); } });
   window.addEventListener('pagehide', flushSave);
