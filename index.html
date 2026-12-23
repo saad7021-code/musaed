@@ -1307,7 +1307,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-22.9';
+const APP_VERSION = '2026-12-23.1';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2526,7 +2526,9 @@ function walkApply(x, payload, src){
   if(!days || typeof days!=='object') throw new Error('bad-format');
   let n=0;
   Object.entries(days).forEach(([d,v])=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; const st=Number(v?.steps??v); if(!isFinite(st)||st<0) return;
-    x.log[d]=st; if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km); n++; });
+    // خطوات اليوم لا تنقص أبداً: دمج بالأعلى حتى لا ترجع جلسة قديمة أو ملف أقدم بالعدّاد للوراء
+    if(st >= (Number(x.log[d])||0)){ x.log[d]=st; if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km); }
+    n++; });
   if(!n) throw new Error('empty');
   x.healthAt = payload?.updated || new Date().toLocaleString('ar-SA'); x.healthSrc = src; return n;
 }
@@ -3453,9 +3455,12 @@ function bindSpecial(b){
       msg('جارٍ قراءة ملف «مشي.json» من Drive…');
       try{ const n=await walkFromDrive(x); save(); toast('🚶 تحدّث المشي من Drive', `${n} يوم`); renderBox(); }
       catch(e){ msg(e?.error==='walk-not-found' ? 'ما لقيت ملف «مشي.json» في Drive بعد. البيانات المعروضة هي آخر بيانات محفوظة.' : 'تعذّر التحديث من Drive: '+driveErr(e)); } };
-    const wd=$('#wDrive'); if(wd) wd.onclick=doDrive;
-    // تحديث تلقائي عند كل فتح للمربع وكل ١٥ دقيقة أثناء بقائه مفتوحاً، نهاراً وليلاً
-    const autoDrive=()=>{ if(document.hidden) return; if(driveOn() && gTokenValid([SC_DRIVE]) && Date.now()-walkAutoAt>60000){ walkAutoAt=Date.now(); doDrive(); } };
+    const wd=$('#wDrive'); if(wd) wd.onclick=()=>{ loadGis().then(doDrive).catch(()=>msg('تعذّر تحميل خدمة Google، اضغط «تحديث من Drive» مرة ثانية.')); };
+    // تحديث تلقائي عند كل فتح للمربع وكل ١٥ دقيقة أثناء بقائه مفتوحاً، نهاراً وليلاً.
+    // رمز Google في الذاكرة وينتهي كل جلسة: لا نشترط صلاحيته، بل نحمّل GIS ونجدده صامتاً
+    // ثم نقرأ Drive؛ وإن تعذر التجديد الصامت ظهر سبب مكتوب وزر التحديث يجدد بضغطة المستخدم.
+    const autoDrive=()=>{ if(document.hidden || !driveOn() || Date.now()-walkAutoAt<60000) return; walkAutoAt=Date.now();
+      loadGis().then(doDrive).catch(()=>msg('تعذّر تجديد دخول Google تلقائياً، اضغط «تحديث من Drive» وسيتجدد. البيانات المعروضة آخر محفوظة.')); };
     if(walkTimer) clearInterval(walkTimer);
     autoDrive(); walkTimer=setInterval(autoDrive, 15*60*1000);
     const wp=$('#wPasteSave'); if(wp) wp.onclick=()=>{ try{ const n=walkApply(x, JSON.parse($('#wPaste').value), 'لصق يدوي'); save(); toast('🚶 حُفظت بيانات المشي', `${n} يوم`); renderBox(); }catch(e){ toast('الصيغة غير صحيحة','تأكد من صيغة البيانات الملصقة.','yellow'); } };
