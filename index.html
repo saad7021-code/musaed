@@ -2251,7 +2251,7 @@ function boxTile(b){
   const glow = boxGlow(b); const k = kindOfBox(b);
   let meta = `${pending.length} مهمة`;
   let nx = pending[0] ? `⏱ ${esc(pending[0].title)} — ${esc(dueText(pending[0]))}` : '';
-  if(k==='walk'){ const lg=b.extra?.log||{}; const td=lg[todayStr()]; const last=Object.keys(lg).sort().pop(); meta = td!=null ? `اليوم: ${num(td)} / ${num(b.extra?.goal||10000)} خطوة` : last ? `آخر مسجل (${last}): ${num(lg[last])} خطوة` : 'لا توجد بيانات مشي بعد'; }
+  if(k==='walk'){ const lg=b.extra?.log||{}; const td=lg[todayStr()]; const last=Object.keys(lg).sort().pop(); meta = `اليوم: ${num(td||0)} / ${num(b.extra?.goal||10000)} خطوة`; }
   if(k==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
   if(k==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(parseYmd(b.extra.nextOilDate)); }
   if(k==='spend'){ let d=0,m=0; const today=todayStr(); tasks.forEach(t=>{ if(!t.amount||!t.date) return; if(t.date===today) d+=+t.amount; if(t.date.slice(0,7)===today.slice(0,7)) m+=+t.amount; }); meta = `اليوم ${money(d)} · الشهر ${money(m)}`; }
@@ -2526,8 +2526,8 @@ function walkApply(x, payload, src){
   if(!days || typeof days!=='object') throw new Error('bad-format');
   let n=0;
   Object.entries(days).forEach(([d,v])=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; const st=Number(v?.steps??v); if(!isFinite(st)||st<0) return;
-    // خطوات اليوم لا تنقص أبداً: دمج بالأعلى حتى لا ترجع جلسة قديمة أو ملف أقدم بالعدّاد للوراء
-    if(st >= (Number(x.log[d])||0)){ x.log[d]=st; if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km); }
+    // ملف «مشي.json» الآلي من Health Connect هو المرجع: كتابة دقيقة فوق أي قيمة سابقة
+    x.log[d]=st; if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km); if(x.est) delete x.est[d];
     n++; });
   if(!n) throw new Error('empty');
   x.healthAt = payload?.updated || new Date().toLocaleString('ar-SA'); x.healthSrc = src; return n;
@@ -2539,8 +2539,21 @@ async function walkFromDrive(x){
   if(!f) throw {error:'walk-not-found'};
   const r = await gdApi(`files/${f.id}?alt=media&supportsAllDrives=true`, {raw:true});
   const payload = await r.json();
-  return walkApply(x, payload, 'ملف «مشي.json» في Google Drive');
+  return walkApply(x, payload, payload?.source || 'Samsung Health عبر Health Connect');
 }
+
+/* جسر المشي الآلي 2026-12-23: قراءة «مشي.json» عند فتح البرنامج وكل ١٥ دقيقة */
+function walkAutoGlobal(){ try{
+  if(!data || document.hidden || !driveOn() || !gTokenValid([SC_DRIVE])) return;
+  const b=data.boxes.find(z=>kindOfBox(z)==='walk'); if(!b) return;
+  b.extra=b.extra||{}; walkSeed(b.extra);
+  walkFromDrive(b.extra).then(()=>{ save();
+    if(view.name==='home') renderHome();
+    else if(view.name==='box' && view.id===b.id) renderBox();
+  }).catch(()=>{});
+}catch(e){} }
+setTimeout(walkAutoGlobal, 8000);
+setInterval(walkAutoGlobal, 15*60*1000);
 
 
 /* ---------------- تقارير المستشفى ---------------- */
@@ -2981,19 +2994,8 @@ function specialPanel(b){
       <div class="stat-row">${aggRow('الشهر الحالي',st.month)}${aggRow('السنة الحالية',st.year)}</div>
       ${prog}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="wDrive">🔄 تحديث من Drive</button></div>
-      <div class="small-note" id="wDriveMsg">${driveOn()?'يقرأ ملف «مشي.json» من Google Drive بنفس ربطك الحالي.':'Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً، أو أدخل بيانات اليوم يدوياً تحت.'}</div>
-      <details style="margin-top:10px"><summary class="link">تحديث يدوي بلصق بيانات جديدة</summary>
-        <div class="small-note">الصق بيانات بصيغة: {"days":{"2026-12-22":{"steps":5000,"km":3.20}}}</div>
-        <textarea id="wPaste" rows="4" style="width:100%" placeholder='{"days":{"2026-12-22":{"steps":5000,"km":3.20}}}'></textarea>
-        <button class="btn small ghost" id="wPasteSave">حفظ البيانات الملصقة</button></details>
-      <h3 style="margin:14px 0 6px">إدخال سريع</h3>
-      <div class="inline-form">
-        <label class="field"><span>تاريخ</span><input type="date" id="wDate" value="${today}" max="${today}"></label>
-        <label class="field"><span>عدد الخطوات</span><input type="number" id="wSteps" inputmode="numeric" min="0" value="${t?t.steps:''}" placeholder="مثال: 7500"></label>
-        <label class="field"><span>الكيلومترات</span><input type="number" id="wKm" inputmode="decimal" min="0" step="0.01" value="${t&&t.km!=null?t.km:''}" placeholder="مثال: 4.50"></label>
-        <button class="btn" id="wSave">حفظ</button>
-      </div>
-      <div class="small-note">أدخل الخطوات أو الكيلومترات أو كليهما؛ إن أدخلت واحداً فقط حُسب الثاني تقريبياً من متوسط خطوتك وسُمّي «تقدير».</div>
+      <div class="small-note" id="wDriveMsg">${driveOn()?'يقرأ ملف «مشي.json» من Google Drive بنفس ربطك الحالي.':'Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً ليصل المشي الآلي.'}</div>
+      <div class="small-note">البيانات آلية من Samsung Health عبر Health Connect: تُرسل كل ساعة إلى «مشي.json» في Drive، ويقرأها هذا المربع عند فتحه وكل ١٥ دقيقة. لا إدخال يدوي.</div>
       <div class="inline-form"><label class="field"><span>الهدف اليومي (خطوة)</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${goal}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
     </div>`;
   }
@@ -3435,20 +3437,6 @@ function bindSpecial(b){
   b.extra = b.extra || {}; const x = b.extra; const k = kindOfBox(b);
   if(k==='walk'){
     walkSeed(x);
-    $('#wDate').onchange=()=>{ const d=$('#wDate').value; $('#wSteps').value = x.log[d] ?? ''; $('#wKm').value = (x.km&&x.km[d]!=null)?x.km[d]:''; };
-    $('#wSave').onclick=()=>{ const d=$('#wDate').value; if(!d) return;
-      let st=$('#wSteps').value===''?null:Number($('#wSteps').value);
-      let km=$('#wKm').value===''?null:Number($('#wKm').value);
-      if((st!=null&&(isNaN(st)||st<0))||(km!=null&&(isNaN(km)||km<0))) return;
-      if(st==null&&km==null){ toast('أدخل الخطوات أو الكيلومترات','واحد منهما يكفي ويُحسب الثاني تقريبياً.','yellow'); return; }
-      const pairs=walkDays(x).filter(z=>z.steps>0&&z.km>0);
-      const ratio=pairs.length?pairs.reduce((a,z)=>a+z.km/z.steps,0)/pairs.length:0.00065;
-      x.est=x.est||{}; let estimated=false;
-      if(st==null){ st=Math.round(km/ratio); estimated=true; }
-      if(km==null){ km=Math.round(st*ratio*100)/100; estimated=true; }
-      x.log[d]=st; x.km[d]=km; if(estimated) x.est[d]=true; else delete x.est[d];
-      x.healthAt=new Date().toLocaleString('ar-SA'); x.healthSrc='إدخال يدوي';
-      save(); toast('تم حفظ مشي '+d, `${num(st)} خطوة · ${km} كم${estimated?' (أحدهما تقدير)':''}`); renderBox(); };
     $('#wGoalSave').onclick=()=>{ const g=Number($('#wGoal').value); if(g>0){ x.goal=g; save(); renderBox(); } };
     const msg=t=>{ const el=$('#wDriveMsg'); if(el) el.textContent=t; };
     const doDrive=async()=>{ if(!driveOn()){ msg('Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً.'); return; }
@@ -3463,7 +3451,6 @@ function bindSpecial(b){
       loadGis().then(doDrive).catch(()=>msg('تعذّر تجديد دخول Google تلقائياً، اضغط «تحديث من Drive» وسيتجدد. البيانات المعروضة آخر محفوظة.')); };
     if(walkTimer) clearInterval(walkTimer);
     autoDrive(); walkTimer=setInterval(autoDrive, 15*60*1000);
-    const wp=$('#wPasteSave'); if(wp) wp.onclick=()=>{ try{ const n=walkApply(x, JSON.parse($('#wPaste').value), 'لصق يدوي'); save(); toast('🚶 حُفظت بيانات المشي', `${n} يوم`); renderBox(); }catch(e){ toast('الصيغة غير صحيحة','تأكد من صيغة البيانات الملصقة.','yellow'); } };
   }
   if(k==='mahdi'){
     const mx = mahdiExtra(b);
