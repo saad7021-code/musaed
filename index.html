@@ -1307,13 +1307,17 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-23.1';
+const APP_VERSION = '2026-12-24.1';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
 const SC_CALLIST = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 const GA = {token:null, exp:0, granted:[], client:null, clientKey:'', pending:[], loading:null};
-const googleClientId = () => (data?.google?.clientId || data?.gcal?.clientId || GOOGLE_CLIENT_ID || '').trim();
+const rawGoogleClientId = () => (data?.google?.clientId || data?.gcal?.clientId || GOOGLE_CLIENT_ID || '').trim();
+// قطعي: لا يُستخدم أي Client ID إلا من مشروع «مساعد» almusaed-ec0d2. معرّف من نظام آخر
+// (مثل جنى) يُتجاهل تماماً فلا يفتح OAuth ولا يحوّل إليه، دون مساس ببقية بيانات المستخدم.
+const googleClientId = () => { const id = rawGoogleClientId(); return id.startsWith(GOOGLE_PROJECT_NUMBER + '-') ? id : ''; };
+const foreignGoogleClientId = () => { const id = rawGoogleClientId(); return !!id && !id.startsWith(GOOGLE_PROJECT_NUMBER + '-'); };
 const gcalClientId = googleClientId;
 const gcalOn = () => !!(data?.gcal?.enabled && googleClientId());
 const driveOn = () => !!(data?.gdrive?.enabled && googleClientId());
@@ -1337,6 +1341,7 @@ function gClient(scopes){
 }
 // يُستدعى متزامناً من داخل ضغطة زر حتى لا يحجب المتصفح نافذة Google
 function gToken(need=[], consent){
+  if(!googleClientId()) return Promise.reject({error:'foreign_client_id'});
   if(!consent && gTokenValid(need)) return Promise.resolve(GA.token);
   if(!window.google?.accounts?.oauth2) return Promise.reject({error:'gis'});
   return new Promise((resolve, reject)=>{ GA.pending.push({resolve, reject, need}); gClient(wantedScopes(need)).requestAccessToken({prompt: consent ? 'consent' : ''}); });
@@ -1523,6 +1528,9 @@ async function driveListTree(rootId){
 const fileCount = list => (list||[]).filter(f=>f.mimeType!==DRIVE_FOLDER).length;
 function driveRefresh(b, force){
   const dv = b.extra?.drive; if(!dv || !driveOn()) return;
+  if(!gTokenValid([SC_DRIVE])){ // فتح المربع لا يفتح OAuth أبداً؛ التجديد بضغطة صريحة فقط
+    if(force==='explicit') loadGis().then(()=>gToken([SC_DRIVE])).then(()=>driveRefresh(b,true)).catch(e=>{ const st=driveState[b.id]=driveState[b.id]||{q:'',sort:'date'}; st.error=driveErr(e); rerenderDrive(b); });
+    return; }
   const st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
   if(st.loading) return;
   if(!force && st.at && Date.now()-st.at < 120000) return;
@@ -1614,10 +1622,9 @@ function bindDrive(b){
   const dv = b.extra?.drive; if(!dv) return; const st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
   const c = $('#dConnect'); if(c) c.onclick = ()=>openDriveConnect(b);
   if(!driveOn()) return;
-  if(!window.google?.accounts?.oauth2) loadGis().then(()=>{ if(!st.at) driveRefresh(b); }).catch(()=>{ st.error = 'تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; rerenderDrive(b); });
-  else if(!gTokenValid([SC_DRIVE]) && !st.renewTried){ st.renewTried = true; gToken([SC_DRIVE]).then(()=>driveRefresh(b, true)).catch(e=>{ st.error = driveErr(e); rerenderDrive(b); }); }
-  else driveRefresh(b);   // يتحدث تلقائياً عند فتح المربع
-  const r = $('#dRef'); if(r) r.onclick = ()=>{ st.at = 0; driveRefresh(b, true); };
+  loadGis().catch(()=>{}); // تحميل مكتبة Google فقط، دون طلب دخول
+  if(gTokenValid([SC_DRIVE])) driveRefresh(b); // بجلسة صالحة فقط؛ فتح المربع للاطلاع لا يفتح OAuth ولا أي موقع آخر
+  const r = $('#dRef'); if(r) r.onclick = ()=>{ st.at = 0; driveRefresh(b, 'explicit'); };
   const q = $('#dQ'); if(q) q.oninput = ()=>{ st.q = q.value; const pos = q.selectionStart; renderBox(); const n = $('#dQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
   const so = $('#dSort'); if(so) so.onchange = ()=>{ st.sort = so.value; renderBox(); };
   document.querySelectorAll('[data-crumb]').forEach(bt=>bt.onclick = ()=>{ st.trail = (st.trail||[]).slice(0, +bt.dataset.crumb); renderBox(); });
@@ -1681,7 +1688,7 @@ function openGoogleConnect(feature){
     m.querySelector('#cNo').onclick = closeModal;
     m.querySelector('#cGo').onclick = ()=>{
       const id = m.querySelector('#cId').value.trim(), em = m.querySelector('#cEm').value.trim(), e = m.querySelector('#cErr');
-      if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent = 'الصق معرّف العميل الحقيقي من Google Cloud، ينتهي بـ .apps.googleusercontent.com. بدونه ما يقدر Google يفتح نافذة الدخول.'; return; }
+      if(!id.startsWith(GOOGLE_PROJECT_NUMBER + '-') || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent = 'هذا المعرّف ليس من مشروع «مساعد» almusaed-ec0d2، فرفضته حتى لا يفتح نظاماً آخر. الصق Client ID من مشروع مساعد وحده.'; return; }
       data.google = Object.assign({}, data.google, {clientId:id, email:em}); if(cal) data.gcal = Object.assign({}, data.gcal, {enabled:true}); else data.gdrive = Object.assign({}, data.gdrive, {enabled:true}); GA.client = null; save();
       if(!window.google?.accounts?.oauth2){ e.textContent = 'جارٍ تحميل خدمة Google… انتظر ثانيتين ثم اضغط «ربط الآن» مرة ثانية.'; loadGis().catch(()=>{ e.textContent='تعذّر تحميل خدمة Google، تحقق من الإنترنت.'; }); return; }
       e.textContent = 'افتح نافذة Google واختر حسابك ووافق…';
@@ -2057,8 +2064,7 @@ function bindCal(){
   const gr = $('#calGrant'); if(gr) gr.onclick = ()=>{ GA.client = null; go(true); };
   const al = $('#calAll'); if(al) al.onclick = ()=>{ calState.all = !calState.all; renderBox(); };
   document.querySelectorAll('#calPanel .ev[data-evlink]').forEach(el=>el.onclick = ()=>{ if(!el.dataset.evlink) return; const l = document.createElement('a'); l.href = el.dataset.evlink; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); });
-  if(gTokenValid([SC_CAL])) calRefresh();
-  else if(!calState.renewTried && !calState.error && window.google?.accounts?.oauth2){ calState.renewTried = true; calRun(gToken([SC_CAL])); }
+  if(gTokenValid([SC_CAL])) calRefresh(); // فتح «مواعيدي» للاطلاع لا يفتح OAuth أبداً؛ التجديد بزر «تحديث الآن» فقط
 }
 setInterval(()=>calRefresh(true), 5*60000);   // كل 5 دقائق بجلسة صالحة فقط
 
@@ -2354,7 +2360,7 @@ function openSettings(){
     loadGis().catch(()=>{});
     const connect = (feature)=>{
       const id = m.querySelector('#gcId').value.trim(); const e = m.querySelector('#gcErr');
-      if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent='الصق معرّف العميل كاملاً، ينتهي بـ .apps.googleusercontent.com'; return; }
+      if(!id.startsWith(GOOGLE_PROJECT_NUMBER + '-') || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){ e.textContent='هذا المعرّف ليس من مشروع «مساعد» almusaed-ec0d2، فرفضته حتى لا يفتح نظاماً آخر.'; return; }
       const em = m.querySelector('#gEmail').value.trim();
       if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ e.textContent='اكتب البريد بشكل صحيح.'; return; }
       data.google = Object.assign({}, data.google, {clientId:id, email:em}); GA.client = null;
@@ -3444,10 +3450,9 @@ function bindSpecial(b){
       try{ const n=await walkFromDrive(x); save(); toast('🚶 تحدّث المشي من Drive', `${n} يوم`); renderBox(); }
       catch(e){ msg(e?.error==='walk-not-found' ? 'ما لقيت ملف «مشي.json» في Drive بعد. البيانات المعروضة هي آخر بيانات محفوظة.' : 'تعذّر التحديث من Drive: '+driveErr(e)); } };
     const wd=$('#wDrive'); if(wd) wd.onclick=()=>{ loadGis().then(doDrive).catch(()=>msg('تعذّر تحميل خدمة Google، اضغط «تحديث من Drive» مرة ثانية.')); };
-    // تحديث تلقائي عند كل فتح للمربع وكل ١٥ دقيقة أثناء بقائه مفتوحاً، نهاراً وليلاً.
-    // رمز Google في الذاكرة وينتهي كل جلسة: لا نشترط صلاحيته، بل نحمّل GIS ونجدده صامتاً
-    // ثم نقرأ Drive؛ وإن تعذر التجديد الصامت ظهر سبب مكتوب وزر التحديث يجدد بضغطة المستخدم.
-    const autoDrive=()=>{ if(document.hidden || !driveOn() || Date.now()-walkAutoAt<60000) return; walkAutoAt=Date.now();
+    // تحديث تلقائي عند فتح المربع وكل ١٥ دقيقة بجلسة Google صالحة فقط.
+    // فتح المشي للمتابعة والاطلاع لا يفتح OAuth ولا يحوّل لأي موقع؛ التجديد بزر «تحديث من Drive» الصريح فقط.
+    const autoDrive=()=>{ if(document.hidden || !driveOn() || !gTokenValid([SC_DRIVE]) || Date.now()-walkAutoAt<60000) return; walkAutoAt=Date.now(); // فتح المشي للاطلاع لا يفتح OAuth
       loadGis().then(doDrive).catch(()=>msg('تعذّر تجديد دخول Google تلقائياً، اضغط «تحديث من Drive» وسيتجدد. البيانات المعروضة آخر محفوظة.')); };
     if(walkTimer) clearInterval(walkTimer);
     autoDrive(); walkTimer=setInterval(autoDrive, 15*60*1000);
@@ -3535,7 +3540,7 @@ function bindSpecial(b){
   if(k==='books'){ bindDrive(b); bindBooks(b); }
   if(k==='drive') bindDrive(b);
   if(k==='hospital'){ bindDrive(b);
-    const mr=$('#medRef'); if(mr) mr.onclick=()=>{ const st=driveState[b.id]=driveState[b.id]||{q:'',sort:'date'}; st.at=0; driveRefresh(b,true); };
+    const mr=$('#medRef'); if(mr) mr.onclick=()=>{ const st=driveState[b.id]=driveState[b.id]||{q:'',sort:'date'}; st.at=0; driveRefresh(b,'explicit'); };
     document.querySelectorAll('[data-meddl]').forEach(btn=>btn.onclick=async()=>{ const f=((driveState[b.id]?.files||b.extra?.drive?.cache?.files||[])).find(x=>x.id===btn.dataset.meddl); if(!f) return; btn.disabled=true; btn.textContent='⏳ جارٍ التنزيل…';
       try{ saveBlob(await driveBlob(f)); toast('⬇️ تم التنزيل', f.name); }catch(e){ toast('تعذّر التنزيل', driveErr(e), 'yellow'); } btn.disabled=false; btn.textContent='⬇️ تنزيل'; });
   }
