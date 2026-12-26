@@ -149,7 +149,12 @@ a{color:var(--accent)}
 .inline-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
 .inline-form .field{flex:1;min-width:120px;margin:0}
 .walk-title{font-size:1.9rem;font-weight:900;margin:0 0 10px}
-.walk-counter{background:linear-gradient(160deg,#1e9e57,#0f7a3d);color:#fff;border-radius:14px;padding:18px 22px;width:100%;box-sizing:border-box;box-shadow:0 6px 18px rgba(15,122,61,.35);text-align:center;margin-bottom:12px}
+.walk-counter{background:linear-gradient(160deg,#1e9e57,#0f7a3d);color:#fff;border:0;border-radius:14px;padding:18px 22px;width:100%;box-sizing:border-box;box-shadow:0 6px 18px rgba(15,122,61,.35);text-align:center;margin-bottom:12px;cursor:pointer;font:inherit;display:block;position:relative}
+.walk-counter:active{transform:scale(.995)}
+.walk-counter .wc-refresh{position:absolute;top:12px;inset-inline-end:14px;font-size:1.5rem;line-height:1;display:inline-block}
+.walk-counter.spinning .wc-refresh{animation:wcspin .8s linear infinite}
+.walk-counter .wc-hint{font-size:.85rem;opacity:.92;margin-top:8px;font-weight:700}
+@keyframes wcspin{to{transform:rotate(360deg)}}
 .walk-counter .wc-label{font-size:1rem;opacity:.92;font-weight:700}
 .walk-counter .wc-steps{font-size:4.6rem;font-weight:900;line-height:1.15;letter-spacing:.5px}
 .walk-counter .wc-unit{font-size:1.05rem;font-weight:700;opacity:.95}
@@ -1322,7 +1327,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-26.1';
+const APP_VERSION = '2026-12-26.2';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2999,14 +3004,14 @@ function specialPanel(b){
     const est = t && x.est && x.est[today];
     return `<div class="panel">
       <h2 class="walk-title">🚶 المشي اليومي</h2>
-      <div class="walk-counter">
+      <button type="button" class="walk-counter" id="wCounter" aria-label="اضغط لتحديث خطوات اليوم"><span class="wc-refresh" aria-hidden="true">↻</span>
         <div class="wc-label">عدّاد خطوات اليوم · ${DAYS[parseYmd(today).getDay()]} ${today}</div>
         <div class="wc-steps">${t?num(t.steps):'0'}</div>
         <div class="wc-unit">خطوة</div>
         <div class="wc-km">${t?kmTxt(t.km):'0 كم'}${est?' <span style="font-size:.85rem">(تقدير)</span>':''}</div>
         <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="wc-meta">${t?(pct>=100?'🎉 حققت هدف اليوم!':`هدف اليوم ${num(goal)} خطوة · أنجزت ${pct}% · باقي ${num(goal-t.steps)} خطوة`):`لم تصل بيانات اليوم بعد · هدف اليوم ${num(goal)} خطوة`}<br>آخر تحديث: ${esc(x.healthAt||'—')}${x.healthSrc?' · المصدر: '+esc(x.healthSrc):''}</div>
-      </div>
+        <div class="wc-meta">${t?(pct>=100?'🎉 حققت هدف اليوم!':`هدف اليوم ${num(goal)} خطوة · أنجزت ${pct}% · باقي ${num(goal-t.steps)} خطوة`):`لم تصل بيانات اليوم بعد · هدف اليوم ${num(goal)} خطوة`}<br>آخر تحديث: ${esc(x.healthAt||'—')}${x.healthSrc?' · المصدر: '+esc(x.healthSrc):''}</div><div class="wc-hint">اضغط المربع الأخضر لتحديث الخطوات</div>
+      </button>
       <div class="week">${week.map(w=>`<div class="d ${w.rec&&w.rec.steps>=goal?'ok':''}"><i style="height:${w.rec?Math.max(2,Math.round(w.rec.steps/mx*60)):0}px" title="${w.rec?num(w.rec.steps)+' خطوة':'لا توجد بيانات'}"></i>${DAYS[w.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
       <h3 style="margin:14px 0 6px">سجل الأيام السابقة</h3>
       <div class="walk-hist">${hist.length?hist.map(d=>`<div class="wh-row ${d.date===today?'today':''}"><span>${DAYS[parseYmd(d.date).getDay()]} ${d.date}${d.date===today?' (اليوم)':''}</span><span><b>${num(d.steps)}</b> خطوة · ${kmTxt(d.km)}${x.est&&x.est[d.date]?' (تقدير)':''}</span></div>`).join(''):'<div class="empty">لا توجد أيام مسجلة بعد.</div>'}</div>
@@ -3014,8 +3019,7 @@ function specialPanel(b){
       <div class="stat-row">${aggRow('الأسبوع (آخر ٧ أيام)',st.last7)}${st.last7?`<div class="stat"><div class="l">أفضل يوم في الأسبوع</div><div class="v" style="font-size:1.05rem">${num(st.last7.best.steps)} خطوة</div><div class="l">${esc(st.last7.best.date)} · ${kmTxt(st.last7.best.km)}</div></div>`:''}</div>
       <div class="stat-row">${aggRow('الشهر الحالي',st.month)}${aggRow('السنة الحالية',st.year)}</div>
       ${prog}
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="wDrive">🔄 تحديث من Drive</button></div>
-      <div class="small-note" id="wDriveMsg">${driveOn()?'يقرأ ملف «مشي.json» من Google Drive بنفس ربطك الحالي.':'Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً ليصل المشي الآلي.'}</div>
+      <div class="small-note" id="wDriveMsg">${driveOn()?'اضغط المربع الأخضر فيقرأ أحدث ملف «مشي.json» من Google Drive ويحدّث الخطوات.':'Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً ليصل المشي الآلي.'}</div>
       <div class="small-note">البيانات آلية من Samsung Health عبر Health Connect: تُرسل كل ساعة إلى «مشي.json» في Drive، ويقرأها هذا المربع عند فتحه وكل ١٥ دقيقة. لا إدخال يدوي.</div>
       <div class="inline-form"><label class="field"><span>الهدف اليومي (خطوة)</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${goal}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
     </div>`;
@@ -3464,11 +3468,11 @@ function bindSpecial(b){
       msg('جارٍ قراءة ملف «مشي.json» من Drive…');
       try{ const n=await walkFromDrive(x); save(); toast('🚶 تحدّث المشي من Drive', `${n} يوم`); renderBox(); }
       catch(e){ msg(e?.error==='walk-not-found' ? 'ما لقيت ملف «مشي.json» في Drive بعد. البيانات المعروضة هي آخر بيانات محفوظة.' : 'تعذّر التحديث من Drive: '+driveErr(e)); } };
-    const wd=$('#wDrive'); if(wd) wd.onclick=()=>{ loadGis().then(doDrive).catch(()=>msg('تعذّر تحميل خدمة Google، اضغط «تحديث من Drive» مرة ثانية.')); };
+    const wc=$('#wCounter'); if(wc) wc.onclick=()=>{ if(wc.classList.contains('spinning')) return; wc.classList.add('spinning'); msg('جارٍ تحديث الخطوات…'); loadGis().then(()=>gToken([SC_DRIVE])).then(doDrive).catch(()=>msg('تعذّر تحميل خدمة Google، اضغط المربع الأخضر مرة ثانية.')).finally(()=>{ const el=$('#wCounter'); if(el) el.classList.remove('spinning'); }); };
     // تحديث تلقائي عند فتح المربع وكل ١٥ دقيقة بجلسة Google صالحة فقط.
-    // فتح المشي للمتابعة والاطلاع لا يفتح OAuth ولا يحوّل لأي موقع؛ التجديد بزر «تحديث من Drive» الصريح فقط.
+    // فتح المشي للمتابعة والاطلاع لا يفتح OAuth ولا يحوّل لأي موقع؛ التجديد بضغط المربع الأخضر الصريح فقط.
     const autoDrive=()=>{ if(document.hidden || !driveOn() || !gTokenValid([SC_DRIVE]) || Date.now()-walkAutoAt<60000) return; walkAutoAt=Date.now(); // فتح المشي للاطلاع لا يفتح OAuth
-      loadGis().then(doDrive).catch(()=>msg('تعذّر تجديد دخول Google تلقائياً، اضغط «تحديث من Drive» وسيتجدد. البيانات المعروضة آخر محفوظة.')); };
+      loadGis().then(doDrive).catch(()=>msg('تعذّر تجديد دخول Google تلقائياً، اضغط المربع الأخضر وسيتجدد. البيانات المعروضة آخر محفوظة.')); };
     if(walkTimer) clearInterval(walkTimer);
     autoDrive(); walkTimer=setInterval(autoDrive, 15*60*1000);
   }

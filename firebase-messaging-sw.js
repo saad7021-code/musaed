@@ -50,7 +50,7 @@ self.addEventListener('notificationclick', event => {
 });
 
 // PWA: حفظ الواجهة الأساسية، والتحميل من الشبكة أولاً
-const CACHE = 'musaed-shell-v12-2026-12-26';
+const CACHE = 'musaed-shell-v13-2026-12-26';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-72.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(p => new URL(p, BASE).href))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil((async () => {
