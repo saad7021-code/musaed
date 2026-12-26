@@ -371,7 +371,8 @@ const PRESETS = [
   {key:'books', name:'كتبي', icon:'📚', color:'#efe7da', kind:'books', folder:'كتب'},
   {key:'certs', name:'شهاداتي', icon:'🎓', color:'#e4e1f3', kind:'drive', folder:'شهاداتي'},
   {key:'projects', name:'مشاريعي', icon:'🗂️', color:'#e6eef3'},
-  {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true}
+  {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true},
+  {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true}
 ];
 const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
@@ -1050,7 +1051,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true, v12:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true, v12:true, v13:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -1125,6 +1126,20 @@ async function afterAuth(u){
       data.v12 = true; save();
       setTimeout(()=>toast('✈️ السفر','صار مربع «رحلاتي» باسم «السفر»، ورحلاتك من Booking تظهر فيه من ملفك الخاص في Drive. مهامك وملفاتك كما هي.'), 1600);
     }
+    if(!data.v13){ /* بطاقاتي: هويات وجوازات ورخص واستمارات من مجلد خاص في Drive حسابه، بلا صور ولا روابط في الكود */
+      if(!data.boxes.some(b=>b.preset==='cards' || b.name==='بطاقاتي')){
+        const cb = newBoxFromPreset(PRESETS.find(p=>p.key==='cards'));
+        const at = data.boxes.findIndex(b=>b.preset==='family');
+        data.boxes.splice(at>=0?at+1:data.boxes.length, 0, cb);
+      } else {
+        data.boxes.filter(b=>b.preset==='cards' || b.name==='بطاقاتي').forEach(b=>{
+          b.name = 'بطاقاتي'; b.kind = 'drive'; b.preset = b.preset || 'cards';
+          b.extra = b.extra || {}; if(!b.extra.drive) b.extra.drive = {folderName:'بطاقاتي', folderId:null, private:true};
+        });
+      }
+      data.v13 = true; save();
+      setTimeout(()=>toast('🪪 بطاقاتي','أضفنا مربع «بطاقاتي»: هوياتك وجوازاتك ورخصك واستماراتك من مجلدك الخاص في Drive، وتظهر بعد دخولك فقط.'), 1800);
+    }
     if(!data.v4){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
       data.v4 = true; save(); setTimeout(()=>toast('مربعات جديدة','أضفنا «زحمة الرياض» و«كتبي».'), 1600);
@@ -1148,7 +1163,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','projects']);
+  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -1307,7 +1322,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-24.1';
+const APP_VERSION = '2026-12-26.1';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
