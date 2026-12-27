@@ -1373,7 +1373,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-27.4';
+const APP_VERSION = '2026-12-27.5';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -1915,7 +1915,7 @@ function openExport(b){
 }
 function bindFiles(b){
   const st = lfState[b.id]; if(!st || (!st.loaded && !st.loading)) lfLoad(b);
-  const inp = $('#ioIn');
+  const inp = $('#ioIn'); if(!inp) return; /* بصائر والهدي: لا استيراد ولا تصدير */
   $('#ioImp').onclick = ()=>{
     if(b.extra?.drive && driveOn() && !b.extra.drive.folderId){ toast('اختر المجلد أولاً', `حدّد مجلد «${b.extra.drive.folderName}» في Drive من الأسفل.`); return; }
     if(isDriveBox(b)){ const ub = $('#dUpBtn'); if(ub) ub.click(); return; }
@@ -2609,12 +2609,13 @@ function renderBox(){
   const tasks = sortTasks(data.tasks.filter(t=>t.boxId===b.id));
   const pending = tasks.filter(t=>!t.done).length;
   const noTasks = NO_TASK_KINDS.includes(k);
+  const hideIO = k==='basaer' || k==='huda'; /* بصائر الفرقان والهدي النبوي صفحتا قراءة وبحث: بلا استيراد وتصدير، ويبقيان في بقية المربعات */
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
     <div class="box-head"><div class="ic" style="background:${b.color}">${b.icon}</div><div><h1>${esc(b.name)}</h1>${noTasks?'':`<div class="sub" style="color:var(--muted);font-size:.9rem">${pending} ${PLAN_KINDS.includes(k)?'جدول قائم':k==='spend'?'غير مُشترى':k==='hospital'?'موعد قادم':'مهمة قائمة'}</div>`}</div></div>
-    <div class="io-bar"><button class="io-btn" id="ioImp"><span class="ar">↑</span> استيراد</button><button class="io-btn ghost" id="ioExp"><span class="ar">↓</span> تصدير</button></div>
-    <input type="file" id="ioIn" multiple class="hidden">
+    ${hideIO?'':`<div class="io-bar"><button class="io-btn" id="ioImp"><span class="ar">↑</span> استيراد</button><button class="io-btn ghost" id="ioExp"><span class="ar">↓</span> تصدير</button></div>
+    <input type="file" id="ioIn" multiple class="hidden">`}
     ${noTasks?'':quickBar(b.id)}
     ${k==='appt' && b.preset!=='hospital' && mcalState.mode==='cal' ? monthCalPanel(b) : ''}
     ${k==='appt' && b.preset!=='hospital' && mcalState.mode!=='cal' ? calPanel() + '<div style="margin:0 0 12px"><button class="btn small ghost" id="mcalMode2">📅 عرض التقويم الشهري</button></div>' : ''}
@@ -2623,7 +2624,7 @@ function renderBox(){
       <div class="add-row"><h2 style="margin:0">${k==='spend'?'سجل المشتريات':k==='hospital'?'📅 مواعيدي القادمة':'قائمة المهام'}</h2><button class="btn small" id="addTask">＋ إضافة</button></div>
       <div id="taskList">${tasks.length ? tasks.map(t=>taskRow(t)).join('') : '<div class="empty">لا يوجد شيء بعد. اضغط المايك أو «＋ إضافة».</div>'}</div>
     </div>`}
-    ${filesPanel(b)}
+    ${hideIO?'':filesPanel(b)}
   </div>`;
   $('#back').onclick=()=>{ view={name:'home'}; render(); };
   $('#bMore').onclick=()=>boxMenu(b.id);
