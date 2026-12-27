@@ -1373,7 +1373,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-27.9';
+const APP_VERSION = '2026-12-27.10';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -1486,7 +1486,7 @@ const driveState = {};
 const DRIVE_FOLDER = 'application/vnd.google-apps.folder';
 async function gdApi(path, opts={}){
   const tok = await gToken([SC_DRIVE]);
-  const r = await fetch('https://www.googleapis.com/drive/v3/' + path, {method: opts.method||'GET', headers: Object.assign({Authorization:'Bearer '+tok}, opts.headers||{}), body: opts.body});
+  const r = await fetch('https://www.googleapis.com/drive/v3/' + path, {method: opts.method||'GET', cache:'no-store', headers: Object.assign({Authorization:'Bearer '+tok}, opts.headers||{}), body: opts.body});
   if(r.status===401){ GA.token=null; throw {error:'auth'}; }
   if(!r.ok) throw {error:'http', status:r.status};
   return opts.raw ? r : r.json();
@@ -2661,13 +2661,29 @@ function walkApply(x, payload, src){
   let days = payload?.days || payload;
   if(Array.isArray(days)){ const o={}; days.forEach(d=>{ if(d&&d.date) o[d.date]={steps:d.steps,km:d.km}; }); days=o; }
   if(!days || typeof days!=='object') throw new Error('bad-format');
-  let n=0;
+  const today = ymd(new Date());
+  const beforeToday = Number(x.log?.[today]);
+  let n=0, changed=false;
   Object.entries(days).forEach(([d,v])=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; const st=Number(v?.steps??v); if(!isFinite(st)||st<0) return;
-    // ملف «مشي.json» الآلي من Health Connect هو المرجع: كتابة دقيقة فوق أي قيمة سابقة
-    x.log[d]=st; if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km); if(x.est) delete x.est[d];
+    // دمج بالأعلى لكل يوم: مصدر Health Connect قد يتراجع مؤقتاً (78 ثم 29 في 2026-12-27)
+    // فلا يرجع الرقم المعروض للوراء أبداً، والكيلومترات من السجل صاحب الخطوات الأعلى.
+    const prev = Number(x.log[d]);
+    if(!isFinite(prev) || st>=prev){
+      if(prev!==st) changed=true;
+      x.log[d]=st;
+      if(v&&v.km!=null&&isFinite(Number(v.km))) x.km[d]=Number(v.km);
+    } else if(x.km[d]==null && v&&v.km!=null&&isFinite(Number(v.km))){
+      x.km[d]=Number(v.km);
+    }
+    if(x.est) delete x.est[d];
     n++; });
   if(!n) throw new Error('empty');
-  x.healthAt = payload?.updated || new Date().toLocaleString('ar-SA'); x.healthSrc = src; return n;
+  x.healthAt = payload?.updated || new Date().toLocaleString('ar-SA'); x.healthSrc = src;
+  // وقت آخر تغيّر فعلي لرقم اليوم، ليُفرَّق بين ملف يُقرأ كل ساعة ورقم ثابت من المصدر
+  const afterToday = Number(x.log?.[today]);
+  if(isFinite(afterToday) && afterToday!==beforeToday) x.healthValueAt = x.healthAt;
+  else if(!x.healthValueAt && isFinite(afterToday)) x.healthValueAt = x.healthAt;
+  return {n, changed, todaySteps:isFinite(afterToday)?afterToday:null, updated:x.healthAt, valueAt:x.healthValueAt||null};
 }
 async function walkFromDrive(x){
   const q = encodeURIComponent("name='مشي.json' and trashed=false");
@@ -3121,7 +3137,7 @@ function specialPanel(b){
         <div class="wc-unit">خطوة</div>
         <div class="wc-km">${t?kmTxt(t.km):'0 كم'}${est?' <span style="font-size:.85rem">(تقدير)</span>':''}</div>
         <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="wc-meta">${t?(pct>=100?'🎉 حققت هدف اليوم!':`هدف اليوم ${num(goal)} خطوة · أنجزت ${pct}% · باقي ${num(goal-t.steps)} خطوة`):`لم تصل بيانات اليوم بعد · هدف اليوم ${num(goal)} خطوة`}<br>آخر تحديث: ${esc(x.healthAt||'—')}${x.healthSrc?' · المصدر: '+esc(x.healthSrc):''}</div><div class="wc-hint">اضغط المربع الأخضر لتحديث الخطوات</div>
+        <div class="wc-meta">${t?(pct>=100?'🎉 حققت هدف اليوم!':`هدف اليوم ${num(goal)} خطوة · أنجزت ${pct}% · باقي ${num(goal-t.steps)} خطوة`):`لم تصل بيانات اليوم بعد · هدف اليوم ${num(goal)} خطوة`}<br>آخر قراءة للملف: ${esc(x.healthAt||'—')}${x.healthValueAt&&x.healthValueAt!==x.healthAt?'<br>آخر تغيّر للرقم: '+esc(x.healthValueAt):''}${x.healthSrc?'<br>المصدر: '+esc(x.healthSrc):''}</div><div class="wc-hint">اضغط المربع الأخضر لتحديث الخطوات</div>
       </button>
       <div class="week">${week.map(w=>`<div class="d ${w.rec&&w.rec.steps>=goal?'ok':''}"><i style="height:${w.rec?Math.max(2,Math.round(w.rec.steps/mx*60)):0}px" title="${w.rec?num(w.rec.steps)+' خطوة':'لا توجد بيانات'}"></i>${DAYS[w.d.getDay()].replace('ال','').slice(0,3)}</div>`).join('')}</div>
       <h3 style="margin:14px 0 6px">سجل الأيام السابقة</h3>
@@ -3131,7 +3147,7 @@ function specialPanel(b){
       <div class="stat-row">${aggRow('الشهر الحالي',st.month)}${aggRow('السنة الحالية',st.year)}</div>
       ${prog}
       <div class="small-note" id="wDriveMsg">${driveOn()?'اضغط المربع الأخضر فيقرأ أحدث ملف «مشي.json» من Google Drive ويحدّث الخطوات.':'Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً ليصل المشي الآلي.'}</div>
-      <div class="small-note">البيانات آلية من Samsung Health عبر Health Connect: تُرسل كل ساعة إلى «مشي.json» في Drive، ويقرأها هذا المربع عند فتحه وكل ١٥ دقيقة. لا إدخال يدوي.</div>
+      <div class="small-note">البيانات آلية: جسر الجوال يكتب «مشي.json» في Drive كل ساعة من Health Connect، ويقرأه هذا المربع عند فتحه وكل ١٥ دقيقة وعند ضغط المربع الأخضر. إن بقي الرقم ثابتاً رغم التحديث فمعناه أن Samsung Health لم يرسل خطوات جديدة إلى Health Connect بعد؛ افتح Samsung Health مرة واحدة ليبدأ الإرسال ثم حدّث هنا. لا إدخال يدوي.</div>
       <div class="inline-form"><label class="field"><span>الهدف اليومي (خطوة)</span><input type="number" id="wGoal" inputmode="numeric" min="100" value="${goal}"></label><button class="btn ghost" id="wGoalSave">تحديث الهدف</button></div>
     </div>`;
   }
@@ -3591,7 +3607,10 @@ function bindSpecial(b){
     const msg=t=>{ const el=$('#wDriveMsg'); if(el) el.textContent=t; };
     const doDrive=async()=>{ if(!driveOn()){ msg('Drive غير مرتبط بعد: اربطه من مربع كتبي أولاً.'); return; }
       msg('جارٍ قراءة ملف «مشي.json» من Drive…');
-      try{ const n=await walkFromDrive(x); save(); toast('🚶 تحدّث المشي من Drive', `${n} يوم`); renderBox(); }
+      try{ const r=await walkFromDrive(x); save();
+        if(r.changed) toast('🚶 تحدّث المشي من Drive', `اليوم ${num(r.todaySteps)} خطوة · ملف ${r.updated}`);
+        else toast('🚶 قرأت أحدث ملف من Drive', `الرقم ثابت من المصدر منذ ${r.valueAt||r.updated} · آخر ملف ${r.updated}`);
+        renderBox(); }
       catch(e){ msg(e?.error==='walk-not-found' ? 'ما لقيت ملف «مشي.json» في Drive بعد. البيانات المعروضة هي آخر بيانات محفوظة.' : 'تعذّر التحديث من Drive: '+driveErr(e)); } };
     const wc=$('#wCounter'); if(wc) wc.onclick=()=>{ if(wc.classList.contains('spinning')) return; wc.classList.add('spinning'); msg('جارٍ تحديث الخطوات…'); loadGis().then(()=>gToken([SC_DRIVE])).then(doDrive).catch(()=>msg('تعذّر تحميل خدمة Google، اضغط المربع الأخضر مرة ثانية.')).finally(()=>{ const el=$('#wCounter'); if(el) el.classList.remove('spinning'); }); };
     // تحديث تلقائي عند فتح المربع وكل ١٥ دقيقة بجلسة Google صالحة فقط.
