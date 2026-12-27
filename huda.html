@@ -594,7 +594,7 @@ function cardHtml(hit){
  return "<button type='button' class='card' data-hit='"+hit.id+"'><h3>"+esc(first.book)+(first.ref?" · "+esc(first.ref):"")+"</h3>"+
   "<p class='matn'>"+esc(snippet(hit.u[0],lastQuery))+"</p>"+
   "<div class='meta'>"+
-  (hit.u[2]?"<span class='badge'>راويه في السند: "+esc(hit.u[2])+"</span>":"")+
+  (hit.u[2]&&!isProphetName(hit.u[2])?"<span class='badge'>راويه في السند: "+esc(hit.u[2])+"</span>":"")+
   (first.grade?"<span class='badge grade'>"+esc(first.grade)+"</span>":"")+
   (srcs.length>1?"<span class='badge'>ورد في "+fmt(srcs.length)+" مواضع من الكتب العشرة</span>":"")+
   "</div></button>";
@@ -758,9 +758,44 @@ function sharhBoxHtml(service){
   "<div class='sharhchips' id='sharhChips'>"+chipsHtml(hitOccs(),false)+"</div>"+
   "<div class='sharhbody' id='sharhBody' role='status'><p>جارٍ جلب الشرح…</p></div>";
 }
+function isProphetName(name){
+ var s=norm(name).replace(/صلي الله عليه وسلم/g,"").replace(/\s+/g," ").trim();
+ return s==="النبي"||s==="رسول الله"||s.indexOf("النبي ")===0||s.indexOf("رسول الله ")===0;
+}
 function narratorName(){
  if(currentDetail.kind==="curated")return currentDetail.h.companion;
- return currentDetail.u[2]||matchedNarrator||"";
+ var n=currentDetail.u[2]||"";
+ if(isProphetName(n))n="";
+ if(!n&&matchedNarrator&&!isProphetName(matchedNarrator))n=matchedNarrator;
+ return n;
+}
+/* استخراج الصحابي من صدر السند بأنماط آمنة فقط، ولا يُقبل إلا اسم له بطاقة مربوطة.
+   لا يُسمى النبي ﷺ راوياً أبداً؛ وإن تعذر الاستخراج فعبارة صادقة بلا نسبة. */
+function extractCompanion(map){
+ if(!map||currentDetail.kind!=="corpus")return "";
+ var head=(currentDetail.u[0]||"").slice(0,400);
+ var q=head.length;
+ ['"',"«"].forEach(function(ch){var p=head.indexOf(ch);if(p>=0&&p<q)q=p;});
+ var pats=[
+  /عن\s+([^،.؛:«»"]{2,40}?)\s+(?:رضى الله عنه|رضي الله عنه|رضى الله عنها|رضي الله عنها)\s*،?\s*(?:قال|قالت|يقول|تقول|أن|انه|أنها|عن النبي|عن رسول الله)\b/g,
+  /عن\s+([^،.؛:«»"]{2,40}?)\s*،?\s*(?:قال\s+قال\s+رسول الله|قالت\s+قال\s+رسول الله|عن النبي|عن رسول الله|أن النبي|أن رسول الله|انه سمع رسول الله|أنه سمع النبي)\b/g
+ ];
+ var cands=[];
+ pats.forEach(function(pat){
+  var m;pat.lastIndex=0;
+  while((m=pat.exec(head))!==null){
+   if(m.index<q&&m.index<300)cands.push([m.index,m[1]]);
+  }
+ });
+ cands.sort(function(a,b){return a[0]-b[0];});
+ for(var i=cands.length-1;i>=0;i--){
+  var c=cands[i][1];
+  if(isProphetName(c))continue;
+  var keys=narratorKeys(c);
+  for(var j=0;j<keys.length;j++)
+   if(Object.prototype.hasOwnProperty.call(map,keys[j]))return c;
+ }
+ return "";
 }
 var RULING_WORDS=["يجوز","يجب","يحرم","يستحب","يكره","فرض","واجب","سنة","اختلف","ذهب","الجمهور","فيه دليل","يدل على","يستفاد","فوائد","فائدة","الأحكام","حكم","شرط","ركن","يبطل","يصح","لا يصح","أجمع","إجماع","الراجح","المذهب","أهل العلم","قال مالك","قال الشافعي","قال أبو حنيفة"];
 function filterSharh(text,service){
@@ -814,6 +849,7 @@ function narratorAlias(name){
  if(s==="بلال بن رباح")return "بلال";
  if(s==="علي بن ابو طالب")return "علي";
  if(s==="ابو ذر الغفاري")return "ابو ذر";
+ if(s==="انس")return "انس بن مالك";
  return s;
 }
 function tarajimParas(text){
@@ -876,25 +912,35 @@ function renderTarajimCard(entry,name){
   "<table class='narrator-fields'>"+rows+"</table>");
 }
 function renderNarratorMissing(name){
- setNarratorHtml(name?
-  "<h4 class='narrator-name'>"+esc(name)+"</h4>"+
-  "<p>لم تُربط الترجمة بعد من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>":
-  "<h4 class='narrator-name'>راوي هذه الرواية</h4>"+
-  "<p>لم يثبت اسم الراوي في سند هذه الرواية عندنا، فلم تُربط له ترجمة من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>");
+ if(!name||isProphetName(name)){
+  setNarratorHtml("<h4 class='narrator-name'>راوي هذه الرواية</h4>"+
+   "<p>لم يُستخرج اسم الصحابي الراوي من سند هذا الحديث بعد، فلم تُربط له ترجمة من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>");
+  return;
+ }
+ setNarratorHtml("<h4 class='narrator-name'>"+esc(name)+"</h4>"+
+  "<p>لم تُربط الترجمة بعد من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>");
 }
 function initNarrator(){
  var token=detailToken;
  var fresh=function(){return token===detailToken&&currentService===4;};
  var start=function(){
   if(!fresh())return;
-  var names=[narratorName(),matchedNarrator].filter(function(n,i,a){return n&&a.indexOf(n)===i;});
-  if(!names.length){renderNarratorMissing("");return;}
+  var names=[narratorName(),matchedNarrator].filter(function(n,i,a){
+   return n&&!isProphetName(n)&&a.indexOf(n)===i;});
   loadNarratorCards().then(function(map){
    if(!fresh())return;
-   var card=findNarratorEntry(map,names);
-   if(card&&typeof card==="object"&&!Array.isArray(card)&&(card.name||card.fields))
-    renderNarratorCard(card,names[0]);
-   else renderNarratorMissing(names[0]);
+   var card=names.length?findNarratorEntry(map,names):null;
+   if(card&&typeof card==="object"&&!Array.isArray(card)&&(card.name||card.fields)){
+    renderNarratorCard(card,names[0]);return;
+   }
+   var extracted=extractCompanion(map);
+   if(extracted){
+    var ecard=findNarratorEntry(map,[extracted]);
+    if(ecard&&typeof ecard==="object"&&!Array.isArray(ecard)&&(ecard.name||ecard.fields)){
+     renderNarratorCard(ecard,extracted);return;
+    }
+   }
+   renderNarratorMissing(names[0]||"");
   }).catch(function(){
    if(!fresh())return;
    loadTarajim().then(function(map){
@@ -905,7 +951,7 @@ function initNarrator(){
    }).catch(function(){if(fresh())renderNarratorMissing(names[0]);});
   });
  };
- if(currentDetail.kind==="corpus"&&!currentDetail.u[2]){
+ if(currentDetail.kind==="corpus"&&(!currentDetail.u[2]||isProphetName(currentDetail.u[2]))){
   var idx=String(parseInt(currentDetail.id.slice(2),10));
   loadMatch().then(function(map){
    if(map[idx]&&map[idx][2])matchedNarrator=map[idx][2];
