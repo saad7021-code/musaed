@@ -125,6 +125,29 @@ mark{background:#f3d98b;color:#241a05;border-radius:3px;padding:0 2px}
   .home-hero{padding:40px 16px 30px;margin-top:12px}
   .pagebar h2{font-size:26px}
 }
+
+/* ===== مشاركة الصفحة أسفلها ===== */
+.sharebar{margin-top:36px;padding:20px 18px 14px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;text-align:center}
+.sharebar .share-name{font-family:Amiri,serif;font-size:30px;font-weight:700;color:var(--green);line-height:1.3}
+.sharebar .share-btn{border:0;border-radius:14px;padding:12px 34px;min-height:54px;
+  font-size:19px;font-weight:700;background:linear-gradient(180deg,#1b6a3a,#14532d);color:#f7f2df;
+  box-shadow:0 6px 18px rgba(20,83,45,.28);display:inline-flex;align-items:center;gap:9px}
+.sharebar .share-btn:hover,.sharebar .share-btn:focus-visible{outline:3px solid rgba(217,180,92,.55);outline-offset:2px}
+.sharebar .copy-btn{border:1.5px solid var(--gold);border-radius:14px;padding:11px 24px;min-height:54px;
+  font-size:17px;font-weight:700;background:var(--panel);color:var(--gold);
+  display:inline-flex;align-items:center;gap:8px}
+.sharebar .copy-btn:hover,.sharebar .copy-btn:focus-visible{outline:3px solid rgba(217,180,92,.45);outline-offset:2px}
+.sharebar .share-status{flex-basis:100%;min-height:26px;margin:0;color:var(--green);font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){
+  .sharebar .share-btn{background:linear-gradient(180deg,#9ad8ab,#7fc98f);color:#0d1a10}
+}
+@media (max-width:560px){
+  .sharebar{gap:10px;padding-inline:6px}
+  .sharebar .share-name{flex:0 1 auto;font-size:25px;white-space:nowrap}
+  .sharebar .share-btn{flex:1 1 140px;justify-content:center;padding-inline:16px}
+  .sharebar .copy-btn{flex:1 1 100%;justify-content:center;padding-inline:14px}
+}
 </style>
 </head>
 <body>
@@ -148,6 +171,19 @@ mark{background:#f3d98b;color:#241a05;border-radius:3px;padding:0 2px}
     </div>
     <div id="pageBody"></div>
   </main>
+
+  <footer class="sharebar">
+    <span class="share-name">الهدي النبوي</span>
+    <button class="share-btn" id="shareBtn" type="button" aria-label="مشاركة رابط الهدي النبوي">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+      مشاركة
+    </button>
+    <button class="copy-btn" id="copyLinkBtn" type="button" aria-label="نسخ رابط الهدي النبوي">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      نسخ الرابط
+    </button>
+    <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
+  </footer>
 </div>
 <script>
 "use strict";
@@ -643,6 +679,48 @@ function extSearch(q,mode,status,results){
    u.lang="ar-SA";u.rate=0.88;speechSynthesis.speak(u);
  };});
 }
+</script>
+<script>
+"use strict";
+(function(){
+ var status=document.getElementById("shareStatus");
+ function pageUrl(){return window.location.href;}
+ function setStatus(msg){if(status)status.textContent=msg;}
+ function copyLink(){
+  var url=pageUrl();
+  function done(){setStatus("تم نسخ رابط «الهدي النبوي»، الصقه الآن في واتساب أو غيره.");}
+  function fail(){setStatus("تعذّر النسخ التلقائي، انسخ الرابط يدوياً: "+url);}
+  function fallback(){
+   try{
+    var ta=document.createElement("textarea");
+    ta.value=url;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.focus();ta.select();
+    ta.setSelectionRange(0,ta.value.length);
+    var ok=document.execCommand("copy");
+    document.body.removeChild(ta);
+    if(ok)done();else fail();
+   }catch(e){fail();}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(url).then(done,fallback);
+  }else fallback();
+ }
+ var shareBtn=document.getElementById("shareBtn");
+ if(shareBtn)shareBtn.addEventListener("click",function(){
+  var data={title:"الهدي النبوي",
+    text:"الهدي النبوي — ابحث بكلمة من الحديث واعرف نصه وتخريجه ومعناه وأحكامه",
+    url:pageUrl()};
+  if(navigator.share){
+   navigator.share(data).then(function(){setStatus("");},function(err){
+    if(err&&err.name==="AbortError")return;
+    copyLink();
+   });
+  }else copyLink();
+ });
+ var copyBtn=document.getElementById("copyLinkBtn");
+ if(copyBtn)copyBtn.addEventListener("click",copyLink);
+})();
 </script>
 </body>
 </html>
