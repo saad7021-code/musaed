@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>بصائر الفرقان</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#eef0e6; --panel:#fbfaf3; --panel2:#f4f1e2; --ink:#1c2b23; --muted:#5c6b5f;
+    --green:#0b4f3d; --green2:#0e6b52; --gold:#a87b24; --gold2:#c9a44a; --line:#d8d2ba;
+    --paper:#fdf8e7; --paper-ink:#22301f; --red:#b03a2e; --sel:#dcead9; --chip:#e7ecd9;
+    --shadow:0 10px 30px rgba(28,50,38,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0c1410; --panel:#15211a; --panel2:#1a2920; --ink:#ece5cf; --muted:#a9b3a2;
+      --green:#2f9e7c; --green2:#3cb48e; --gold:#d3ab55; --gold2:#e3c47c; --line:#2c3d31;
+      --sel:#24402f; --chip:#1e3226; --shadow:0 10px 30px rgba(0,0,0,.45); }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.75;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input{font:inherit;color:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+
+  /* ===== لوحة العنوان والبحث ===== */
+  .board{position:relative;overflow:hidden;border-radius:22px;color:#f5efdb;
+    background:radial-gradient(900px 340px at 85% -60px,rgba(201,164,74,.35),transparent 60%),
+               linear-gradient(135deg,#083c2e,#0b5a44 55%,#083c2e);
+    border:2px solid var(--gold2);box-shadow:var(--shadow);padding:34px 26px 26px;text-align:center}
+  .board::before{content:"";position:absolute;inset:9px;border:1px solid rgba(227,196,124,.55);border-radius:16px;pointer-events:none}
+  .board h1{margin:0;font-family:"Amiri Quran",serif;font-weight:400;font-size:clamp(44px,8vw,76px);line-height:1.35;color:#fdf6dd}
+  .board .sub{margin:2px auto 4px;max-width:760px;color:#e6dcba;font-size:16px}
+  .board .kfg{display:inline-block;margin-top:8px;padding:3px 14px;border:1px solid rgba(227,196,124,.7);
+    border-radius:999px;color:#f3e3ae;font-size:13.5px;background:rgba(0,0,0,.18)}
+  .search{position:relative;z-index:1;display:flex;gap:10px;max-width:760px;margin:20px auto 0}
+  .search input{flex:1;min-width:0;min-height:56px;border-radius:14px;border:2px solid var(--gold2);
+    background:#fffdf4;color:#1c2b23;padding:10px 18px;font-size:18px;text-align:right}
+  .search input::placeholder{color:#7a7c68}
+  .search button{min-height:56px;padding:0 30px;border-radius:14px;border:2px solid var(--gold2);
+    background:linear-gradient(180deg,#d9b45e,#b98a2e);color:#2c2105;font-weight:700;font-size:18px}
+  .examples{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .examples button{min-height:40px;padding:4px 16px;border-radius:999px;border:1px solid rgba(227,196,124,.75);
+    background:rgba(255,255,255,.08);color:#f5efdb;font-size:14.5px}
+  .examples button:hover{background:rgba(255,255,255,.18)}
+  .status{max-width:760px;margin:12px auto 0;color:#ffe9a8;font-size:15px;min-height:0}
+  .results{max-width:860px;margin:14px auto 0;text-align:right;display:grid;gap:8px}
+  .results button{text-align:right;background:#fffdf4;color:#1c2b23;border:1px solid var(--gold2);
+    border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.9}
+  .results .ref{color:var(--green);font-weight:700}
+  .results .q{font-family:"Amiri Quran",serif;font-size:19px}
+
+  /* ===== التخطيط: السورة يميناً، الآية والخدمات بجانبها ===== */
+  .layout{display:grid;grid-template-columns:400px 1fr;gap:20px;margin-top:22px;align-items:start}
+  @media (max-width:920px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .surah-card{padding:22px 20px 18px;text-align:center;position:sticky;top:14px}
+  @media (max-width:920px){.surah-card{position:static}}
+  .surah-name{font-family:"Amiri Quran",serif;font-size:clamp(46px,7vw,64px);line-height:1.4;color:var(--green);margin:0}
+  .surah-meta{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0 4px}
+  .surah-meta span{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 13px;font-size:13.5px}
+  .nav-ayah{display:flex;gap:8px;justify-content:center;margin:14px 0 4px}
+  .nav-ayah button{flex:1;border-radius:11px;border:1px solid var(--line);background:var(--panel2);font-weight:600;padding:6px 8px}
+  .nav-ayah button:disabled{opacity:.45;cursor:default}
+
+  /* ===== صفحة المصحف الملونة ===== */
+  .mushaf{margin-top:16px;text-align:right;background:var(--paper);color:var(--paper-ink);
+    border:3px double var(--gold);outline:1px solid var(--gold2);outline-offset:5px;border-radius:8px;
+    padding:20px 20px 14px;box-shadow:inset 0 0 40px rgba(168,123,36,.14)}
+  .mushaf .band{text-align:center;background:linear-gradient(90deg,#0b5a44,#12805f,#0b5a44);color:#fdf6dd;
+    border:1px solid var(--gold2);border-radius:8px;padding:4px 10px;margin:12px 0 10px;
+    font-family:"Amiri Quran",serif;font-size:25px;line-height:1.7}
+  .mushaf .bism{text-align:center;font-family:"Amiri Quran",serif;font-size:24px;color:#0b5a44;margin:2px 0 8px;line-height:1.9}
+  .mushaf .page-text{font-family:"Amiri Quran",serif;font-size:23px;line-height:2.25;text-align:justify}
+  .mushaf .v{cursor:pointer;border-radius:6px;padding:1px 2px}
+  .mushaf .v:hover{background:#f0e5c2}
+  .mushaf .v.sel{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--green2)}
+  .marker{color:var(--gold);font-size:.82em;white-space:nowrap}
+  .waqf{color:var(--red)}
+  .mushaf .foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ddd2ab;
+    margin-top:12px;padding-top:8px;font-size:13px;color:#6d6440}
+  .src-note{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.8}
+
+  /* ===== الآية والخدمات ===== */
+  .verse-card{padding:24px 26px 18px;background:linear-gradient(180deg,var(--panel),var(--panel2))}
+  .verse-ref{color:var(--gold);font-weight:700;font-size:16px;margin:0 0 4px}
+  .verse-text{font-family:"Amiri Quran",serif;font-size:clamp(28px,4.6vw,40px);line-height:2.05;margin:0;text-align:justify}
+  .services{display:grid;gap:12px;margin-top:16px}
+  .svc{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+  .svc-head{width:100%;display:flex;align-items:center;gap:13px;text-align:right;background:none;border:0;
+    padding:13px 18px;font-size:19px;font-weight:700;color:var(--ink)}
+  .svc-head .num{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(180deg,#0e6b52,#0b4f3d);color:#fdf6dd;border:1.5px solid var(--gold2);font-size:17px}
+  .svc-head .chev{margin-inline-start:auto;color:var(--gold);transition:transform .2s;font-size:15px}
+  .svc.open .chev{transform:rotate(180deg)}
+  .svc-body{display:none;border-top:1px solid var(--line);padding:16px 20px 18px}
+  .svc.open .svc-body{display:block}
+  .pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .pick button{border-radius:999px;border:1.5px solid var(--line);background:var(--panel2);padding:6px 18px;font-weight:600;font-size:15.5px}
+  .pick button.on{background:var(--green);border-color:var(--gold2);color:#fdf6dd}
+  .book-title{font-weight:700;color:var(--green);font-size:17px;margin:0 0 6px}
+  .tafsir-text{font-size:17.5px;line-height:2.05;max-height:460px;overflow:auto;padding-inline-end:6px}
+  .tafsir-text p{margin:0 0 12px}
+  .more-btn{margin-top:10px;border-radius:10px;border:1px solid var(--gold2);background:var(--panel2);padding:6px 20px;font-weight:600}
+  .src{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--muted)}
+  audio{width:100%;margin-top:4px}
+  .rule{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .rule:last-child{border-bottom:0}
+  .rule b{flex:none;min-width:128px;color:var(--green);font-size:16px}
+  .rule .ex{font-family:"Amiri Quran",serif;font-size:20px;line-height:1.9}
+  .rule small{display:block;color:var(--muted);font-size:13.5px;line-height:1.7}
+  @media (max-width:560px){.rule{flex-direction:column;gap:2px}.rule b{min-width:0}}
+  .note{background:var(--panel2);border:1px dashed var(--gold2);border-radius:12px;padding:14px 16px;font-size:16px}
+  .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .meta-grid div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .meta-grid small{display:block;color:var(--muted);font-size:13px}
+  .meta-grid strong{font-size:17px;color:var(--green)}
+  .sim{display:grid;gap:8px}
+  .sim button{text-align:right;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;line-height:1.9}
+  .sim .ref{color:var(--green);font-weight:700}
+  .sim .q{font-family:"Amiri Quran",serif;font-size:20px}
+  .sim .shared{display:block;font-size:13.5px;color:var(--muted)}
+  .body-text{font-size:17.5px;line-height:2.05}
+  .body-text p{margin:0 0 12px}
+  footer{margin-top:30px;text-align:center;color:var(--muted);font-size:14px;line-height:2}
+  footer .sign{font-family:"Amiri Quran",serif;font-size:23px;color:var(--gold);margin-top:6px}
+  .loading{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="board">
+    <h1>بصائر الفرقان</h1>
+    <p class="sub">اكتب الآية أو اسم السورة، فتظهر السورة والآية وبجانبها خدماتها السبع: التفسير، والتلاوة، والتجويد، والبلاغة والإعجاز، والأحكام الشرعية، والمتشابهات، وسبب النزول.</p>
+    <span class="kfg">نص المصحف معتمد من مصحف مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص، الرسم العثماني) فقط</span>
+    <form class="search" id="searchForm">
+      <input id="q" type="search" autocomplete="off" placeholder="مثال: البقرة ٢٥٥ — أو: وسع كرسيه السماوات — أو: سورة الكهف" aria-label="بحث عن آية أو سورة" />
+      <button type="submit">ابحث</button>
+    </form>
+    <div class="examples" id="examples"></div>
+    <p class="status" id="status" role="status"></p>
+    <div class="results" id="results"></div>
+  </header>
+
+  <div class="layout">
+    <!-- السورة كبيرة يميناً وصفحة المصحف -->
+    <aside class="card surah-card" aria-label="السورة وصفحة المصحف">
+      <h2 class="surah-name" id="surahName">سورة البقرة</h2>
+      <div class="surah-meta" id="surahMeta"></div>
+      <div class="nav-ayah">
+        <button id="prevAyah" type="button">الآية السابقة</button>
+        <button id="nextAyah" type="button">الآية التالية</button>
+      </div>
+      <div class="mushaf" id="mushaf" aria-label="صفحة المصحف">
+        <div class="page-text" id="pageText"><span class="loading">جارٍ تحميل صفحة المصحف…</span></div>
+        <div class="foot"><span id="pageNo"></span><span id="juzNo"></span></div>
+      </div>
+      <p class="src-note">صفحة المصحف ملوّنة ومرتّبة، ونصّها حرفياً من مصحف مجمع الملك فهد لطباعة المصحف الشريف برواية حفص عن عاصم بالرسم العثماني (نص QPC Hafs)، ولا يُعرض أي نص مصحف آخر. علامات الوقف بالأحمر، والآية المختارة مظللة بالأخضر، واضغط أي آية في الصفحة لاختيارها.</p>
+    </aside>
+
+    <!-- الآية وبجانبها الخدمات -->
+    <main>
+      <section class="card verse-card" aria-label="الآية المختارة">
+        <p class="verse-ref" id="verseRef">سورة البقرة — الآية ٢٥٥ (آية الكرسي)</p>
+        <p class="verse-text" id="verseText" dir="rtl"></p>
+      </section>
+      <div class="services" id="services"></div>
+    </main>
+  </div>
+
+  <footer>
+    <div>المصادر: نص المصحف من مجمع الملك فهد لطباعة المصحف الشريف (QPC Hafs) عبر Quran.com — التفاسير الستة من Quran.com — التلاوات من AlQuran Cloud / Islamic Network — أحكام التجويد مستخرجة آلياً من حروف الآية — المتشابهات تشابه لفظي محسوب من نص المصحف نفسه — البلاغة والأحكام وأسباب النزول من الكتب المذكورة في كل خدمة.</div>
+    <div class="sign">تصميم أبو خالد النفيسة</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============ بيانات السور (من بيانات Quran.com) ============ */
+/* [الرقم، الاسم، عدد الآيات، مكية=1/مدنية=0، ترتيب النزول، أول صفحة] */
+var SURAHS=[[1,"الفاتحة",7,1,5,1],[2,"البقرة",286,0,87,2],[3,"آل عمران",200,0,89,50],[4,"النساء",176,0,92,77],[5,"المائدة",120,0,112,106],[6,"الأنعام",165,1,55,128],[7,"الأعراف",206,1,39,151],[8,"الأنفال",75,0,88,177],[9,"التوبة",129,0,113,187],[10,"يونس",109,1,51,208],[11,"هود",123,1,52,235],[12,"يوسف",111,1,53,255],[13,"الرعد",43,0,96,249],[14,"إبراهيم",52,1,72,255],[15,"الحجر",99,1,54,262],[16,"النحل",128,1,70,267],[17,"الإسراء",111,1,50,282],[18,"الكهف",110,1,69,293],[19,"مريم",98,1,44,305],[20,"طه",135,1,45,312],[21,"الأنبياء",112,1,73,322],[22,"الحج",78,0,103,332],[23,"المؤمنون",118,1,74,342],[24,"النور",64,0,102,350],[25,"الفرقان",77,1,42,359],[26,"الشعراء",227,1,47,367],[27,"النمل",93,1,48,377],[28,"القصص",88,1,49,385],[29,"العنكبوت",69,1,85,396],[30,"الروم",60,1,84,404],[31,"لقمان",34,1,57,411],[32,"السجدة",30,1,75,415],[33,"الأحزاب",73,0,90,418],[34,"سبأ",54,1,58,428],[35,"فاطر",45,1,43,434],[36,"يس",83,1,41,440],[37,"الصافات",182,1,56,446],[38,"ص",88,1,38,453],[39,"الزمر",75,1,59,458],[40,"غافر",85,1,60,467],[41,"فصلت",54,1,61,477],[42,"الشورى",53,1,62,483],[43,"الزخرف",89,1,63,489],[44,"الدخان",59,1,64,496],[45,"الجاثية",37,1,65,499],[46,"الأحقاف",35,1,66,502],[47,"محمد",38,0,95,507],[48,"الفتح",29,0,111,511],[49,"الحجرات",18,0,106,515],[50,"ق",45,1,34,518],[51,"الذاريات",60,1,67,520],[52,"الطور",49,1,76,523],[53,"النجم",62,1,23,526],[54,"القمر",55,1,37,528],[55,"الرحمن",78,0,97,531],[56,"الواقعة",96,1,46,534],[57,"الحديد",29,0,94,537],[58,"المجادلة",22,0,105,542],[59,"الحشر",24,0,101,545],[60,"الممتحنة",13,0,91,549],[61,"الصف",14,0,109,551],[62,"الجمعة",11,0,110,553],[63,"المنافقون",11,0,104,554],[64,"التغابن",18,0,108,556],[65,"الطلاق",12,0,99,558],[66,"التحريم",12,0,107,560],[67,"الملك",30,1,77,562],[68,"القلم",52,1,2,564],[69,"الحاقة",52,1,78,566],[70,"المعارج",44,1,79,568],[71,"نوح",28,1,71,570],[72,"الجن",28,1,40,572],[73,"المزمل",20,1,3,574],[74,"المدثر",56,1,4,575],[75,"القيامة",40,1,31,577],[76,"الإنسان",31,0,98,578],[77,"المرسلات",50,1,33,580],[78,"النبأ",40,1,80,582],[79,"النازعات",46,1,81,583],[80,"عبس",42,1,24,585],[81,"التكوير",29,1,7,586],[82,"الانفطار",19,1,82,587],[83,"المطففين",36,1,86,587],[84,"الانشقاق",25,1,83,589],[85,"البروج",22,1,27,590],[86,"الطارق",17,1,36,591],[87,"الأعلى",19,1,8,591],[88,"الغاشية",26,1,68,592],[89,"الفجر",30,1,10,593],[90,"البلد",20,1,35,594],[91,"الشمس",15,1,26,595],[92,"الليل",21,1,9,595],[93,"الضحى",11,1,11,596],[94,"الشرح",8,1,12,596],[95,"التين",8,1,28,597],[96,"العلق",19,1,1,597],[97,"القدر",5,1,25,598],[98,"البينة",8,0,100,598],[99,"الزلزلة",8,0,93,599],[100,"العاديات",11,1,14,599],[101,"القارعة",11,1,30,600],[102,"التكاثر",8,1,16,600],[103,"العصر",3,1,13,601],[104,"الهمزة",9,1,32,601],[105,"الفيل",5,1,19,601],[106,"قريش",4,1,29,602],[107,"الماعون",7,1,17,602],[108,"الكوثر",3,1,15,602],[109,"الكافرون",6,1,18,603],[110,"النصر",3,0,114,603],[111,"المسد",5,1,6,603],[112,"الإخلاص",4,1,22,604],[113,"الفلق",5,1,20,604],[114,"الناس",6,1,21,604]];
+var BISM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
+var state={s:2,a:255,id:262,page:42,juz:3,
+  text:"ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ لَا تَأۡخُذُهُۥ سِنَةٞ وَلَا نَوۡمٞۚ لَّهُۥ مَا فِي ٱلسَّمَٰوَٰتِ وَمَا فِي ٱلۡأَرۡضِۗ مَن ذَا ٱلَّذِي يَشۡفَعُ عِندَهُۥٓ إِلَّا بِإِذۡنِهِۦۚ يَعۡلَمُ مَا بَيۡنَ أَيۡدِيهِمۡ وَمَا خَلۡفَهُمۡۖ وَلَا يُحِيطُونَ بِشَيۡءٖ مِّنۡ عِلۡمِهِۦٓ إِلَّا بِمَا شَآءَۚ وَسِعَ كُرۡسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۖ وَلَا يَـُٔودُهُۥ حِفۡظُهُمَاۚ وَهُوَ ٱلۡعَلِيُّ ٱلۡعَظِيمُ"};
+var TAFSIRS=[
+ {id:16,name:"التفسير الميسر",by:"نخبة من العلماء — مجمع الملك فهد لطباعة المصحف الشريف"},
+ {id:91,name:"تفسير السعدي",by:"عبد الرحمن بن ناصر السعدي — تيسير الكريم الرحمن"},
+ {id:14,name:"تفسير ابن كثير",by:"إسماعيل بن كثير — تفسير القرآن العظيم"},
+ {id:15,name:"تفسير الطبري",by:"محمد بن جرير الطبري — جامع البيان"},
+ {id:90,name:"تفسير القرطبي",by:"محمد بن أحمد القرطبي — الجامع لأحكام القرآن"},
+ {id:94,name:"تفسير البغوي",by:"الحسين بن مسعود البغوي — معالم التنزيل"}];
+var READERS=[
+ {ed:"ar.minshawimujawwad",name:"محمد صديق المنشاوي — مجوّد"},
+ {ed:"ar.muhammadayyoub",name:"محمد أيوب"},
+ {ed:"ar.saoodshuraym",name:"سعود الشريم"},
+ {ed:"ar.alafasy",name:"مشاري راشد العفاسي"}];
+var $=function(id){return document.getElementById(id)};
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function arNum(n){return String(n).replace(/\d/g,function(d){return"٠١٢٣٤٥٦٧٨٩"[d]})}
+function stripMarker(t){return t.replace(/[\s ]+[٠-٩]+$/,"").trim()}
+function colorWaqf(t){return esc(t).replace(/[ۚۖۗۙۛۜ۞۩]/g,function(m){return '<span class="waqf">'+m+"</span>"})}
+function norm(t){return String(t).replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)})
+  .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"")
+  .replace(/[ٱإأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+  .replace(/\s+/g," ").trim()}
+function surah(s){return SURAHS[s-1]}
+function status(msg){$("status").textContent=msg||""}
+/* ============ مادة موثقة لآيات مشهورة: بلاغة / أحكام / سبب نزول ============ */
+/* خلاصات من كتب البلاغة والتفسير وأسباب النزول المذكورة مع كل آية، لا نصوص مخترعة */
+var CURATED={
+"1:1":{balagha:"الابتداء باسم الله على وجه التبرك والاستعانة، وتقديم الاسم الكريم على الفعل المقدر اهتماماً بالمبدوء به. ووصفه بالرحمن الرحيم بعد اسم الجلالة جمعٌ بين صفتي الرحمة الواسعة والرحمة الخاصة بالمؤمنين، وهو من بديع ترتيب الصفات عند المفسرين.",
+ ahkam:"البسملة آية من الفاتحة عند جمهور القراء والفقهاء، وقراءة الفاتحة ركن في كل ركعة؛ لقوله صلى الله عليه وسلم: «لا صلاة لمن لم يقرأ بفاتحة الكتاب» متفق عليه من حديث عبادة بن الصامت.",
+ asbab:"لا سبب خاص ثابت لنزولها؛ فهي فاتحة الكتاب، نزلت بمكة في قول الجمهور، وسميت الفاتحة وأم الكتاب والسبع المثاني.",src:"تفسير ابن كثير والقرطبي لسورة الفاتحة؛ صحيح البخاري ومسلم"},
+"2:144":{balagha:"في قوله «فلنولينك قبلة ترضاها» إكرام ظاهر للنبي صلى الله عليه وسلم، إذ جعل رضاه مقصوداً في التوجه، والفاء للتعقيب بعد طول التقلب والانتظار، وتكرار الأمر بالتوجه تأكيد وتثبيت.",
+ ahkam:"استقبال القبلة شرط لصحة الصلاة للقادر، والقبلة هي الكعبة، ومن صلى قبل التحويل فصلاته صحيحة ولا إعادة عليه كما دلت عليه السنة.",
+ asbab:"كان النبي صلى الله عليه وسلم يصلي إلى بيت المقدس بعد الهجرة ستة عشر أو سبعة عشر شهراً وكان يحب أن يُوجَّه إلى الكعبة، فنزلت الآية بتحويل القبلة. أين ومتى: بالمدينة في السنة الثانية من الهجرة.",src:"صحيح البخاري ومسلم من حديث البراء بن عازب؛ تفسير ابن كثير"},
+"2:183":{balagha:"التعبير بـ«كُتب» يفيد الفرض والثبوت، وتشبيه صيام هذه الأمة بصيام الأمم قبلها تأنيس وتخفيف، وختم الآية بقوله «لعلكم تتقون» بيان لحكمة الصيام وغايته.",
+ ahkam:"صيام شهر رمضان فرض على كل مسلم بالغ عاقل قادر مقيم، ومن كان مريضاً أو مسافراً فله الفطر والقضاء، كما بينته الآيات التالية.",
+ asbab:"لا سبب خاص ثابت لنزولها؛ هي آية تشريع فرض الصيام، نزلت بالمدينة في السنة الثانية من الهجرة.",src:"تفسير القرطبي وابن كثير؛ السيرة وتاريخ التشريع"},
+"2:222":{balagha:"قوله «هو أذى» تعليل موجز للحكم، وجاء الأمر بالاعتزال مقيداً بموضع الأذى، ثم ختمت الآية بالثناء على التوابين والمتطهرين ترغيباً في الطهارة والتوبة.",
+ ahkam:"يحرم وطء الحائض في الفرج حتى تطهر وتغتسل، ولا يحرم مؤاكلتها ومجالستها ومباشرتها فيما دون الفرج؛ لقوله صلى الله عليه وسلم: «اصنعوا كل شيء إلا النكاح» رواه مسلم.",
+ asbab:"كان اليهود إذا حاضت المرأة لم يؤاكلوها ولم يجامعوها في البيوت، فسأل الصحابة النبي صلى الله عليه وسلم فنزلت الآية. أين: بالمدينة.",src:"صحيح مسلم من حديث أنس بن مالك؛ أسباب النزول للواحدي"},
+"2:255":{balagha:"افتتحت بحصر الألوهية في الله، ثم إثبات كمال الحياة والقيومية، ونفي السِّنة قبل النوم ترتيباً من الأخف إلى الأشد، وقوله «وسع كرسيه السماوات والأرض» تصوير لعظمة ملكه، وختمت باسمي العلي العظيم المناسبين لما تقدم من العظمة والعلو.",
+ ahkam:"هي أعظم آية في كتاب الله كما في حديث أبي بن كعب عند مسلم، ويستحب قراءتها عند النوم كما في حديث أبي هريرة عند البخاري، ودبر كل صلاة مكتوبة، وفي أذكار الصباح والمساء.",
+ asbab:"لا سبب خاص ثابت لنزولها؛ هي آية الكرسي من سورة البقرة المدنية.",src:"صحيح مسلم وصحيح البخاري؛ تفسير السعدي وابن كثير"},
+"2:286":{balagha:"قوله «لا يكلف الله نفساً إلا وسعها» قاعدة جامعة في رفع الحرج، ثم جاء الدعاء بصيغة الجمع «ربنا» إظهاراً للافتقار الجماعي، وتدرجت المطالب من العفو إلى المغفرة إلى الرحمة إلى النصر.",
+ ahkam:"لا مؤاخذة على ما حدثت به النفس ما لم يعمل أو يتكلم، ورفع عن هذه الأمة الخطأ والنسيان وما استكرهوا عليه كما في الحديث، ويستحب الدعاء بخواتيم البقرة.",
+ asbab:"لما نزلت آية المؤاخذة بما في النفس شق ذلك على الصحابة، فنزلت خواتيم البقرة برفع ذلك والاكتفاء بالوسع. أين: بالمدينة.",src:"صحيح مسلم من حديث ابن عباس وأبي هريرة؛ تفسير ابن كثير"},
+"3:190":{balagha:"جمعت الآية بين آيات السماوات والأرض واختلاف الليل والنهار، ثم جعلت ذلك «لأولي الألباب» تنبيهاً إلى أن الانتفاع بالآيات ثمرة العقل المتدبر لا مجرد النظر.",
+ ahkam:"يستحب التفكر في خلق السماوات والأرض، وقراءة خواتيم آل عمران عند القيام لصلاة الليل كما فعل النبي صلى الله عليه وسلم في حديث ابن عباس عند البخاري.",
+ asbab:"لا سبب خاص ثابت لنزولها؛ ورد أن النبي صلى الله عليه وسلم قرأها ليلاً حين قام يصلي، وليس ذلك سبب نزول.",src:"صحيح البخاري من حديث ابن عباس؛ تفسير ابن كثير"},
+"5:3":{balagha:"تقديم «اليوم» في قوله «اليوم أكملت لكم دينكم» للاهتمام بعظم ذلك اليوم، والجمع بين إكمال الدين وإتمام النعمة والرضا بالإسلام ديناً من أكمل ما قيل في الامتنان.",
+ ahkam:"تحريم الميتة والدم ولحم الخنزير وما أهل لغير الله به وما ذكر معها، وإباحة ما ذُكي ذكاة شرعية، والدين قد كمل فلا زيادة فيه ولا نقصان.",
+ asbab:"نزلت يوم عرفة في حجة الوداع والنبي صلى الله عليه وسلم واقف بعرفة، كما قال عمر بن الخطاب رضي الله عنه. أين ومتى: بعرفة في السنة العاشرة من الهجرة.",src:"صحيح البخاري ومسلم من حديث عمر بن الخطاب"},
+"8:1":{balagha:"جاء الجواب بقصر الأنفال على الله والرسول حسماً للتنازع، ثم أمر بتقوى الله وإصلاح ذات البين، فقدم إصلاح القلوب على قسمة الغنائم.",
+ ahkam:"الغنائم يقسمها الإمام بين الغانمين بعد إخراج الخمس كما بينته آية الخمس، ولا يجوز الغلول منها.",
+ asbab:"اختلف الصحابة في غنائم بدر لمن تكون، فنزلت الآية تجعل أمرها إلى الله ورسوله. أين ومتى: بالمدينة بعد غزوة بدر في السنة الثانية.",src:"صحيح مسلم من حديث سعد بن أبي وقاص؛ تفسير ابن كثير"},
+"9:40":{balagha:"في قوله «ثاني اثنين إذ هما في الغار» إيجاز بليغ يستحضر المشهد كله، وقوله «لا تحزن إن الله معنا» معية خاصة بالنصر والتأييد، وهي من أعظم ما قيل في الطمأنينة.",
+ ahkam:"فضل أبي بكر الصديق رضي الله عنه وصحبته للنبي صلى الله عليه وسلم ثابت بهذه الآية، وفيها مشروعية الأخذ بالأسباب مع التوكل.",
+ asbab:"الآية مدنية تذكر ما كان في الهجرة حين كان النبي صلى الله عليه وسلم وأبو بكر في غار ثور، وليست نازلة في الغار نفسه.",src:"صحيح البخاري ومسلم من حديث أبي بكر؛ تفسير ابن كثير"},
+"17:1":{balagha:"افتتحت بالتسبيح تنزيهاً لله عن العجز، وقوله «بعبده» تشريف للنبي صلى الله عليه وسلم بوصف العبودية في أشرف مقام، وتنكير «ليلاً» يفيد قصر زمن الإسراء، والجمع بين المسجدين ربط بين قبلتي الإسلام.",
+ ahkam:"للمسجد الأقصى فضل عظيم، وهو أحد المساجد الثلاثة التي تشد إليها الرحال كما في الصحيحين.",
+ asbab:"نزلت في شأن إسراء النبي صلى الله عليه وسلم من المسجد الحرام إلى المسجد الأقصى. أين ومتى: بمكة قبل الهجرة.",src:"تفسير ابن كثير والطبري؛ صحيح البخاري ومسلم في حديث الإسراء"},
+"33:56":{balagha:"الجمع بين صلاة الله وملائكته في خبر واحد ثم الأمر للمؤمنين بالصلاة والسلام تشريف عظيم للنبي صلى الله عليه وسلم، واختلاف معنى الصلاة بحسب فاعلها من بديع الاستعمال القرآني.",
+ ahkam:"الصلاة على النبي صلى الله عليه وسلم مشروعة في كل وقت، وتتأكد عند ذكره وفي التشهد، وصيغتها المأثورة هي الصلاة الإبراهيمية في الصحيحين.",
+ asbab:"لا سبب خاص ثابت لنزولها؛ هي من سورة الأحزاب المدنية.",src:"تفسير ابن كثير والقرطبي؛ صحيح البخاري ومسلم"},
+"49:13":{balagha:"النداء بـ«يا أيها الناس» تعميم للخطاب، وجعل الشعوب والقبائل للتعارف لا للتفاخر، ثم حصر الكرم عند الله في التقوى، فنسخت الآية كل مفاخرة جاهلية في جملتين.",
+ ahkam:"الناس متساوون في أصل الخلقة، والتفاضل بينهم عند الله بالتقوى لا بالنسب واللون والمال، ويحرم احتقار الناس لأصولهم.",
+ asbab:"لا سبب خاص ثابت بسند صحيح لهذه الآية فيما اعتمدناه من المصادر؛ هي من سورة الحجرات المدنية.",src:"تفسير ابن كثير والسعدي؛ لباب النقول للسيوطي"},
+"58:1":{balagha:"افتتحت بـ«قد سمع الله» تحقيقاً لسماع الله شكوى المرأة الضعيفة، وفي تقديم السمع على العلم لطف بقلب الشاكية، وسميت السورة باسمها المجادلة تخليداً لموقفها.",
+ ahkam:"الظهار محرم، ومن ظاهر من امرأته حرم عليه وطؤها حتى يكفر كفارة الظهار: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً كما في الآيات التالية.",
+ asbab:"ظاهر أوس بن الصامت من امرأته خولة بنت ثعلبة، فجاءت تشكو إلى النبي صلى الله عليه وسلم وتجادله، فنزلت الآيات. أين: بالمدينة.",src:"سنن أبي داود وصحيح البخاري تعليقاً؛ أسباب النزول للواحدي"},
+"80:1":{balagha:"جاء العتاب بصيغة الغيبة «عبس وتولى» تلطفاً بالنبي صلى الله عليه وسلم ثم انتقل إلى الخطاب، وهو التفات بديع، وجعل مجيء الأعمى طالباً للهدى أعظم من إقبال سادات قريش.",
+ ahkam:"تقديم طالب العلم المقبل على غيره وإن كان ضعيف الحال، ووجوب العدل في تعليم الناس وعدم محاباة الأغنياء على الفقراء.",
+ asbab:"جاء عبد الله بن أم مكتوم الأعمى إلى النبي صلى الله عليه وسلم وهو يدعو سادات قريش يسأله أن يعلمه، فعبس النبي وتولى عنه، فنزلت السورة عتاباً. أين: بمكة.",src:"سنن الترمذي وابن حبان؛ تفسير ابن كثير"},
+"93:3":{balagha:"قوله «ما ودعك ربك وما قلى» نفي للتوديع والبغض معاً، وحذف مفعول «قلى» إكراماً للنبي صلى الله عليه وسلم عن أن يقع عليه فعل القلى ولو في النفي، وهو من دقائق البلاغة عند المفسرين.",
+ ahkam:"فيها تسلية المؤمن عند تأخر الفرج وحسن الظن بالله، وأن العاقبة خير من البداية لمن صبر واتقى.",
+ asbab:"فتر الوحي عن النبي صلى الله عليه وسلم أياماً فقال المشركون: قد ودعه ربه وقلاه، فنزلت السورة. أين: بمكة.",src:"صحيح البخاري ومسلم من حديث جندب بن عبد الله"},
+"108:1":{balagha:"التوكيد بـ«إنا» والامتنان بالإعطاء، و«الكوثر» صيغة مبالغة في الكثرة، فجمعت الآية بين إثبات العطاء العظيم والرد على من وصفه بالأبتر.",
+ ahkam:"الأمر بالصلاة والنحر لله وحده إخلاصاً، ويستدل بها على مشروعية نحر الأضاحي والهدي تقرباً إلى الله لا لغيره.",
+ asbab:"قال العاص بن وائل عن النبي صلى الله عليه وسلم إنه أبتر لا عقب له، فنزلت السورة رداً عليه وبشارة بالكوثر. أين: بمكة في قول الجمهور.",src:"تفسير ابن كثير عن ابن عباس؛ أسباب النزول للواحدي"},
+"112:1":{balagha:"الأمر بـ«قل» إعلان للتوحيد، و«هو الله أحد» إثبات للوحدانية بلفظ الأحد الدال على كمال التفرد، فجمعت السورة نفي الشريك والولد والوالد والمثيل في أربع آيات.",
+ ahkam:"سورة الإخلاص تعدل ثلث القرآن كما في حديث أبي سعيد الخدري عند البخاري، ويستحب قراءتها في أذكار الصباح والمساء وعند النوم ودبر الصلوات.",
+ asbab:"ورد أن المشركين قالوا للنبي صلى الله عليه وسلم: انسب لنا ربك، فنزلت السورة، واختلف العلماء في ثبوت هذا السبب وفي كون السورة مكية أو مدنية.",src:"سنن الترمذي؛ تفسير ابن كثير والقرطبي"}
+};
+/* ============ عرض السورة والآية وصفحة المصحف ============ */
+function renderHead(){
+  var su=surah(state.s);
+  $("surahName").textContent="سورة "+su[1];
+  $("surahMeta").innerHTML=
+    "<span>"+(su[3]?"مكية":"مدنية")+"</span><span>آياتها "+arNum(su[2])+"</span>"+
+    "<span>ترتيب نزولها "+arNum(su[4])+"</span><span>الآية "+arNum(state.a)+"</span>"+
+    (state.page?"<span>صفحة المصحف "+arNum(state.page)+"</span>":"")+
+    (state.juz?"<span>الجزء "+arNum(state.juz)+"</span>":"");
+  var extra=(state.s===2&&state.a===255)?" (آية الكرسي)":"";
+  $("verseRef").textContent="سورة "+su[1]+" — الآية "+arNum(state.a)+extra;
+  $("verseText").innerHTML=colorWaqf(state.text)+' <span class="marker">﴿'+arNum(state.a)+'﴾</span>';
+  $("prevAyah").disabled=(state.s===1&&state.a===1);
+  $("nextAyah").disabled=(state.s===114&&state.a===surah(114)[2]);
+  $("pageNo").textContent=state.page?("صفحة "+arNum(state.page)):"";
+  $("juzNo").textContent=state.juz?("الجزء "+arNum(state.juz)):"";
+}
+function renderPage(verses){
+  var html="",lastSurah=0;
+  verses.forEach(function(v){
+    var p=v.verse_key.split(":"),s=+p[0],a=+p[1];
+    if(a===1&&s!==lastSurah){
+      html+='<div class="band">سورة '+esc(surah(s)[1])+'</div>';
+      if(s!==1&&s!==9)html+='<div class="bism">'+colorWaqf(BISM)+"</div>";
+    }
+    lastSurah=s;
+    var sel=(s===state.s&&a===state.a)?" sel":"";
+    html+='<span class="v'+sel+'" role="button" tabindex="0" data-s="'+s+'" data-a="'+a+'" title="سورة '+
+      esc(surah(s)[1])+" الآية "+arNum(a)+'">'+colorWaqf(stripMarker(v.text_qpc_hafs))+
+      ' <span class="marker">﴿'+arNum(a)+'﴾</span></span> ';
+  });
+  $("pageText").innerHTML=html;
+  Array.prototype.forEach.call($("pageText").querySelectorAll(".v"),function(el){
+    function go(){loadVerse(+el.getAttribute("data-s"),+el.getAttribute("data-a"))}
+    el.addEventListener("click",go);
+    el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
+  });
+}
+function fetchJSON(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function loadPage(page){
+  return fetchJSON("https://api.quran.com/api/v4/verses/by_page/"+page+"?fields=text_qpc_hafs&per_page=50")
+    .then(function(d){renderPage(d.verses)})
+    .catch(function(){$("pageText").innerHTML='<span class="v sel">'+colorWaqf(state.text)+
+      ' <span class="marker">﴿'+arNum(state.a)+'﴾</span></span>'+
+      '<div class="src-note">تعذر تحميل بقية صفحة المصحف الآن، والمعروض الآية المختارة بنص مجمع الملك فهد.</div>'});
+}
+function loadVerse(s,a){
+  if(s<1||s>114||a<1||a>surah(s)[2]){status("لا توجد آية بهذا الرقم في سورة "+surah(Math.min(114,Math.max(1,s)))[1]+"، آياتها "+arNum(surah(s)[2])+".");return Promise.resolve()}
+  status("جارٍ جلب الآية من نص مجمع الملك فهد…");
+  return fetchJSON("https://api.quran.com/api/v4/verses/by_key/"+s+":"+a+"?fields=text_qpc_hafs")
+    .then(function(d){
+      state.s=s;state.a=a;state.id=d.verse.id;state.page=d.verse.page_number;state.juz=d.verse.juz_number;
+      state.text=stripMarker(d.verse.text_qpc_hafs);
+      status("");$("results").innerHTML="";
+      renderHead();refreshServices();return loadPage(state.page);
+    })
+    .catch(function(){status("تعذر الاتصال بمصدر نص المصحف الآن، تحقق من الاتصال ثم أعد المحاولة.")});
+}
+/* النص الكامل (نص المجمع نفسه) للبحث والمتشابهات، يُجلب عند الحاجة فقط */
+var allVerses=null,allPromise=null;
+function loadAll(){
+  if(allVerses)return Promise.resolve(allVerses);
+  if(!allPromise)allPromise=fetchJSON("https://api.quran.com/api/v4/quran/verses/qpc_hafs")
+    .then(function(d){allVerses=d.verses.map(function(v){return{key:v.verse_key,id:v.id,
+      text:stripMarker(v.text_qpc_hafs),n:norm(stripMarker(v.text_qpc_hafs))}});return allVerses});
+  return allPromise;
+}
+/* ============ البحث ============ */
+var ALIASES={"ايه الكرسي":[2,255],"آيه الكرسي":[2,255],"خواتيم البقره":[2,285],"ايه الدين":[2,282],"ايه المباهله":[3,61]};
+function doSearch(raw){
+  var q=String(raw||"").trim();if(!q)return;
+  var nq=norm(q);$("results").innerHTML="";
+  if(ALIASES[nq]){loadVerse(ALIASES[nq][0],ALIASES[nq][1]);return}
+  var m=q.replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)}).match(/(\d{1,3})\s*[:\/]\s*(\d{1,3})/);
+  if(m){loadVerse(+m[1],+m[2]);return}
+  var numMatch=nq.match(/\d{1,3}/),found=null;
+  for(var i=0;i<114;i++){var nm=norm(SURAHS[i][1]);
+    if(nq===nm||nq==="سوره "+nm||nq.indexOf(nm)===0||nq.indexOf("سوره "+nm)===0){found=SURAHS[i];break}}
+  if(found){loadVerse(found[0],numMatch?+numMatch[0]:1);return}
+  status("جارٍ البحث في نص المصحف…");
+  loadAll().then(function(vs){
+    var hits=vs.filter(function(v){return v.n.indexOf(nq)>-1}).slice(0,30);
+    if(!hits.length){status("لم أجد آية فيها هذا اللفظ، جرّب كلمات أقل أو اسم السورة ورقم الآية.");return}
+    if(hits.length===1){var p=hits[0].key.split(":");loadVerse(+p[0],+p[1]);return}
+    status("وجدت "+arNum(hits.length)+" آية فيها هذا اللفظ، اختر منها:");
+    $("results").innerHTML=hits.map(function(v){var p=v.key.split(":");
+      return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
+        esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(v.text)+"</span></button>"}).join("");
+    Array.prototype.forEach.call($("results").querySelectorAll("button"),function(b){
+      b.addEventListener("click",function(){loadVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"))})});
+  }).catch(function(){status("تعذر البحث الآن لعدم الاتصال بمصدر النص.")});
+}
+/* ============ الخدمات السبع ============ */
+var SERVICES=[
+ {t:"التفسير",body:'<div class="pick" id="tafsirPick"></div><p class="book-title" id="tafsirTitle"></p>'+
+   '<div class="tafsir-text" id="tafsirText"><span class="loading">اختر كتاباً لعرض تفسير هذه الآية فقط.</span></div>'+
+   '<button class="more-btn" id="tafsirMore" type="button" hidden>عرض التفسير كاملاً</button>'+
+   '<div class="src" id="tafsirSrc"></div>'},
+ {t:"تلاوة الآية",body:'<div class="pick" id="readerPick"></div><audio id="player" controls preload="none"></audio>'+
+   '<div class="src">المصدر: تسجيلات القراء من AlQuran Cloud / Islamic Network، وتُشغَّل تلاوة الآية المختارة وحدها.</div>'},
+ {t:"أحكام التجويد في الآية",body:'<div id="tajweed"></div>'+
+   '<div class="src">المصدر: استخراج آلي من حروف الآية بنص مجمع الملك فهد وفق قواعد التجويد المشهورة في رواية حفص، وهو للتنبيه والمراجعة، ويُرجع في الإتقان إلى شيخ متقن.</div>'},
+ {t:"البلاغة والإعجاز",body:'<div class="body-text" id="balagha"></div><div class="src" id="balaghaSrc"></div>'},
+ {t:"الأحكام الشرعية في الآية",body:'<div class="body-text" id="ahkam"></div><div class="src" id="ahkamSrc"></div>'},
+ {t:"المتشابهات",body:'<div id="sim"><button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button></div>'+
+   '<div class="src">المصدر: تشابه لفظي محسوب من نص المصحف نفسه (نص مجمع الملك فهد) بمقارنة ألفاظ الآية بسائر الآيات، وليس نقلاً عن كتاب بعينه في المتشابهات.</div>'},
+ {t:"سبب نزول الآية ومتى نزلت وأين نزلت",body:'<div class="meta-grid" id="asbabMeta"></div><div class="body-text" id="asbab"></div><div class="src" id="asbabSrc"></div>'}
+];
+function buildServices(){
+  $("services").innerHTML=SERVICES.map(function(s,i){
+    return '<section class="svc'+(i===0?" open":"")+'"><button class="svc-head" type="button" aria-expanded="'+(i===0)+
+      '"><span class="num">'+arNum(i+1)+"</span>"+s.t+'<span class="chev">▾</span></button>'+
+      '<div class="svc-body">'+s.body+"</div></section>"}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".svc-head"),function(h){
+    h.addEventListener("click",function(){
+      var sec=h.parentElement,open=sec.classList.toggle("open");
+      h.setAttribute("aria-expanded",open);
+      if(open&&sec===document.querySelectorAll(".svc")[0]&&!tafsirLoaded)loadTafsir(curTafsir);
+    })});
+  $("tafsirPick").innerHTML=TAFSIRS.map(function(t,i){
+    return '<button type="button" data-i="'+i+'"'+(i===0?' class="on"':"")+">"+t.name+"</button>"}).join("");
+  Array.prototype.forEach.call($("tafsirPick").querySelectorAll("button"),function(b){
+    b.addEventListener("click",function(){
+      Array.prototype.forEach.call($("tafsirPick").querySelectorAll("button"),function(x){x.classList.remove("on")});
+      b.classList.add("on");curTafsir=+b.getAttribute("data-i");loadTafsir(curTafsir)})});
+  $("tafsirMore").addEventListener("click",function(){
+    var el=$("tafsirText");el.style.maxHeight="none";this.hidden=true});
+  $("readerPick").innerHTML=READERS.map(function(r,i){
+    return '<button type="button" data-i="'+i+'">'+r.name+"</button>"}).join("");
+  Array.prototype.forEach.call($("readerPick").querySelectorAll("button"),function(b){
+    b.addEventListener("click",function(){
+      Array.prototype.forEach.call($("readerPick").querySelectorAll("button"),function(x){x.classList.remove("on")});
+      b.classList.add("on");playReader(+b.getAttribute("data-i"))})});
+  $("simBtn").addEventListener("click",loadSim);
+}
+/* ---- ١ التفسير ---- */
+var curTafsir=0,tafsirLoaded=false,tafsirCache={};
+function loadTafsir(i){
+  var t=TAFSIRS[i],key=state.s+":"+state.a+":"+t.id;
+  $("tafsirTitle").textContent=t.name+" — تفسير سورة "+surah(state.s)[1]+" الآية "+arNum(state.a)+" فقط";
+  $("tafsirSrc").textContent="المصدر: "+t.by+"، منقول عبر Quran.com (مؤسسة القرآن) كما هو دون اختصار.";
+  var el=$("tafsirText");el.style.maxHeight="460px";
+  function show(html){el.innerHTML=html;tafsirLoaded=true;
+    $("tafsirMore").hidden=!(el.scrollHeight>480)}
+  if(tafsirCache[key]){show(tafsirCache[key]);return}
+  el.innerHTML='<span class="loading">جارٍ جلب تفسير الآية من '+t.name+"…</span>";
+  fetchJSON("https://api.quran.com/api/v4/tafsirs/"+t.id+"/by_ayah/"+state.s+":"+state.a)
+    .then(function(d){
+      var doc=new DOMParser().parseFromString(d.tafsir.text||"","text/html");
+      var ps=doc.querySelectorAll("p"),html="";
+      if(ps.length)Array.prototype.forEach.call(ps,function(p){var x=p.textContent.trim();if(x)html+="<p>"+esc(x)+"</p>"});
+      else html="<p>"+esc(doc.body.textContent.trim())+"</p>";
+      if(!html.replace(/<[^>]+>/g,"").trim())html="<p>لا يوجد نص تفسير لهذه الآية في هذا الكتاب عند المصدر.</p>";
+      tafsirCache[key]=html;show(html);
+    })
+    .catch(function(){el.innerHTML='<span class="loading">تعذر جلب التفسير الآن، تحقق من الاتصال ثم اختر الكتاب مرة أخرى.</span>'});
+}
+/* ---- ٢ التلاوة ---- */
+function playReader(i){
+  var r=READERS[i],player=$("player");
+  player.src="https://cdn.islamic.network/quran/audio/128/"+r.ed+"/"+state.id+".mp3";
+  player.play().catch(function(){});
+  player.onerror=function(){
+    if(player.src.indexOf("/128/")>-1){player.src="https://cdn.islamic.network/quran/audio/64/"+r.ed+"/"+state.id+".mp3";player.play().catch(function(){})}
+  };
+}
+/* ---- ٣ أحكام التجويد: استخراج آلي من حروف الآية ---- */
+function parseLetters(text){
+  var out=[];
+  text.split(/\s+/).forEach(function(w,wi){
+    var cur=null;
+    for(var i=0;i<w.length;i++){var ch=w[i],code=w.charCodeAt(i);
+      if((code>=0x064B&&code<=0x065F)||code===0x0670||(code>=0x06D6&&code<=0x06ED)){
+        if(cur)cur.marks+=ch;
+      }else if(code>=0x0621&&code<=0x064A||code===0x0671||code===0x067E){
+        cur={ch:ch,marks:"",word:w,wi:wi};out.push(cur);
+      }else cur=null;
+    }});
+  return out;
+}
+function tajweedRules(text){
+  var L=parseLetters(text),found={},order=[];
+  function add(rule,ex,note){
+    if(!found[rule]){found[rule]={ex:[],note:note};order.push(rule)}
+    if(ex&&found[rule].ex.length<3&&found[rule].ex.indexOf(ex)<0)found[rule].ex.push(ex);
+  }
+  function has(l,m){return l.marks.indexOf(m)>-1}
+  function sakin(l){return has(l,"\u06E1")||has(l,"\u0652")}
+  function nextPron(i){for(var j=i+1;j<L.length;j++){if(L[j].ch!=="\u0671")return L[j]}return null}
+  var throat="ءأإؤئهعحغخ",ghunna="ينمو",noGhunna="لر",sun="تثدذرزسشصضطظنل",qalqala="قطبجد",hamza="ءأإؤئ";
+  L.forEach(function(l,i){
+    var nx=nextPron(i);
+    /* النون الساكنة والتنوين */
+    var isNoonSakin=(l.ch==="ن"&&(sakin(l)||l.marks==="")),isTanween=/[\u064B\u064C\u064D\u0656\u065E]/.test(l.marks);
+    if((isNoonSakin||isTanween)&&nx){
+      var ex=l.word+(nx.wi!==l.wi?" "+nx.word:"");
+      if(throat.indexOf(nx.ch)>-1)add("إظهار حلقي",ex,"النون الساكنة أو التنوين قبل حرف من حروف الحلق تظهر من غير غنة.");
+      else if(nx.ch==="ب")add("إقلاب",ex,"تقلب النون الساكنة أو التنوين ميماً مخفاة عند الباء مع الغنة.");
+      else if(ghunna.indexOf(nx.ch)>-1)add("إدغام بغنة",ex,"تدغم النون الساكنة أو التنوين في الياء والنون والميم والواو مع الغنة.");
+      else if(noGhunna.indexOf(nx.ch)>-1)add("إدغام بلا غنة",ex,"تدغم النون الساكنة أو التنوين في اللام والراء من غير غنة.");
+      else add("إخفاء حقيقي",ex,"تخفى النون الساكنة أو التنوين عند بقية الحروف مع الغنة.");
+    }
+    /* الميم الساكنة */
+    if(l.ch==="م"&&(sakin(l)||l.marks==="")&&nx){
+      var exm=l.word+(nx.wi!==l.wi?" "+nx.word:"");
+      if(nx.ch==="ب")add("إخفاء شفوي",exm,"الميم الساكنة قبل الباء تخفى مع الغنة.");
+      else if(nx.ch==="م")add("إدغام متماثلين",exm,"الميم الساكنة قبل الميم تدغم فيها مع الغنة.");
+      else add("إظهار شفوي",exm,"الميم الساكنة قبل غير الباء والميم تظهر.");
+    }
+    if((l.ch==="ن"||l.ch==="م")&&has(l,"\u0651"))
+      add("غنة مشددة",l.word,"النون والميم المشددتان تغنان بمقدار حركتين.");
+    if(qalqala.indexOf(l.ch)>-1&&(sakin(l)||l.marks===""||i===L.length-1))
+      add("قلقلة",l.word,"حروف قطب جد إذا سكنت تقلقل، وهي في وسط الكلمة صغرى وفي آخرها عند الوقف كبرى.");
+    if(l.ch==="\u0671")add("همزة وصل",l.word,"تثبت في الابتداء وتسقط في الوصل.");
+    if(has(l,"\u06E5")||has(l,"\u06E6"))
+      add(nx&&hamza.indexOf(nx.ch)>-1?"مد صلة كبرى":"مد صلة صغرى",l.word,
+        "هاء الضمير المضمومة أو المكسورة توصل بواو أو ياء مدية، فإن جاء بعدها همز فهي كبرى.");
+    /* اللام الشمسية والقمرية */
+    if(l.ch==="ل"&&i>0&&L[i-1].ch==="\u0671"&&norm(l.word)!=="الله"){
+      if(has(l,"\u0651")||(nx&&sun.indexOf(nx.ch)>-1&&has(nx,"\u0651")))
+        add("لام شمسية",l.word,"لام التعريف تدغم في الحرف الشمسي بعدها فلا تنطق.");
+      else if(sakin(l))add("لام قمرية",l.word,"لام التعريف تظهر قبل الحرف القمري.");
+    }
+    /* المدود */
+    var prev=L[i-1];
+    var isMadd=(l.ch==="ا"&&prev&&prev.wi===l.wi)||has(l,"\u0670")||
+      (l.ch==="و"&&prev&&has(prev,"\u064F")&&(sakin(l)||!/[\u064B-\u0650]/.test(l.marks)))||
+      (l.ch==="ي"&&prev&&has(prev,"\u0650")&&(sakin(l)||!/[\u064B-\u0650]/.test(l.marks)));
+    if(isMadd&&prev){
+      var after=L[i+1];
+      if(after&&hamza.indexOf(after.ch)>-1&&after.wi===l.wi)
+        add("مد متصل",l.word,"حرف المد وبعده همز في كلمة واحدة، يمد أربع أو خمس حركات عند حفص.");
+      else if(after&&hamza.indexOf(after.ch)>-1)
+        add("مد منفصل",l.word,"حرف المد في آخر كلمة والهمز في أول التي بعدها، يمد أربع أو خمس حركات عند حفص.");
+      else if(after&&after.wi===l.wi&&(has(after,"\u0651")||sakin(after)))
+        add("مد لازم",l.word,"حرف المد وبعده سكون أصلي أو شدة في كلمة واحدة، يمد ست حركات.");
+      else add("مد طبيعي",l.word,"حرف مد لا همز بعده ولا سكون، يمد حركتين.");
+    }
+    if((l.ch==="و"||l.ch==="ي")&&sakin(l)&&prev&&has(prev,"\u064E"))
+      add("حرف لين",l.word,"الواو والياء الساكنتان بعد فتح، يمدان عند الوقف.");
+  });
+  var waqfMean={"ۚ":"الوقف جائز","ۖ":"الوقف أولى من الوصل","ۗ":"الوصل أولى من الوقف","ۙ":"لا وقف","ۛ":"تعانق الوقف: يقف على أحدهما لا كليهما","ۜ":"سكتة لطيفة بلا تنفس","۩":"موضع سجدة تلاوة"};
+  Object.keys(waqfMean).forEach(function(m){if(text.indexOf(m)>-1)add("علامة وقف "+m,"",waqfMean[m]+".")});
+  return order.map(function(r){return{rule:r,ex:found[r].ex,note:found[r].note}});
+}
+function renderTajweed(){
+  var rules=tajweedRules(state.text);
+  $("tajweed").innerHTML=rules.length?rules.map(function(r){
+    return '<div class="rule"><b>'+esc(r.rule)+'</b><div>'+
+      (r.ex.length?'<span class="ex">'+r.ex.map(esc).join(" — ")+"</span>":"")+
+      "<small>"+esc(r.note)+"</small></div></div>"}).join("")
+    :'<div class="note">لم يظهر في الآية حكم من الأحكام المستخرجة آلياً.</div>';
+}
+/* ---- ٤ و٥ و٧: المادة الموثقة أو بيان عدم الثبوت ---- */
+function renderCurated(){
+  var c=CURATED[state.s+":"+state.a],su=surah(state.s);
+  var noBal='<div class="note">لا توجد في المصادر المربوطة بهذا الموقع مادة بلاغية موثقة خاصة بهذه الآية بعد، ولا نضع كلاماً من عندنا. تجد في خدمة التفسير كلام الطبري وابن كثير والقرطبي والبغوي على الآية، وفيه كثير من لطائف البيان.</div>';
+  var noAhk='<div class="note">لا توجد في المصادر المربوطة بهذا الموقع مادة أحكام موثقة خاصة بهذه الآية بعد، ولا نستنبط حكماً من عندنا. أوسع الكتب الستة في أحكام الآيات تفسير القرطبي «الجامع لأحكام القرآن»، فاختره في خدمة التفسير.</div>';
+  $("balagha").innerHTML=c&&c.balagha?"<p>"+esc(c.balagha)+"</p>":noBal;
+  $("balaghaSrc").textContent=c&&c.balagha?"المصدر: خلاصة من كتب البلاغة والتفسير: "+c.src+".":"المصدر: لا مادة منقولة لهذه الآية في هذا الموقع بعد.";
+  $("ahkam").innerHTML=c&&c.ahkam?"<p>"+esc(c.ahkam)+"</p>":noAhk;
+  $("ahkamSrc").textContent=c&&c.ahkam?"المصدر: "+c.src+".":"المصدر: لا مادة منقولة لهذه الآية في هذا الموقع بعد.";
+  $("asbabMeta").innerHTML=
+    "<div><small>أين نزلت السورة</small><strong>"+(su[3]?"مكة":"المدينة")+"</strong></div>"+
+    "<div><small>ترتيب نزول السورة</small><strong>"+arNum(su[4])+"</strong></div>"+
+    "<div><small>موضع الآية في المصحف</small><strong>صفحة "+arNum(state.page||su[5])+" — الجزء "+arNum(state.juz||1)+"</strong></div>";
+  $("asbab").innerHTML="<p>"+esc(c&&c.asbab?c.asbab:
+    "لا سبب خاص ثابت لنزول هذه الآية في المصادر المعتمدة في هذا الموقع، فلا ننسب إليها سبباً لم يثبت. وهي من سورة "+su[1]+" "+(su[3]?"المكية":"المدنية")+"، وترتيب نزول السورة "+arNum(su[4])+".")+"</p>";
+  $("asbabSrc").textContent="المصدر: "+(c&&c.asbab?c.src+"؛ ":"")+
+    "مكان نزول السورة وترتيبه من بيانات Quran.com، وفي مكان نزول بعض السور خلاف معروف بين العلماء.";
+}
+/* ---- ٦ المتشابهات: تشابه لفظي محسوب من نص المصحف ---- */
+var STOP={"الله":1,"الذي":1,"التي":1,"من":1,"في":1,"ما":1,"لا":1,"ان":1,"على":1,"الى":1,"هو":1,"هي":1,"كان":1,"يكون":1,"لهم":1,"به":1,"بها":1,"عليه":1,"عليهم":1,"ذلك":1,"هذا":1,"مع":1,"عن":1,"لم":1,"لن":1,"قد":1,"لقد":1,"كل":1,"بعد":1,"عند":1};
+function wordSet(n){var s={};n.split(" ").forEach(function(w){if(w.length>2&&!STOP[w])s[w]=1});return s}
+function loadSim(){
+  var box=$("sim");box.innerHTML='<span class="loading">جارٍ مقارنة ألفاظ الآية بسائر آيات المصحف…</span>';
+  loadAll().then(function(vs){
+    var mine=wordSet(norm(state.text)),df={};
+    var sets=vs.map(function(v){var s=wordSet(v.n);
+      Object.keys(s).forEach(function(w){df[w]=(df[w]||0)+1});return s});
+    var scored=[];
+    vs.forEach(function(v,i){
+      if(v.key===state.s+":"+state.a)return;
+      var shared=Object.keys(mine).filter(function(w){return sets[i][w]});
+      if(shared.length<2)return;
+      var score=shared.reduce(function(t,w){return t+Math.log(6236/df[w])},0);
+      scored.push({v:v,shared:shared,score:score});
+    });
+    scored.sort(function(x,y){return y.score-x.score});
+    var top=scored.slice(0,8);
+    if(!top.length){box.innerHTML='<div class="note">لا توجد آية أخرى تشارك هذه الآية لفظين مؤثرين فأكثر بحسب هذا الحساب.</div>';return}
+    box.innerHTML='<div class="sim">'+top.map(function(r){var p=r.v.key.split(":");
+      return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
+        esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(r.v.text)+
+        '</span><span class="shared">الألفاظ المشتركة: '+esc(r.shared.join("، "))+"</span></button>"}).join("")+"</div>";
+    Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
+      b.addEventListener("click",function(){loadVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"));
+        window.scrollTo({top:0,behavior:"smooth"})})});
+  }).catch(function(){box.innerHTML='<div class="note">تعذر جلب نص المصحف للمقارنة الآن، تحقق من الاتصال ثم أعد المحاولة.</div>'});
+}
+/* ============ تحديث الخدمات عند تغير الآية والتهيئة ============ */
+function refreshServices(){
+  tafsirLoaded=false;
+  var player=$("player");if(player){player.pause();player.removeAttribute("src")}
+  Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
+  $("sim").innerHTML='<button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button>';
+  $("simBtn").addEventListener("click",loadSim);
+  renderTajweed();renderCurated();
+  if(document.querySelector(".svc.open")===document.querySelectorAll(".svc")[0])loadTafsir(curTafsir);
+}
+(function init(){
+  buildServices();renderHead();refreshServices();
+  var ex=["آية الكرسي","سورة الكهف","البقرة ٢٨٦","وسع كرسيه السماوات والأرض","المجادلة ١","سورة الإخلاص"];
+  $("examples").innerHTML=ex.map(function(e){return '<button type="button">'+e+"</button>"}).join("");
+  Array.prototype.forEach.call($("examples").querySelectorAll("button"),function(b){
+    b.addEventListener("click",function(){$("q").value=b.textContent;doSearch(b.textContent)})});
+  $("searchForm").addEventListener("submit",function(e){e.preventDefault();doSearch($("q").value)});
+  $("prevAyah").addEventListener("click",function(){
+    if(state.a>1)loadVerse(state.s,state.a-1);else if(state.s>1)loadVerse(state.s-1,surah(state.s-1)[2])});
+  $("nextAyah").addEventListener("click",function(){
+    if(state.a<surah(state.s)[2])loadVerse(state.s,state.a+1);else if(state.s<114)loadVerse(state.s+1,1)});
+  loadPage(state.page);
+})();
+</script>
+</body>
+</html>
