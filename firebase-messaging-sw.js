@@ -50,7 +50,7 @@ self.addEventListener('notificationclick', event => {
 });
 
 // PWA: حفظ الواجهة الأساسية، والتحميل من الشبكة أولاً
-const CACHE = 'musaed-shell-v21-2026-12-27';
+const CACHE = 'musaed-shell-v22-2026-12-27';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-72.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(p => new URL(p, BASE).href))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil((async () => {
@@ -61,7 +61,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;          // Firebase/Google وغيرها تمر مباشرة
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req, {cache:'no-store'}).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(BASE + 'index.html', copy)); return r; })
+    e.respondWith(fetch(req, {cache:'no-store'}).then(r => { const u=new URL(req.url); if(u.pathname===new URL(BASE).pathname||u.pathname.endsWith('/index.html')){ const copy=r.clone(); caches.open(CACHE).then(c=>c.put(BASE+'index.html',copy)); } return r; })
       .catch(() => caches.match(BASE + 'index.html')));
     return;
   }
