@@ -705,6 +705,14 @@ function loadTarajim(){
  if(!tarajimCache)tarajimCache=fetchGzJson("assets/sharh/tarajim.json.gz");
  return tarajimCache;
 }
+var narratorResolveCache=null;
+function loadNarratorResolve(){
+ if(!narratorResolveCache){
+  narratorResolveCache=fetchGzJson("assets/sharh/narrator-resolve.json.gz");
+  narratorResolveCache.catch(function(){narratorResolveCache=null;});
+ }
+ return narratorResolveCache;
+}
 function loadNarratorCards(){
  if(!narratorCardsCache){
   narratorCardsCache=fetchGzJson("assets/sharh/narrator-cards.json.gz");
@@ -778,7 +786,10 @@ function extractCompanion(map){
  ['"',"«"].forEach(function(ch){var p=head.indexOf(ch);if(p>=0&&p<q)q=p;});
  var pats=[
   /عن\s+([^،.؛:«»"]{2,40}?)\s+(?:رضى الله عنه|رضي الله عنه|رضى الله عنها|رضي الله عنها)\s*،?\s*(?:قال|قالت|يقول|تقول|أن|انه|أنها|عن النبي|عن رسول الله)\b/g,
-  /عن\s+([^،.؛:«»"]{2,40}?)\s*،?\s*(?:قال\s+قال\s+رسول الله|قالت\s+قال\s+رسول الله|عن النبي|عن رسول الله|أن النبي|أن رسول الله|انه سمع رسول الله|أنه سمع النبي)\b/g
+  /عن\s+([^،.؛:«»"]{2,40}?)\s*،?\s*(?:قال\s+قال\s+رسول الله|قالت\s+قال\s+رسول الله|عن النبي|عن رسول الله|أن النبي|أن رسول الله|انه سمع رسول الله|أنه سمع النبي)\b/g,
+  /(?:سمعت|سمع)\s+([^،.؛:«»"]{2,40}?)\s+(?:عن النبي|عن رسول الله|يقول\s+قال\s+رسول الله|يقول\s+سمعت\s+رسول الله)\b/g,
+  /(?:قال|قالت)\s+([^،.؛:«»"]{2,40}?)\s+(?:سمعت\s+رسول الله|سمعت\s+النبي)\b/g,
+  /عن\s+([^،.؛:«»"]{2,40}?)\s+(?:انه|أنه|انها|أنها)\s+(?:سمع|سمعت)\s+(?:رسول الله|النبي)\b/g
  ];
  var cands=[];
  pats.forEach(function(pat){
@@ -850,6 +861,8 @@ function narratorAlias(name){
  if(s==="علي بن ابو طالب")return "علي";
  if(s==="ابو ذر الغفاري")return "ابو ذر";
  if(s==="انس")return "انس بن مالك";
+ if(s==="ابو بكر الصديق")return "ابو بكر";
+ if(s==="عمر الفاروق")return "عمر بن الخطاب";
  return s;
 }
 function tarajimParas(text){
@@ -886,6 +899,10 @@ function renderNarratorCard(card,fallbackName){
  var refs=[];
  if(card.isaba)refs.push("الإصابة في تمييز الصحابة: "+card.isaba);
  if(card.siyar)refs.push("سير أعلام النبلاء: "+card.siyar);
+ if(card.isticab)refs.push("الاستيعاب في معرفة الأصحاب: "+card.isticab);
+ if(card.usd)refs.push("أسد الغابة في معرفة الصحابة: "+card.usd);
+ if(card.tabaqat)refs.push("الطبقات الكبرى: "+card.tabaqat);
+ if(card.wafayat)refs.push("وفيات الأعيان: "+card.wafayat);
  var rows=(Array.isArray(card.fields)?card.fields:[]).map(function(f){
   var title=Array.isArray(f)?f[0]:f.title;
   var text=Array.isArray(f)?f[1]:f.text;
@@ -897,7 +914,7 @@ function renderNarratorCard(card,fallbackName){
  setNarratorHtml("<h4 class='narrator-name'>"+esc(card.name||fallbackName||"")+"</h4>"+
   (refs.length?"<p class='narrator-refs'>"+esc(refs.join(" · "))+"</p>":"")+
   (rows?"<table class='narrator-fields'>"+rows+"</table>":
-   "<p>لم تُربط الترجمة بعد من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>"));
+   "<p>لم تُربط الترجمة بعد من كتب تراجم الصحابة المربوطة.</p>"));
 }
 function renderTarajimCard(entry,name){
  /* احتياط عند غياب ملف بطاقات الراوي: مادة tarajim القديمة بشكل بطاقة */
@@ -914,7 +931,7 @@ function renderTarajimCard(entry,name){
 function renderNarratorMissing(name){
  if(!name||isProphetName(name)){
   setNarratorHtml("<h4 class='narrator-name'>راوي هذه الرواية</h4>"+
-   "<p>لم يُستخرج اسم الصحابي الراوي من سند هذا الحديث بعد، فلم تُربط له ترجمة من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>");
+   "<p>لم يُستخرج اسم الصحابي الراوي من سند هذا الحديث بعد، فلم تُربط له ترجمة من كتب تراجم الصحابة المربوطة.</p>");
   return;
  }
  setNarratorHtml("<h4 class='narrator-name'>"+esc(name)+"</h4>"+
@@ -939,6 +956,19 @@ function initNarrator(){
     if(ecard&&typeof ecard==="object"&&!Array.isArray(ecard)&&(ecard.name||ecard.fields)){
      renderNarratorCard(ecard,extracted);return;
     }
+   }
+   if(currentDetail.kind==="corpus"){
+    var ridx=String(parseInt(currentDetail.id.slice(2),10));
+    loadNarratorResolve().then(function(rmap){
+     if(!fresh())return;
+     var rkey=rmap&&rmap[ridx];
+     var rcard=rkey?findNarratorEntry(map,[rkey]):null;
+     if(rcard&&typeof rcard==="object"&&!Array.isArray(rcard)&&(rcard.name||rcard.fields)){
+      renderNarratorCard(rcard,rkey);return;
+     }
+     renderNarratorMissing(names[0]||"");
+    }).catch(function(){if(fresh())renderNarratorMissing(names[0]||"");});
+    return;
    }
    renderNarratorMissing(names[0]||"");
   }).catch(function(){
