@@ -23,11 +23,12 @@
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
+  html,body{overscroll-behavior-y:none}
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.75;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
   button,input{font:inherit;color:inherit}
-  button{min-height:44px;cursor:pointer}
+  button{min-height:44px;cursor:pointer;touch-action:manipulation}
   .wrap{max-width:1240px;margin:0 auto;padding:14px 14px 34px}
 
   /* ===== الصفحة الأولى: عنوان وبحث والخدمات السبع فقط، والقرآن في الخلفية ===== */
@@ -58,37 +59,45 @@
   .search button{flex:none;min-height:60px;padding:0 34px;border-radius:14px;border:2px solid var(--gold2);
     background:linear-gradient(180deg,#d9b45e,#b98a2e);color:#2c2105;font-weight:700;font-size:19px}
   .status{max-width:860px;margin:10px auto 0;color:#ffe9a8;font-size:15.5px;min-height:27px}
-  .home-services{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}
-  .home-services button{flex:1 1 200px;max-width:300px;min-height:72px;border-radius:16px;
-    border:1.5px solid rgba(227,196,124,.85);background:rgba(255,253,244,.96);color:#0b4f3d;
-    font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:11px;padding:10px 14px}
-  .home-services button:hover{background:#fdf6dd}
-  .home-services .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
-    background:linear-gradient(180deg,#0e6b52,#0b4f3d);color:#fdf6dd;border:1.5px solid var(--gold2);font-size:16px}
+  /* نتائج البحث داخل الصفحة نفسها، لا ورقة منبثقة تنغلق بأي لمسة */
+  .results-box{max-width:860px;margin:16px auto 0;background:var(--panel);color:var(--ink);
+    border:2px solid var(--gold2);border-radius:18px;padding:16px;text-align:right}
+  .results-box[hidden]{display:none}
+  .results-box h2{margin:0 0 12px;font-size:19px;color:var(--green);text-align:center}
+  .results{display:grid;gap:8px;max-height:52dvh;overflow-y:auto;padding-inline-end:4px}
+  .results button{text-align:right;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.9;width:100%}
+  .results button:hover,.results button:focus-visible{border-color:var(--gold2)}
+  .results .ref{color:var(--green);font-weight:700}
+  .results .q{font-family:"Amiri Quran",serif;font-size:19px}
   @media (max-width:640px){
     .home{padding:24px 16px 20px}
     .home h1{margin-bottom:16px}
     .search button{padding:0 20px}
     .search input{font-size:16px;padding:10px 12px}
     .search input::placeholder{font-size:15px}
-    .home-services{gap:10px}
-    .home-services button{flex:1 1 42%;min-height:62px;font-size:19px}
-    .home-services button:last-child{flex-basis:88%}
   }
   .home .sign{margin-top:20px;font-family:"Amiri Quran",serif;font-size:21px;color:#e3c47c}
-  /* ===== ورقة اختيار الآية عند تعدد النتائج ===== */
-  .sheet{position:fixed;inset:0;z-index:50;background:rgba(6,30,22,.62);display:grid;place-items:center;padding:16px}
-  .sheet[hidden]{display:none}
-  .sheet-panel{background:var(--panel);color:var(--ink);border:2px solid var(--gold2);border-radius:18px;
-    width:100%;max-width:820px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;padding:18px}
-  .sheet-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-  .sheet-head h2{margin:0;font-size:20px;color:var(--green);flex:1}
-  .sheet-head button{border-radius:11px;border:1px solid var(--line);background:var(--panel2);font-weight:700;padding:6px 18px}
-  .results{text-align:right;display:grid;gap:8px;overflow-y:auto;padding-inline-end:4px}
-  .results button{text-align:right;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
-    border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.9}
-  .results .ref{color:var(--green);font-weight:700}
-  .results .q{font-family:"Amiri Quran",serif;font-size:19px}
+  /* ===== الخدمات السبع تحت الآية، والآية قدام المستخدم ===== */
+  .verse-services{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .verse-services button{flex:1 1 200px;min-height:66px;border-radius:16px;
+    border:1.5px solid var(--gold2);background:var(--panel);color:var(--green);
+    font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:11px;padding:10px 14px}
+  .verse-services button:hover{background:var(--panel2)}
+  .verse-services button.on{background:var(--green);color:#fdf6dd}
+  .verse-services .num{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(180deg,#0e6b52,#0b4f3d);color:#fdf6dd;border:1.5px solid var(--gold2);font-size:15px}
+  .verse-services button.on .num{background:linear-gradient(180deg,#d9b45e,#b98a2e);color:#2c2105}
+  @media (max-width:640px){
+    .verse-services{gap:9px}
+    .verse-services button{flex:1 1 42%;min-height:58px;font-size:18px}
+    .verse-services button:last-child{flex-basis:88%}
+  }
+  .svc-hint{margin:14px 0 0;text-align:center;color:var(--muted);font-size:16px}
+  .svc-hint[hidden]{display:none}
+  .retry-btn{margin-top:12px;border-radius:11px;border:2px solid var(--gold2);background:var(--green);
+    color:#fdf6dd;font-weight:700;padding:8px 26px}
+  .retry-btn[hidden]{display:none}
 
   /* ===== صفحة الخدمة كاملة مكان الصفحة الأولى ===== */
   .service-view{max-width:980px;margin:0 auto}
@@ -99,10 +108,6 @@
     font-weight:700;font-size:17px;padding:8px 22px}
   .back-btn .arrow{font-size:20px;line-height:1}
   .svc-bar h2{margin:0;font-family:"Amiri Quran",serif;font-weight:400;font-size:34px;line-height:1.4;color:var(--green)}
-  .svc-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-  .svc-chips button{border-radius:999px;border:1.5px solid var(--line);background:var(--panel);
-    padding:6px 18px;font-weight:700;font-size:15.5px}
-  .svc-chips button.on{background:var(--green);border-color:var(--gold2);color:#fdf6dd}
   .svc-status{color:var(--gold);font-size:15px;min-height:0;margin:0 0 8px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
   .surah-name{font-family:"Amiri Quran",serif;font-size:clamp(38px,6vw,52px);line-height:1.4;color:var(--green);margin:0;text-align:center}
@@ -193,7 +198,7 @@
 <body>
 <div class="wrap">
 
-  <!-- الصفحة الأولى: العنوان، ثم البحث، ثم الخدمات السبع. لا قرآن تحتها، القرآن في الخلفية فقط -->
+  <!-- الصفحة الأولى: العنوان ثم البحث، فتظهر الآية أولاً، والخدمات تحت الآية بعد اختيارها -->
   <section class="home" id="homeView" aria-label="بصائر الفرقان">
     <div class="quran-bg" aria-hidden="true">
       <div class="page r"></div><div class="page l"></div>
@@ -201,12 +206,15 @@
     </div>
     <div class="home-inner">
       <h1>بصائر الفرقان</h1>
-      <form class="search" id="searchForm">
-        <input id="q" type="search" autocomplete="off" placeholder="سورة أو آية أو رقم الآية" aria-label="سورة أو آية أو رقم الآية" />
-        <button type="submit">بحث</button>
-      </form>
+      <div class="search">
+        <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="سورة أو آية أو رقم الآية" aria-label="سورة أو آية أو رقم الآية" />
+        <button id="searchBtn" type="button">بحث</button>
+      </div>
       <p class="status" id="status" role="status"></p>
-      <nav class="home-services" id="homeServices" aria-label="الخدمات السبع"></nav>
+      <section class="results-box" id="resultsBox" hidden aria-labelledby="resultsTitle">
+        <h2 id="resultsTitle"></h2>
+        <div class="results" id="results"></div>
+      </section>
       <div class="sign">تصميم أبو خالد النفيسة</div>
       <div class="share-row">
         <span class="share-name">بصائر الفرقان</span>
@@ -217,24 +225,26 @@
     </div>
   </section>
 
-  <!-- صفحة الخدمة كاملة، تظهر مكان الصفحة الأولى دون نزول تحت -->
+  <!-- صفحة الآية: الآية أولاً قدام المستخدم، والخدمات السبع تحتها، ومادة الخدمة تحت الخدمات -->
   <main class="service-view" id="serviceView" hidden>
     <div class="svc-bar">
       <button class="back-btn" id="backBtn" type="button" aria-label="رجوع إلى الصفحة الأساسية"><span class="arrow" aria-hidden="true">→</span> رجوع للصفحة الأساسية</button>
-      <h2 id="serviceTitle"></h2>
+      <h2>بصائر الفرقان</h2>
     </div>
-    <nav class="svc-chips" id="svcChips" aria-label="الخدمات السبع"></nav>
     <p class="svc-status" id="svcStatus" role="status"></p>
     <section class="card verse-card" aria-label="الآية المختارة">
       <h3 class="surah-name" id="surahName">سورة البقرة</h3>
       <div class="surah-meta" id="surahMeta"></div>
       <p class="verse-ref" id="verseRef">سورة البقرة — الآية ٢٥٥ (آية الكرسي)</p>
       <p class="verse-text" id="verseText" dir="rtl"></p>
+      <button class="retry-btn" id="retryBtn" type="button" hidden>أعد جلب الآية</button>
       <div class="nav-ayah">
         <button id="prevAyah" type="button">الآية السابقة</button>
         <button id="nextAyah" type="button">الآية التالية</button>
       </div>
     </section>
+    <nav class="verse-services" id="verseServices" aria-label="الخدمات السبع"></nav>
+    <p class="svc-hint" id="svcHint">اختر خدمة من الخدمات أعلاه، فتظهر مادتها هنا تحت الآية.</p>
     <div class="services" id="services"></div>
     <details class="mushaf-box" id="mushafBox">
       <summary>صفحة المصحف الملونة</summary>
@@ -245,7 +255,7 @@
       <p class="src-note">صفحة المصحف ملوّنة ومرتّبة، ونصّها حرفياً من مصحف مجمع الملك فهد لطباعة المصحف الشريف برواية حفص عن عاصم بالرسم العثماني (نص QPC Hafs)، ولا يُعرض أي نص مصحف آخر. علامات الوقف بالأحمر، والآية المختارة مظللة بالأخضر، واضغط أي آية في الصفحة لاختيارها.</p>
     </details>
     <footer>
-      <div>المصادر: نص المصحف من مجمع الملك فهد لطباعة المصحف الشريف (QPC Hafs) عبر Quran.com — التفاسير الستة من Quran.com — التلاوات من AlQuran Cloud / Islamic Network — أحكام التجويد مستخرجة آلياً من حروف الآية — المتشابهات تشابه لفظي محسوب من نص المصحف نفسه — البلاغة والأحكام وأسباب النزول من الكتب المذكورة في كل خدمة.</div>
+      <div>المصادر: نص الآيات من مصحف مجمع الملك فهد لطباعة المصحف الشريف فقط (رواية حفص، الرسم العثماني) عبر Quran.com، والبحث يشمل آيات القرآن كلها ٦٢٣٦ آية. خدمة التفسير من الكتب الستة فقط: التفسير الميسر لنخبة من العلماء، والسعدي، وابن كثير، والطبري، والقرطبي، والبغوي، منقولة عبر Quran.com كما هي. والبلاغة والأحكام الشرعية وسبب النزول: خلاصات موثقة لخمس وأربعين آية مشهورة فيما ثبت لها من بلاغة أو أحكام أو سبب نزول، بمصادرها المذكورة في كل خدمة، ولكل آية من آيات القرآن كلام الكتب الستة كلها نفسه في بيانها وأحكامها وما روي في سبب نزولها، تختار كتابه في كل خدمة، دون كلام من عندنا. التلاوات من AlQuran Cloud / Islamic Network، وأحكام التجويد مستخرجة آلياً من حروف الآية، والمتشابهات تشابه لفظي محسوب من نص المصحف نفسه.</div>
       <div class="sign">تصميم أبو خالد النفيسة</div>
       <div class="share-row">
         <span class="share-name">بصائر الفرقان</span>
@@ -256,16 +266,6 @@
     </footer>
   </main>
 
-  <!-- اختيار الآية عند تعدد نتائج البحث -->
-  <div class="sheet" id="resultsSheet" hidden role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
-    <div class="sheet-panel">
-      <div class="sheet-head">
-        <h2 id="resultsTitle"></h2>
-        <button id="resultsClose" type="button" aria-label="رجوع إلى الصفحة الأساسية">→ رجوع</button>
-      </div>
-      <div class="results" id="results"></div>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -300,7 +300,7 @@ function norm(t){return String(t).replace(/[٠-٩]/g,function(d){return"٠١٢٣
   .replace(/\s+/g," ").trim()}
 function surah(s){return SURAHS[s-1]}
 function status(msg){$("status").textContent=msg||"";var s=$("svcStatus");if(s)s.textContent=msg||""}
-/* ============ مادة موثقة لآيات مشهورة: بلاغة / أحكام / سبب نزول ============ */
+/* ============ خلاصات موثقة لخمس وأربعين آية مشهورة: بلاغة / أحكام / سبب نزول ============ */
 /* خلاصات من كتب البلاغة والتفسير وأسباب النزول المذكورة مع كل آية، لا نصوص مخترعة */
 var CURATED={
 "1:1":{balagha:"الابتداء باسم الله على وجه التبرك والاستعانة، وتقديم الاسم الكريم على الفعل المقدر اهتماماً بالمبدوء به. ووصفه بالرحمن الرحيم بعد اسم الجلالة جمعٌ بين صفتي الرحمة الواسعة والرحمة الخاصة بالمؤمنين، وهو من بديع ترتيب الصفات عند المفسرين.",
@@ -356,7 +356,38 @@ var CURATED={
  asbab:"قال العاص بن وائل عن النبي صلى الله عليه وسلم إنه أبتر لا عقب له، فنزلت السورة رداً عليه وبشارة بالكوثر. أين: بمكة في قول الجمهور.",src:"تفسير ابن كثير عن ابن عباس؛ أسباب النزول للواحدي"},
 "112:1":{balagha:"الأمر بـ«قل» إعلان للتوحيد، و«هو الله أحد» إثبات للوحدانية بلفظ الأحد الدال على كمال التفرد، فجمعت السورة نفي الشريك والولد والوالد والمثيل في أربع آيات.",
  ahkam:"سورة الإخلاص تعدل ثلث القرآن كما في حديث أبي سعيد الخدري عند البخاري، ويستحب قراءتها في أذكار الصباح والمساء وعند النوم ودبر الصلوات.",
- asbab:"ورد أن المشركين قالوا للنبي صلى الله عليه وسلم: انسب لنا ربك، فنزلت السورة، واختلف العلماء في ثبوت هذا السبب وفي كون السورة مكية أو مدنية.",src:"سنن الترمذي؛ تفسير ابن كثير والقرطبي"}
+ asbab:"ورد أن المشركين قالوا للنبي صلى الله عليه وسلم: انسب لنا ربك، فنزلت السورة، واختلف العلماء في ثبوت هذا السبب وفي كون السورة مكية أو مدنية.",src:"سنن الترمذي؛ تفسير ابن كثير والقرطبي"},
+"2:158":{asbab:"سأل عروة بن الزبير عائشة رضي الله عنها عن الآية، فأخبرته أن الأنصار كانوا قبل الإسلام يهلون لمناة، وكان من أهلّ لها يتحرج أن يطوف بين الصفا والمروة، فسألوا النبي صلى الله عليه وسلم فنزلت الآية. أين: بالمدينة.",src:"صحيح البخاري ومسلم من حديث عائشة؛ تفسير ابن كثير"},
+"2:187":{asbab:"كان المسلمون في أول فرض الصيام إذا نام أحدهم قبل أن يفطر لم يأكل ليلته ولا يومه حتى يمسي، فشق ذلك عليهم، ووقع من عمر بن الخطاب ما وقع فجاء يعتذر، فنزلت الآية بإحلال الرفث والطعام والشراب ليالي الصيام إلى الفجر. أين ومتى: بالمدينة في رمضان السنة الثانية.",src:"صحيح البخاري من حديث البراء بن عازب؛ تفسير ابن كثير"},
+"2:198":{asbab:"كان المسلمون يتقون التجارة في مواسم الحج، في أسواق عكاظ ومجنة وذي المجاز، فنزلت الآية تبيح ابتغاء فضل الله بالتجارة في الحج. أين: بالمدينة.",src:"صحيح البخاري من حديث ابن عباس؛ تفسير الطبري وابن كثير"},
+"2:217":{asbab:"روي في السيرة وكتب أسباب النزول أنها نزلت في سرية عبد الله بن جحش، إذ قتل أصحابها ابن الحضرمي في آخر يوم من رجب وهم يظنونه من جمادى، فعظّم المشركون قتل الشهر الحرام، فنزلت الآية تبين أن الصد عن سبيل الله أكبر. أين ومتى: بالمدينة قبل بدر.",src:"أسباب النزول للواحدي؛ تفسير الطبري وابن كثير"},
+"3:128":{asbab:"شُجّ وجه النبي صلى الله عليه وسلم وكُسرت رباعيته يوم أحد، فقال: «كيف يفلح قوم شجوا نبيهم وكسروا رباعيته وهو يدعوهم إلى الله؟» فنزلت الآية. أين ومتى: بالمدينة بعد أحد في السنة الثالثة.",src:"صحيح البخاري ومسلم من حديث أنس بن مالك؛ تفسير ابن كثير"},
+"3:169":{asbab:"ورد في صحيح مسلم أنها نزلت في شهداء بئر معونة، إذ سألوا ربهم أن يبلّغ عنهم إخوانهم أنهم لقوا ربهم فرضي عنهم ورضوا عنه، فأخبر الله نبيه بذلك. أين ومتى: بالمدينة في السنة الرابعة.",src:"صحيح مسلم من حديث ابن مسعود؛ تفسير ابن كثير"},
+"4:43":{asbab:"صنع عبد الرحمن بن عوف طعاماً ودعا علي بن أبي طالب ونفراً من الصحابة فسقاهم الخمر قبل تحريمها، فتقدم علي يصلي بهم فقرأ «قل يا أيها الكافرون» فخلط فيها، فنزلت الآية تنهى عن قربان الصلاة حال السكر. أين: بالمدينة قبل تحريم الخمر.",src:"سنن الترمذي من حديث علي بن أبي طالب وصححه؛ تفسير ابن كثير",
+ ahkam:"من الأحكام الثابتة بالآية: الوضوء شرط لصحة الصلاة، والجنب لا يصلي حتى يغتسل إلا عابر سبيل على خلاف معروف، والتيمم بالصعيد الطيب عند فقد الماء أو العجز عنه."},
+"4:65":{asbab:"اختصم الزبير بن العوام ورجل من الأنصار في شراج الحرة التي يسقون بها النخل، فقال النبي صلى الله عليه وسلم للزبير اسق ثم أرسل الماء إلى جارك، فغضب الأنصاري وقال أن كان ابن عمتك، فتلون وجه النبي صلى الله عليه وسلم وأمر الزبير أن يستوفي حقه، فنزلت الآية. أين: بالمدينة.",src:"صحيح البخاري ومسلم من حديث عبد الله بن الزبير؛ تفسير ابن كثير"},
+"4:95":{asbab:"لما نزلت الآية بفضل المجاهدين على القاعدين جاء عبد الله بن أم مكتوم وكان أعمى فقال: يا رسول الله، لو أستطيع الجهاد لجاهدت، فأنزل الله قوله «غير أولي الضرر». أين: بالمدينة.",src:"صحيح البخاري من حديث زيد بن ثابت والبراء بن عازب؛ تفسير ابن كثير"},
+"5:6":{asbab:"هي آية التيمم، نزلت حين فقدت عائشة رضي الله عنها عقدها في غزوة بني المصطلق، فحبس النبي صلى الله عليه وسلم الناس على التماسه وليسوا على ماء، فنزلت رخصة التيمم، فقال أسيد بن حضير: ما هي بأول بركتكم يا آل أبي بكر. أين ومتى: في غزوة بني المصطلق في السنة الخامسة أو السادسة.",
+ ahkam:"أركان الوضوء وسننه مأخوذة من هذه الآية وسنة النبي صلى الله عليه وسلم، والتيمم بدل عن الوضوء والغسل عند فقد الماء أو العجز عن استعماله، ولا حرج على الأمة في الدين.",src:"صحيح البخاري ومسلم من حديث عائشة؛ تفسير القرطبي وابن كثير"},
+"6:82":{asbab:"لما نزلت الآية شق ذلك على الصحابة وقالوا: أينا لم يظلم نفسه؟ فقال النبي صلى الله عليه وسلم: «ليس كما تقولون، لم يلبسوا إيمانهم بظلم بشرك، أو لم تسمعوا إلى قول لقمان لابنه: يا بني لا تشرك بالله إن الشرك لظلم عظيم». أين: بمكة.",src:"صحيح البخاري ومسلم من حديث ابن مسعود؛ تفسير ابن كثير"},
+"8:9":{asbab:"نزلت يوم بدر، إذ نظر النبي صلى الله عليه وسلم إلى المشركين وهم ألف وأصحابه ثلاثمائة وبضعة عشر، فاستقبل القبلة ومد يديه يستغيث ربه: «اللهم أنجز لي ما وعدتني»، فأنزل الله الملائكة مردفين. أين ومتى: ببدر في رمضان السنة الثانية.",src:"صحيح مسلم من حديث عمر بن الخطاب؛ تفسير ابن كثير"},
+"17:85":{asbab:"مر النبي صلى الله عليه وسلم بنفر من اليهود بالمدينة فقالوا: سلوه عن الروح، فسألوه فنزلت الآية «قل الروح من أمر ربي». أين: السؤال كان بالمدينة كما في الحديث، والسورة مكية في قول الجمهور.",src:"صحيح البخاري ومسلم من حديث ابن مسعود؛ تفسير ابن كثير"},
+"19:64":{asbab:"قال النبي صلى الله عليه وسلم لجبريل عليه السلام: «ما يمنعك أن تزورنا أكثر مما تزورنا؟» فنزلت الآية. أين: بمكة.",src:"صحيح البخاري من حديث ابن عباس؛ تفسير ابن كثير"},
+"22:19":{asbab:"نزلت في الستة الذين تبارزوا يوم بدر: حمزة وعلي وعبيدة بن الحارث رضي الله عنهم، وعتبة وشيبة ابني ربيعة والوليد بن عتبة. أين ومتى: بالمدينة تذكر ما كان ببدر في السنة الثانية.",src:"صحيح البخاري من حديث أبي ذر؛ تفسير ابن كثير"},
+"24:11":{asbab:"نزلت الآيات في براءة عائشة رضي الله عنها مما رماها به أهل الإفك في غزوة بني المصطلق، فبرأها الله من فوق سبع سماوات بعد شهر من الابتلاء. أين ومتى: بالمدينة بعد غزوة بني المصطلق في السنة الخامسة أو السادسة.",src:"صحيح البخاري ومسلم من حديث عائشة الطويل في الإفك؛ تفسير ابن كثير"},
+"33:5":{asbab:"كان زيد بن حارثة يدعى زيد بن محمد، فلما نزلت الآية قال الصحابة: ادعوهم لآبائهم، فدعي زيد بن حارثة. أين ومتى: بالمدينة في السنة الخامسة.",src:"صحيح البخاري ومسلم من حديث ابن عمر؛ تفسير ابن كثير"},
+"33:37":{asbab:"نزلت في تزويج النبي صلى الله عليه وسلم زينب بنت جحش بعد طلاق زيد بن حارثة لها، إبطالاً لعادة التبني في تحريم زوجة المتبنى، وكانت زينب تفخر على أزواج النبي صلى الله عليه وسلم تقول: زوجكن أهاليكن وزوجني الله من فوق سبع سماوات. أين ومتى: بالمدينة في السنة الخامسة.",src:"صحيح البخاري من حديث أنس بن مالك؛ تفسير ابن كثير والقرطبي"},
+"33:53":{asbab:"هي آية الحجاب، نزلت في وليمة زينب بنت جحش، إذ بقي قوم يتحدثون بعد الطعام فاستحيا النبي صلى الله عليه وسلم منهم، وكان عمر بن الخطاب يقول: يا رسول الله يدخل عليك البر والفاجر فلو أمرت أمهات المؤمنين بالحجاب، فنزلت الآية. أين ومتى: بالمدينة في السنة الخامسة.",
+ ahkam:"من أحكامها: الاستئذان قبل دخول البيوت، وحجاب أمهات المؤمنين، وتحريم نكاح أزواجه صلى الله عليه وسلم من بعده، وأدب إجابة الدعوة والانصراف بعد الطعام.",src:"صحيح البخاري ومسلم من حديث أنس وعمر؛ تفسير القرطبي وابن كثير"},
+"49:1":{asbab:"قدم ركب من بني تميم على النبي صلى الله عليه وسلم فقال أبو بكر: أمّر القعقاع بن معبد، وقال عمر: أمّر الأقرع بن حابس، فتماريا وارتفعت أصواتهما عند النبي صلى الله عليه وسلم فنزلت الآية تنهى عن التقدم بين يدي الله ورسوله. أين ومتى: بالمدينة في السنة التاسعة.",src:"صحيح البخاري من حديث ابن أبي مليكة عن ابن الزبير؛ تفسير ابن كثير"},
+"49:9":{asbab:"ورد في الصحيحين من حديث أنس أن النبي صلى الله عليه وسلم مر على مجلس فيه عبد الله بن أبي، فوقع بين أصحابه وأصحاب النبي صلى الله عليه وسلم ضرب بالأيدي والنعال، فنزلت الآية تأمر بالإصلاح بين الطائفتين. أين: بالمدينة.",src:"صحيح البخاري ومسلم من حديث أنس بن مالك؛ تفسير ابن كثير"},
+"60:1":{asbab:"نزلت في كتاب حاطب بن أبي بلتعة إلى قريش يخبرهم بمسير النبي صلى الله عليه وسلم إلى مكة قبل الفتح، فأطلع الله نبيه عليه فأدرك الكتاب، وعفا النبي صلى الله عليه وسلم عن حاطب لشهوده بدراً. أين ومتى: بالمدينة قبل فتح مكة في السنة الثامنة.",src:"صحيح البخاري ومسلم من حديث علي بن أبي طالب؛ تفسير ابن كثير"},
+"63:1":{asbab:"نزلت في عبد الله بن أبي بن سلول في غزوة بني المصطلق، إذ قال: لئن رجعنا إلى المدينة ليخرجن الأعز منها الأذل، فأخبر زيد بن أرقم النبي صلى الله عليه وسلم، فأنكر ابن أبي وحلف، فنزلت السورة تصديقاً لزيد. أين ومتى: في غزوة بني المصطلق في السنة الخامسة أو السادسة.",src:"صحيح البخاري ومسلم من حديث زيد بن أرقم؛ تفسير ابن كثير"},
+"66:1":{asbab:"كان النبي صلى الله عليه وسلم يشرب عسلاً عند زينب بنت جحش ويمكث عندها، فتواطأت عائشة وحفصة أن تقولا له: أكلت مغافير؟ فحرّم العسل على نفسه، فنزلت الآية. أين: بالمدينة.",src:"صحيح البخاري ومسلم من حديث عائشة؛ تفسير ابن كثير والقرطبي"},
+"74:1":{asbab:"نزلت بعد فترة الوحي، إذ سمع النبي صلى الله عليه وسلم صوتاً من السماء فرأى الملك الذي جاءه بحراء جالساً على كرسي بين السماء والأرض فرعب منه ورجع إلى أهله يقول: زملوني زملوني، فنزلت «يا أيها المدثر». أين ومتى: بمكة في أول البعثة.",src:"صحيح البخاري ومسلم من حديث جابر بن عبد الله؛ تفسير ابن كثير"},
+"96:1":{asbab:"هي أول ما نزل من القرآن على قول جمهور العلماء، إذ جاء جبريل النبي صلى الله عليه وسلم في غار حراء فقال: اقرأ، قال: ما أنا بقارئ، فغطه ثلاثاً ثم قال: «اقرأ باسم ربك الذي خلق». أين ومتى: بغار حراء بمكة في أول البعثة.",
+ ahkam:"فيها فضل العلم والقراءة والقلم، وأن أول ما أمرت به هذه الأمة القراءة باسم الله، فالعلم الشرعي مقدم على العمل.",src:"صحيح البخاري ومسلم من حديث عائشة؛ تفسير ابن كثير"},
+"111:1":{asbab:"صعد النبي صلى الله عليه وسلم الصفا ونادى بطون قريش فاجتمعوا، فقال: أرأيتم لو أخبرتكم أن خيلاً تخرج بسفح هذا الجبل أكنتم مصدقي؟ قالوا: ما جربنا عليك كذباً، قال: فإني نذير لكم بين يدي عذاب شديد، فقال أبو لهب: تباً لك ألهذا جمعتنا؟ فنزلت السورة. أين: بمكة.",src:"صحيح البخاري ومسلم من حديث ابن عباس؛ تفسير ابن كثير"}
 };
 /* ============ عرض السورة والآية وصفحة المصحف ============ */
 function renderHead(){
@@ -404,21 +435,30 @@ function loadPage(page){
       ' <span class="marker">﴿'+arNum(state.a)+'﴾</span></span>'+
       '<div class="src-note">تعذر تحميل بقية صفحة المصحف الآن، والمعروض الآية المختارة بنص مجمع الملك فهد.</div>'});
 }
+var verseToken=0,wantedVerse=null;
 function loadVerse(s,a){
   if(s<1||s>114||a<1||a>surah(Math.min(114,Math.max(1,s)))[2]){
     status(s>=1&&s<=114?"لا توجد آية بهذا الرقم في سورة "+surah(s)[1]+"، آياتها "+arNum(surah(s)[2])+".":"رقم السورة من ١ إلى ١١٤.");
     return Promise.resolve(false)}
+  wantedVerse={s:s,a:a};
+  var token=++verseToken;
   status("جارٍ جلب الآية من نص مجمع الملك فهد…");
   return fetchJSON("https://api.quran.com/api/v4/verses/by_key/"+s+":"+a+"?fields=text_qpc_hafs")
     .then(function(d){
+      if(token!==verseToken)return false; /* طلب أحدث سبقه، فلا يغطي القديم على الآية المعروضة */
       state.s=s;state.a=a;state.id=d.verse.id;state.page=d.verse.page_number;state.juz=d.verse.juz_number;
       state.text=stripMarker(d.verse.text_qpc_hafs);
       status("");
+      $("retryBtn").hidden=true;
       renderHead();refreshServices();
       if($("mushafBox").open)loadPage(state.page);
       return true;
     })
-    .catch(function(){status("تعذر الاتصال بمصدر نص المصحف الآن، تحقق من الاتصال ثم أعد المحاولة.");return false});
+    .catch(function(){
+      if(token!==verseToken)return false;
+      status("تعذر الاتصال بمصدر نص المصحف الآن، تحقق من الاتصال ثم أعد المحاولة، والصفحة باقية كما هي.");
+      if(!$("serviceView").hidden)$("retryBtn").hidden=false;
+      return false});
 }
 /* النص الكامل (نص المجمع نفسه) للبحث والمتشابهات، يُجلب عند الحاجة فقط */
 var allVerses=null,allPromise=null;
@@ -426,75 +466,86 @@ function loadAll(){
   if(allVerses)return Promise.resolve(allVerses);
   if(!allPromise)allPromise=fetchJSON("https://api.quran.com/api/v4/quran/verses/qpc_hafs")
     .then(function(d){allVerses=d.verses.map(function(v){return{key:v.verse_key,id:v.id,
-      text:stripMarker(v.text_qpc_hafs),n:norm(stripMarker(v.text_qpc_hafs))}});return allVerses});
+      text:stripMarker(v.text_qpc_hafs),n:norm(stripMarker(v.text_qpc_hafs)),
+      ns:norm(stripMarker(v.text_qpc_hafs)).replace(/[اء ]/g,"")}});return allVerses})
+    .catch(function(e){allPromise=null;throw e});
   return allPromise;
 }
-/* ============ البحث واختيار الخدمة ============ */
-/* يكتب المستخدم الكلمة ثم يختار الخدمة، فتظهر صفحة الخدمة كاملة مكان الصفحة الأولى */
+/* ============ البحث أولاً، ثم الآية، ثم الخدمات تحتها ============ */
+/* لا نلمس سجل المتصفح إطلاقاً: لا pushState ولا history.back، حتى لا ترجع الصفحة
+   للأولى بأي لمسة، خصوصاً وهي معروضة داخل «مساعد». الرجوع بسهم الصفحة فقط. */
 var ALIASES={"ايه الكرسي":[2,255],"آيه الكرسي":[2,255],"خواتيم البقره":[2,285],"ايه الدين":[2,282],"ايه المباهله":[3,61]};
-var currentService=-1,pendingService=null,resolvedFor=null,pushed=false,suppressPop=false;
-function foundMsg(){return "وُجدت: سورة "+surah(state.s)[1]+" — الآية "+arNum(state.a)+"، اختر الخدمة التي تريدها."}
-/* خطوة واحدة في سجل المتصفح لصفحة الخدمة وورقة النتائج معاً:
-   سهم الرجوع فوق وزر رجوع الجوال يرجعان للصفحة الأساسية، ولا يخرجان من الصفحة */
-function pushStep(){if(!pushed){try{history.pushState({basair:"step"},"");pushed=true}catch(e){}}}
-function consumeStep(){if(pushed){suppressPop=true;try{history.back()}catch(e){suppressPop=false;pushed=false}}}
-function openService(i,deferLoad){
+var currentService=-1,searchToken=0;
+function openService(i){
   currentService=i;
-  $("homeView").hidden=true;$("serviceView").hidden=false;$("resultsSheet").hidden=true;
-  $("serviceTitle").textContent=SERVICES[i].t;
   Array.prototype.forEach.call(document.querySelectorAll(".svc"),function(sec,j){sec.hidden=(j!==i)});
-  Array.prototype.forEach.call($("svcChips").querySelectorAll("button"),function(b,j){
+  Array.prototype.forEach.call($("verseServices").querySelectorAll("button"),function(b,j){
     b.classList.toggle("on",j===i)});
-  status("");
-  pushStep();
-  window.scrollTo(0,0);
-  if(deferLoad)return;
+  $("svcHint").hidden=true;
   if(i===0&&!tafsirLoaded)loadTafsir(curTafsir);
+  if(i===3)loadBookText("balagha");
+  if(i===4)loadBookText("ahkam");
   if(i===5&&simFor!==state.s+":"+state.a)loadSim();
+  if(i===6)loadBookText("asbab");
+  var panel=document.querySelectorAll(".svc")[i];
+  if(panel)panel.scrollIntoView({block:"nearest"});
 }
-function showHome(){
-  currentService=-1;
-  $("resultsSheet").hidden=true;
-  $("serviceView").hidden=true;$("homeView").hidden=false;
+function enterVerse(s,a){
+  if(s<1||s>114||a<1||a>surah(s)[2]){
+    status(s>=1&&s<=114?"لا توجد آية بهذا الرقم في سورة "+surah(s)[1]+"، آياتها "+arNum(surah(s)[2])+".":"رقم السورة من ١ إلى ١١٤.");
+    return}
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  $("homeView").hidden=true;$("serviceView").hidden=false;
   window.scrollTo(0,0);
-}
-function goHome(){showHome();consumeStep()}
-function closeSheet(){$("resultsSheet").hidden=true;if($("serviceView").hidden)consumeStep()}
-function resolveAndOpen(s,a,service,raw){
-  var hasService=(service!==null&&service!==undefined)&&s>=1&&s<=114&&a>=1&&a<=surah(s)[2];
-  if(hasService){
-    /* صفحة الخدمة تظهر كاملة فوراً، ثم تُجلب الآية داخلها، ولا تبقى مادة الآية السابقة تحت عنوان الجديدة */
-    openService(service,true);
-    $("surahName").textContent="سورة "+surah(s)[1];
-    $("surahMeta").innerHTML="";
-    $("verseRef").textContent="سورة "+surah(s)[1]+" — الآية "+arNum(a);
-    $("verseText").innerHTML='<span class="loading">جارٍ جلب الآية من نص مجمع الملك فهد…</span>';
-    var wait='<span class="loading">جارٍ جلب مادة هذه الآية من مرجعها…</span>';
-    $("tafsirText").innerHTML=wait;$("tajweed").innerHTML=wait;
-    $("balagha").innerHTML=wait;$("ahkam").innerHTML=wait;
-    $("asbab").innerHTML=wait;$("asbabMeta").innerHTML="";$("sim").innerHTML=wait;
-    var pl=$("player");pl.pause();pl.removeAttribute("src");$("playerStatus").textContent="";
-    Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
-  }
-  return loadVerse(s,a).then(function(ok){
-    if(!ok){
-      if(hasService){renderHead();refreshServices();
-        status("تعذر جلب الآية المطلوبة الآن، والمعروض الآية السابقة بموادها. تحقق من الاتصال ثم ارجع للصفحة الأساسية وحاول مرة أخرى.")}
-      return}
-    resolvedFor=norm(raw);
-    if(!hasService)status(foundMsg());
+  /* الآية تظهر أولاً قدام المستخدم، والخدمات تحتها، ولا تبقى مادة آية سابقة تحت عنوان جديدة */
+  $("surahName").textContent="سورة "+surah(s)[1];
+  $("surahMeta").innerHTML="";
+  $("verseRef").textContent="سورة "+surah(s)[1]+" — الآية "+arNum(a);
+  $("verseText").innerHTML='<span class="loading">جارٍ جلب الآية من نص مجمع الملك فهد…</span>';
+  $("retryBtn").hidden=true;
+  $("prevAyah").disabled=true;$("nextAyah").disabled=true;
+  var wait='<span class="loading">جارٍ جلب مادة هذه الآية من مرجعها…</span>';
+  $("tafsirText").innerHTML=wait;$("tajweed").innerHTML=wait;
+  $("balagha").innerHTML=wait;$("ahkam").innerHTML=wait;
+  $("asbab").innerHTML=wait;$("asbabMeta").innerHTML="";$("sim").innerHTML=wait;
+  ["balaghaBook","ahkamBook","asbabBook"].forEach(function(id){$(id).innerHTML=wait});
+  var pl=$("player");pl.pause();pl.removeAttribute("src");$("playerStatus").textContent="";
+  Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
+  loadVerse(s,a).then(function(ok){
+    if(!ok&&!(state.s===s&&state.a===a&&$("verseText").querySelector(".loading")===null)){
+      $("verseText").innerHTML='<span class="loading">تعذر جلب نص الآية الآن، والصفحة باقية كما هي، اضغط «أعد جلب الآية».</span>';
+      $("retryBtn").hidden=false;
+    }
   });
 }
-function doSearch(raw,service){
-  var q=String(raw||"").trim();
-  if(!q){status("اكتب سورة أو آية أو رقم الآية أولاً، ثم اختر الخدمة.");$("q").focus();return}
+function goHome(){
+  var pl=$("player");if(pl)pl.pause();
+  $("serviceView").hidden=true;$("homeView").hidden=false;
+  status("");
+  window.scrollTo(0,0);
+  /* كلمة البحث ونتائجها باقية كما هي، فيختار آية أخرى دون إعادة البحث */
+}
+function renderResults(hits,total){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  status("");
+  $("resultsTitle").textContent="وجدت "+arNum(total)+" آية فيها هذا اللفظ، اضغط الآية التي تريد الدخول عليها:"+
+    (total>hits.length?" (المعروض أول "+arNum(hits.length)+"، زِد كلمات البحث لتضييق النتائج)":"");
+  $("results").innerHTML=hits.map(function(v){var p=v.key.split(":");
+    return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
+      esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(v.text)+"</span></button>"}).join("");
+  $("resultsBox").hidden=false;
+  Array.prototype.forEach.call($("results").querySelectorAll("button"),function(b){
+    b.addEventListener("click",function(){enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"))})});
+  $("resultsBox").scrollIntoView({block:"nearest"});
+}
+function doSearch(raw){
+  var q=String(raw||"").trim(),token=++searchToken;
+  if(!q){status("اكتب سورة أو آية أو رقم الآية أولاً، ثم اضغط بحث.");$("q").focus();return}
   var nq=norm(q);
-  if(service!==null&&service!==undefined&&resolvedFor===nq){openService(service);return}
-  pendingService=(service===undefined?null:service);
-  if(ALIASES[nq]){resolveAndOpen(ALIASES[nq][0],ALIASES[nq][1],pendingService,q);return}
+  if(ALIASES[nq]){enterVerse(ALIASES[nq][0],ALIASES[nq][1]);return}
   var digits=q.replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)});
   var m=digits.match(/^(\d{1,3})\s*[:\/\s]\s*(\d{1,3})$/);
-  if(m){resolveAndOpen(+m[1],+m[2],pendingService,q);return}
+  if(m){enterVerse(+m[1],+m[2]);return}
   if(/^\d{1,4}$/.test(digits.trim())){
     status("الرقم وحده لا يكفي، اكتب اسم السورة مع رقم الآية، مثال: البقرة ٢٥٥، أو اكتب لفظاً من الآية.");return}
   var bare=nq.replace(/^سوره\s+/,""),found=null,ayahNo=1;
@@ -502,25 +553,21 @@ function doSearch(raw,service){
     if(bare===nm){found=SURAHS[i];break}
     var mm=bare.match(new RegExp("^"+nm.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s+(\\d{1,3})$"));
     if(mm){found=SURAHS[i];ayahNo=+mm[1];break}}
-  if(found){resolveAndOpen(found[0],ayahNo,pendingService,q);return}
-  status("جارٍ البحث في نص المصحف…");
+  if(found){enterVerse(found[0],ayahNo);return}
+  status("جارٍ البحث في آيات القرآن كلها…");
   loadAll().then(function(vs){
-    var hits=vs.filter(function(v){return v.n.indexOf(nq)>-1}).slice(0,30);
-    if(!hits.length){status("لم أجد آية فيها هذا اللفظ، جرّب كلمات أقل أو اسم السورة ورقم الآية.");return}
-    if(hits.length===1){var p=hits[0].key.split(":");resolveAndOpen(+p[0],+p[1],pendingService,q);return}
-    status("");
-    $("resultsTitle").textContent="وجدت "+arNum(hits.length)+" آية فيها هذا اللفظ، اختر منها:";
-    $("results").innerHTML=hits.map(function(v){var p=v.key.split(":");
-      return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
-        esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(v.text)+"</span></button>"}).join("");
-    pushStep();
-    $("resultsSheet").hidden=false;
-    Array.prototype.forEach.call($("results").querySelectorAll("button"),function(b){
-      b.addEventListener("click",function(){
-        $("resultsSheet").hidden=true;
-        if(pendingService===null||pendingService===undefined)consumeStep();
-        resolveAndOpen(+b.getAttribute("data-s"),+b.getAttribute("data-a"),pendingService,q)})});
-  }).catch(function(){status("تعذر البحث الآن لعدم الاتصال بمصدر النص.")});
+    if(token!==searchToken)return;
+    /* الألف في رسم المصحف قد تكون خنجرية (ٱلصَّٰبِرِينَ) والمستخدم يكتبها كاملة (الصابرين)،
+       فتُحذف الألف من الطرفين في مطابقة البحث حتى يجد الآية بما كتبه */
+    var nqs=nq.replace(/[اء ]/g,"");
+    var hits=nqs.length<2?[]:vs.filter(function(v){return v.ns.indexOf(nqs)>-1});
+    if(!hits.length){$("resultsBox").hidden=true;
+      status("لم أجد آية فيها هذا اللفظ، جرّب كلمات أقل أو اسم السورة ورقم الآية.");return}
+    if(hits.length===1){var p=hits[0].key.split(":");$("resultsBox").hidden=true;
+      enterVerse(+p[0],+p[1]);return}
+    renderResults(hits.slice(0,30),hits.length);
+  }).catch(function(){if(token===searchToken)
+    status("تعذر البحث الآن لعدم الاتصال بمصدر النص، والصفحة باقية كما هي، أعد المحاولة.")});
 }
 /* ============ الخدمات السبع ============ */
 var SERVICES=[
@@ -532,22 +579,27 @@ var SERVICES=[
    '<div class="src">المصدر: تسجيلات القراء من AlQuran Cloud / Islamic Network، وتُشغَّل تلاوة الآية المختارة وحدها.</div>'},
  {t:"التجويد",body:'<div id="tajweed"></div>'+
    '<div class="src">المصدر: استخراج آلي من حروف الآية بنص مجمع الملك فهد وفق قواعد التجويد المشهورة في رواية حفص، وهو للتنبيه والمراجعة، ويُرجع في الإتقان إلى شيخ متقن.</div>'},
- {t:"البلاغة والإعجاز",body:'<div class="body-text" id="balagha"></div><div class="src" id="balaghaSrc"></div>'},
- {t:"الأحكام الشرعية",body:'<div class="body-text" id="ahkam"></div><div class="src" id="ahkamSrc"></div>'},
+ {t:"البلاغة والإعجاز",body:'<div class="body-text" id="balagha"></div><p class="book-title" id="balaghaBookTitle"></p>'+
+   '<div class="pick" id="balaghaPick"></div><div class="tafsir-text" id="balaghaBook"></div>'+
+   '<button class="more-btn" id="balaghaMore" type="button" hidden>عرض كلام الكتاب كاملاً</button>'+
+   '<div class="src" id="balaghaSrc"></div>'},
+ {t:"الأحكام الشرعية",body:'<div class="body-text" id="ahkam"></div><p class="book-title" id="ahkamBookTitle"></p>'+
+   '<div class="pick" id="ahkamPick"></div><div class="tafsir-text" id="ahkamBook"></div>'+
+   '<button class="more-btn" id="ahkamMore" type="button" hidden>عرض كلام الكتاب كاملاً</button>'+
+   '<div class="src" id="ahkamSrc"></div>'},
  {t:"المتشابهات",body:'<div id="sim"><button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button></div>'+
    '<div class="src">المصدر: تشابه لفظي محسوب من نص المصحف نفسه (نص مجمع الملك فهد) بمقارنة ألفاظ الآية بسائر الآيات، وليس نقلاً عن كتاب بعينه في المتشابهات.</div>'},
- {t:"سبب النزول",body:'<div class="meta-grid" id="asbabMeta"></div><div class="body-text" id="asbab"></div><div class="src" id="asbabSrc"></div>'}
+ {t:"سبب النزول",body:'<div class="meta-grid" id="asbabMeta"></div><div class="body-text" id="asbab"></div>'+
+   '<p class="book-title" id="asbabBookTitle"></p><div class="pick" id="asbabPick"></div>'+
+   '<div class="tafsir-text" id="asbabBook"></div>'+
+   '<button class="more-btn" id="asbabMore" type="button" hidden>عرض كلام الكتاب كاملاً</button>'+
+   '<div class="src" id="asbabSrc"></div>'}
 ];
 function buildServices(){
-  /* أزرار الخدمات السبع في الصفحة الأولى */
-  $("homeServices").innerHTML=SERVICES.map(function(s,i){
+  /* أزرار الخدمات السبع تحت الآية، والآية قدام المستخدم */
+  $("verseServices").innerHTML=SERVICES.map(function(s,i){
     return '<button type="button" data-i="'+i+'"><span class="num">'+arNum(i+1)+"</span>"+s.t+"</button>"}).join("");
-  Array.prototype.forEach.call($("homeServices").querySelectorAll("button"),function(b){
-    b.addEventListener("click",function(){doSearch($("q").value,+b.getAttribute("data-i"))})});
-  /* أزرار التنقل بين الخدمات داخل صفحة الخدمة */
-  $("svcChips").innerHTML=SERVICES.map(function(s,i){
-    return '<button type="button" data-i="'+i+'">'+s.t+"</button>"}).join("");
-  Array.prototype.forEach.call($("svcChips").querySelectorAll("button"),function(b){
+  Array.prototype.forEach.call($("verseServices").querySelectorAll("button"),function(b){
     b.addEventListener("click",function(){openService(+b.getAttribute("data-i"))})});
   $("services").innerHTML=SERVICES.map(function(s,i){
     return '<section class="svc" hidden aria-label="'+s.t+'"><div class="svc-body">'+s.body+"</div></section>"}).join("");
@@ -566,29 +618,45 @@ function buildServices(){
       Array.prototype.forEach.call($("readerPick").querySelectorAll("button"),function(x){x.classList.remove("on")});
       b.classList.add("on");playReader(+b.getAttribute("data-i"))})});
   $("simBtn").addEventListener("click",loadSim);
+  ["balagha","ahkam","asbab"].forEach(function(kind){
+    $(kind+"Pick").innerHTML=BOOK_KINDS[kind].books.map(function(bi,j){
+      return '<button type="button" data-j="'+j+'"'+(j===0?' class="on"':"")+">"+TAFSIRS[bi].name+"</button>"}).join("");
+    Array.prototype.forEach.call($(kind+"Pick").querySelectorAll("button"),function(b){
+      b.addEventListener("click",function(){
+        Array.prototype.forEach.call($(kind+"Pick").querySelectorAll("button"),function(x){x.classList.remove("on")});
+        b.classList.add("on");bookChoice[kind]=+b.getAttribute("data-j");loadBookText(kind)})});
+    $(kind+"More").addEventListener("click",function(){
+      $(kind+"Book").style.maxHeight="none";this.hidden=true});
+  });
 }
-/* ---- ١ التفسير ---- */
+/* ---- ١ التفسير: الكتب الستة التي سماها صاحب الموقع فقط ---- */
 var curTafsir=0,tafsirLoaded=false,tafsirCache={};
+function fetchBookHtml(book){
+  var key=state.s+":"+state.a+":"+book.id;
+  if(tafsirCache[key])return Promise.resolve(tafsirCache[key]);
+  return fetchJSON("https://api.quran.com/api/v4/tafsirs/"+book.id+"/by_ayah/"+state.s+":"+state.a)
+    .then(function(d){
+      var doc=new DOMParser().parseFromString(d.tafsir.text||"","text/html");
+      var ps=doc.querySelectorAll("p"),html="";
+      if(ps.length)Array.prototype.forEach.call(ps,function(pp){var x=pp.textContent.trim();if(x)html+="<p>"+esc(x)+"</p>"});
+      else html="<p>"+esc(doc.body.textContent.trim())+"</p>";
+      if(!html.replace(/<[^>]+>/g,"").trim())html="<p>لا يوجد نص لهذه الآية في هذا الكتاب عند المصدر.</p>";
+      tafsirCache[key]=html;return html;
+    });
+}
 function loadTafsir(i){
   var t=TAFSIRS[i],key=state.s+":"+state.a+":"+t.id;
   $("tafsirTitle").textContent=t.name+" — تفسير سورة "+surah(state.s)[1]+" الآية "+arNum(state.a)+" فقط";
   $("tafsirSrc").textContent="المصدر: "+t.by+"، منقول عبر Quran.com (مؤسسة القرآن) كما هو دون اختصار.";
   var el=$("tafsirText");el.style.maxHeight="460px";
-  function show(html){el.innerHTML=html;tafsirLoaded=true;
-    $("tafsirMore").hidden=!(el.scrollHeight>480)}
-  if(tafsirCache[key]){show(tafsirCache[key]);return}
-  el.innerHTML='<span class="loading">جارٍ جلب تفسير الآية من '+t.name+"…</span>";
-  fetchJSON("https://api.quran.com/api/v4/tafsirs/"+t.id+"/by_ayah/"+state.s+":"+state.a)
-    .then(function(d){
-      if(key!==state.s+":"+state.a+":"+TAFSIRS[curTafsir].id)return;
-      var doc=new DOMParser().parseFromString(d.tafsir.text||"","text/html");
-      var ps=doc.querySelectorAll("p"),html="";
-      if(ps.length)Array.prototype.forEach.call(ps,function(p){var x=p.textContent.trim();if(x)html+="<p>"+esc(x)+"</p>"});
-      else html="<p>"+esc(doc.body.textContent.trim())+"</p>";
-      if(!html.replace(/<[^>]+>/g,"").trim())html="<p>لا يوجد نص تفسير لهذه الآية في هذا الكتاب عند المصدر.</p>";
-      tafsirCache[key]=html;show(html);
-    })
-    .catch(function(){el.innerHTML='<span class="loading">تعذر جلب التفسير الآن، تحقق من الاتصال ثم اختر الكتاب مرة أخرى.</span>'});
+  if(!tafsirCache[key])el.innerHTML='<span class="loading">جارٍ جلب تفسير الآية من '+t.name+"…</span>";
+  fetchBookHtml(t).then(function(html){
+    if(key!==state.s+":"+state.a+":"+TAFSIRS[curTafsir].id)return;
+    el.innerHTML=html;tafsirLoaded=true;
+    $("tafsirMore").hidden=!(el.scrollHeight>480);
+  }).catch(function(){
+    if(key!==state.s+":"+state.a+":"+TAFSIRS[curTafsir].id)return;
+    el.innerHTML='<span class="loading">تعذر جلب التفسير الآن، تحقق من الاتصال ثم اختر الكتاب مرة أخرى، والصفحة باقية كما هي.</span>'});
 }
 /* ---- ٢ التلاوة ---- */
 function playReader(i){
@@ -691,23 +759,44 @@ function renderTajweed(){
       "<small>"+esc(r.note)+"</small></div></div>"}).join("")
     :'<div class="note">لم يظهر في الآية حكم من الأحكام المستخرجة آلياً.</div>';
 }
-/* ---- ٤ و٥ و٧: المادة الموثقة أو بيان عدم الثبوت ---- */
+/* ---- ٤ و٥ و٧: خلاصة موثقة لآيات مشهورة، وكلام الكتب الستة نفسه لكل آية من ٦٢٣٦ ---- */
+/* لا كتب غير الستة التي سماها صاحب الموقع: الميسر والسعدي وابن كثير والطبري والقرطبي والبغوي */
+var BOOK_KINDS={
+ balagha:{books:[3,5,2,4,1,0],title:"من كلام المفسرين الستة في بيان الآية وبلاغتها، اختر الكتاب:"},
+ ahkam:{books:[4,2,3,5,1,0],title:"من كلام المفسرين الستة في أحكام الآية، وأولها القرطبي «الجامع لأحكام القرآن»، اختر الكتاب:"},
+ asbab:{books:[3,2,5,4,1,0],title:"من كلام المفسرين الستة فيما روي في سبب نزول الآية، اختر الكتاب:"}};
+var bookChoice={balagha:0,ahkam:0,asbab:0};
+function loadBookText(kind){
+  var book=TAFSIRS[BOOK_KINDS[kind].books[bookChoice[kind]]];
+  var key=state.s+":"+state.a+":"+book.id;
+  $(kind+"BookTitle").textContent=BOOK_KINDS[kind].title;
+  var el=$(kind+"Book");el.style.maxHeight="460px";
+  if(!tafsirCache[key])el.innerHTML='<span class="loading">جارٍ جلب كلام '+book.name+" في هذه الآية…</span>";
+  fetchBookHtml(book).then(function(html){
+    if(key!==state.s+":"+state.a+":"+TAFSIRS[BOOK_KINDS[kind].books[bookChoice[kind]]].id)return;
+    el.innerHTML=html;
+    $(kind+"More").hidden=!(el.scrollHeight>480);
+  }).catch(function(){
+    if(key!==state.s+":"+state.a+":"+TAFSIRS[BOOK_KINDS[kind].books[bookChoice[kind]]].id)return;
+    el.innerHTML='<span class="loading">تعذر جلب كلام '+book.name+' الآن، تحقق من الاتصال ثم اختر الكتاب مرة أخرى، والصفحة باقية كما هي.</span>'});
+}
 function renderCurated(){
   var c=CURATED[state.s+":"+state.a],su=surah(state.s);
-  var noBal='<div class="note">لا توجد في المصادر المربوطة بهذا الموقع مادة بلاغية موثقة خاصة بهذه الآية بعد، ولا نضع كلاماً من عندنا. تجد في خدمة التفسير كلام الطبري وابن كثير والقرطبي والبغوي على الآية، وفيه كثير من لطائف البيان.</div>';
-  var noAhk='<div class="note">لا توجد في المصادر المربوطة بهذا الموقع مادة أحكام موثقة خاصة بهذه الآية بعد، ولا نستنبط حكماً من عندنا. أوسع الكتب الستة في أحكام الآيات تفسير القرطبي «الجامع لأحكام القرآن»، فاختره في خدمة التفسير.</div>';
-  $("balagha").innerHTML=c&&c.balagha?"<p>"+esc(c.balagha)+"</p>":noBal;
-  $("balaghaSrc").textContent=c&&c.balagha?"المصدر: خلاصة من كتب البلاغة والتفسير: "+c.src+".":"المصدر: لا مادة منقولة لهذه الآية في هذا الموقع بعد.";
-  $("ahkam").innerHTML=c&&c.ahkam?"<p>"+esc(c.ahkam)+"</p>":noAhk;
-  $("ahkamSrc").textContent=c&&c.ahkam?"المصدر: "+c.src+".":"المصدر: لا مادة منقولة لهذه الآية في هذا الموقع بعد.";
+  var bookNote="وكلام الكتاب الذي تختاره تحت هذا منقول من الكتب الستة عبر Quran.com كما هو دون اختصار من عندنا.";
+  $("balagha").innerHTML=c&&c.balagha?"<p><b>خلاصة موثقة:</b> "+esc(c.balagha)+"</p>"
+    :'<div class="note">لا خلاصة بلاغية مختصرة موثقة لهذه الآية في هذا الموقع، ولا نضع كلاماً من عندنا؛ وتحت هذا كلام المفسرين الستة نفسه في بيان الآية وبلاغتها، فاختر الكتاب.</div>';
+  $("balaghaSrc").textContent=(c&&c.balagha?"مصدر الخلاصة: "+c.src+". ":"")+bookNote;
+  $("ahkam").innerHTML=c&&c.ahkam?"<p><b>خلاصة موثقة:</b> "+esc(c.ahkam)+"</p>"
+    :'<div class="note">لا خلاصة أحكام مختصرة موثقة لهذه الآية في هذا الموقع، ولا نستنبط حكماً من عندنا؛ وتحت هذا كلام المفسرين الستة نفسه في أحكام الآية، وأوسعهم فيها القرطبي «الجامع لأحكام القرآن»، فاختر الكتاب.</div>';
+  $("ahkamSrc").textContent=(c&&c.ahkam?"مصدر الخلاصة: "+c.src+". ":"")+bookNote;
   $("asbabMeta").innerHTML=
     "<div><small>أين نزلت السورة</small><strong>"+(su[3]?"مكة":"المدينة")+"</strong></div>"+
     "<div><small>ترتيب نزول السورة</small><strong>"+arNum(su[4])+"</strong></div>"+
     "<div><small>موضع الآية في المصحف</small><strong>صفحة "+arNum(state.page||su[5])+" — الجزء "+arNum(state.juz||1)+"</strong></div>";
   $("asbab").innerHTML="<p>"+esc(c&&c.asbab?c.asbab:
-    "لا سبب خاص ثابت لنزول هذه الآية في المصادر المعتمدة في هذا الموقع، فلا ننسب إليها سبباً لم يثبت. وهي من سورة "+su[1]+" "+(su[3]?"المكية":"المدنية")+"، وترتيب نزول السورة "+arNum(su[4])+".")+"</p>";
-  $("asbabSrc").textContent="المصدر: "+(c&&c.asbab?c.src+"؛ ":"")+
-    "مكان نزول السورة وترتيبه من بيانات Quran.com، وفي مكان نزول بعض السور خلاف معروف بين العلماء.";
+    "لا سبب خاص ثابت لنزول هذه الآية في الخلاصات الموثقة في هذا الموقع، فلا ننسب إليها سبباً لم يثبت. وهي من سورة "+su[1]+" "+(su[3]?"المكية":"المدنية")+"، وترتيب نزول السورة "+arNum(su[4])+"، وتحت هذا ما ذكره المفسرون الستة فيما روي في سبب نزولها إن ذكروا، فاختر الكتاب.")+"</p>";
+  $("asbabSrc").textContent=(c&&c.asbab?"مصدر الخلاصة: "+c.src+". ":"")+
+    "مكان نزول السورة وترتيبه من بيانات Quran.com، وفي مكان نزول بعض السور خلاف معروف بين العلماء. "+bookNote;
 }
 /* ---- ٦ المتشابهات: تشابه لفظي محسوب من نص المصحف ---- */
 var STOP={"الله":1,"الذي":1,"التي":1,"من":1,"في":1,"ما":1,"لا":1,"ان":1,"على":1,"الى":1,"هو":1,"هي":1,"كان":1,"يكون":1,"لهم":1,"به":1,"بها":1,"عليه":1,"عليهم":1,"ذلك":1,"هذا":1,"مع":1,"عن":1,"لم":1,"لن":1,"قد":1,"لقد":1,"كل":1,"بعد":1,"عند":1};
@@ -738,8 +827,7 @@ function loadSim(){
         esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(r.v.text)+
         '</span><span class="shared">الألفاظ المشتركة: '+esc(r.shared.join("، "))+"</span></button>"}).join("")+"</div>";
     Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
-      b.addEventListener("click",function(){loadVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"));
-        window.scrollTo({top:0,behavior:"smooth"})})});
+      b.addEventListener("click",function(){enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"))})});
   }).catch(function(){box.innerHTML='<div class="note">تعذر جلب نص المصحف للمقارنة الآن، تحقق من الاتصال ثم أعد المحاولة.</div>'});
 }
 /* ============ تحديث الخدمات عند تغير الآية والتهيئة ============ */
@@ -750,32 +838,29 @@ function refreshServices(){
   Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
   $("sim").innerHTML='<button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button>';
   $("simBtn").addEventListener("click",loadSim);
+  $("svcHint").hidden=(currentService>=0);
   renderTajweed();renderCurated();
   if(currentService===0)loadTafsir(curTafsir);
+  if(currentService===3)loadBookText("balagha");
+  if(currentService===4)loadBookText("ahkam");
   if(currentService===5)loadSim();
+  if(currentService===6)loadBookText("asbab");
 }
 (function init(){
   buildServices();renderHead();refreshServices();
-  $("searchForm").addEventListener("submit",function(e){e.preventDefault();doSearch($("q").value,null)});
+  $("searchBtn").addEventListener("click",function(){doSearch($("q").value)});
+  $("q").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();doSearch($("q").value)}});
   $("backBtn").addEventListener("click",goHome);
-  window.addEventListener("popstate",function(){
-    pushed=false;
-    if(suppressPop){suppressPop=false;
-      /* رجعنا بالسهم ثم فتح المستخدم خدمة فوراً: نعيد خطوة السجل حتى لا يخرج بزر الجوال */
-      if(!$("serviceView").hidden||!$("resultsSheet").hidden)pushStep();
-      return}
-    /* زر رجوع الجوال: يغلق ورقة النتائج أولاً، ثم يرجع من الخدمة للأساسية، ولا يخرج */
-    if(!$("resultsSheet").hidden){$("resultsSheet").hidden=true;return}
-    if(!$("serviceView").hidden)showHome()});
-  $("resultsClose").addEventListener("click",closeSheet);
-  $("resultsSheet").addEventListener("click",function(e){if(e.target===this)closeSheet()});
-  document.addEventListener("keydown",function(e){
-    if(e.key==="Escape"&&!$("resultsSheet").hidden)closeSheet()});
+  $("retryBtn").addEventListener("click",function(){
+    if(wantedVerse)enterVerse(wantedVerse.s,wantedVerse.a)});
   $("mushafBox").addEventListener("toggle",function(){if(this.open)loadPage(state.page)});
   $("prevAyah").addEventListener("click",function(){
-    if(state.a>1)loadVerse(state.s,state.a-1);else if(state.s>1)loadVerse(state.s-1,surah(state.s-1)[2])});
+    if(state.a>1)enterVerse(state.s,state.a-1);else if(state.s>1)enterVerse(state.s-1,surah(state.s-1)[2])});
   $("nextAyah").addEventListener("click",function(){
-    if(state.a<surah(state.s)[2])loadVerse(state.s,state.a+1);else if(state.s<114)loadVerse(state.s+1,1)});
+    if(state.a<surah(state.s)[2])enterVerse(state.s,state.a+1);else if(state.s<114)enterVerse(state.s+1,1)});
+  /* نص المصحف كاملاً يُجهز في الخلفية حتى يكون البحث في ٦٢٣٦ آية سريعاً عند أول كلمة */
+  setTimeout(function(){loadAll().catch(function(){})},600);
 })();
 /* ============ مشاركة الصفحة: مشاركة الجوال العادية، ونسخ الرابط احتياطاً ============ */
 (function(){
