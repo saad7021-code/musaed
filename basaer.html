@@ -22,18 +22,18 @@
       --sel:#24402f; --chip:#1e3226; --shadow:0 10px 30px rgba(0,0,0,.45); }
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
   html,body{overscroll-behavior-y:none}
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.75;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
   button,input{font:inherit;color:inherit}
   button{min-height:44px;cursor:pointer;touch-action:manipulation}
+  input{touch-action:manipulation}
   .wrap{max-width:1240px;margin:0 auto;padding:14px 14px 34px}
 
   /* ===== الصفحة الأولى: عنوان وبحث والخدمات السبع فقط، والقرآن في الخلفية ===== */
   .home{position:relative;overflow:hidden;border-radius:22px;color:#f5efdb;text-align:center;
-    min-height:calc(100svh - 28px);min-height:calc(100dvh - 28px);
+    min-height:calc(100svh - 28px);
     display:flex;flex-direction:column;justify-content:center;
     background:radial-gradient(900px 340px at 85% -60px,rgba(201,164,74,.35),transparent 60%),
                linear-gradient(135deg,#083c2e,#0b5a44 55%,#083c2e);
@@ -64,7 +64,7 @@
     border:2px solid var(--gold2);border-radius:18px;padding:16px;text-align:right}
   .results-box[hidden]{display:none}
   .results-box h2{margin:0 0 12px;font-size:19px;color:var(--green);text-align:center}
-  .results{display:grid;gap:8px;max-height:52dvh;overflow-y:auto;padding-inline-end:4px}
+  .results{display:grid;gap:8px;max-height:52svh;overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px}
   .results button{text-align:right;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
     border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.9;width:100%}
   .results button:hover,.results button:focus-visible{border-color:var(--gold2)}
@@ -422,13 +422,23 @@ function renderPage(verses){
   });
   $("pageText").innerHTML=html;
   Array.prototype.forEach.call($("pageText").querySelectorAll(".v"),function(el){
-    function go(){loadVerse(+el.getAttribute("data-s"),+el.getAttribute("data-a"))}
+    function go(){var s2=+el.getAttribute("data-s"),a2=+el.getAttribute("data-a");
+      state.s=s2;state.a=a2;state.id=globalId(s2,a2);state.text=cachedText(s2,a2);
+      saveState();loadVerse(s2,a2)}
     el.addEventListener("click",go);
     el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
   });
 }
-function fetchJSON(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function fetchJSON(url,ms){
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort()},ms||15000):0;
+  function done(){if(timer)clearTimeout(timer)}
+  return fetch(url,ctl?{signal:ctl.signal}:undefined)
+    .then(function(r){done();if(!r.ok)throw new Error(r.status);return r.json()})
+    .catch(function(e){done();throw e});
+}
 function loadPage(page){
+  if(!page)return Promise.resolve();
   return fetchJSON("https://api.quran.com/api/v4/verses/by_page/"+page+"?fields=text_qpc_hafs&per_page=50")
     .then(function(d){renderPage(d.verses)})
     .catch(function(){$("pageText").innerHTML='<span class="v sel">'+colorWaqf(state.text)+
@@ -450,7 +460,7 @@ function loadVerse(s,a){
       state.text=stripMarker(d.verse.text_qpc_hafs);
       status("");
       $("retryBtn").hidden=true;
-      renderHead();refreshServices();
+      renderHead();refreshServices();saveState();
       if($("mushafBox").open)loadPage(state.page);
       return true;
     })
@@ -464,18 +474,62 @@ function loadVerse(s,a){
 var allVerses=null,allPromise=null;
 function loadAll(){
   if(allVerses)return Promise.resolve(allVerses);
-  if(!allPromise)allPromise=fetchJSON("https://api.quran.com/api/v4/quran/verses/qpc_hafs")
-    .then(function(d){allVerses=d.verses.map(function(v){return{key:v.verse_key,id:v.id,
-      text:stripMarker(v.text_qpc_hafs),n:norm(stripMarker(v.text_qpc_hafs)),
-      ns:norm(stripMarker(v.text_qpc_hafs)).replace(/[اء ]/g,"")}});return allVerses})
+  if(!allPromise)allPromise=fetchJSON("https://api.quran.com/api/v4/quran/verses/qpc_hafs",30000)
+    .then(function(d){allVerses=d.verses.map(function(v){var t=stripMarker(v.text_qpc_hafs),n=norm(t);
+      return{key:v.verse_key,id:v.id,text:t,n:n,ns:n.replace(/[اء ]/g,"")}});return allVerses})
     .catch(function(e){allPromise=null;throw e});
   return allPromise;
 }
 /* ============ البحث أولاً، ثم الآية، ثم الخدمات تحتها ============ */
-/* لا نلمس سجل المتصفح إطلاقاً: لا pushState ولا history.back، حتى لا ترجع الصفحة
-   للأولى بأي لمسة، خصوصاً وهي معروضة داخل «مساعد». الرجوع بسهم الصفحة فقط. */
+/* لا pushState ولا history.back إطلاقاً، حتى لا ترجع الصفحة للأولى بأي لمسة،
+   خصوصاً وهي معروضة داخل «مساعد». الرجوع بسهم الصفحة فقط، وموضع المستخدم
+   يُحفظ في رابط الصفحة بـ replaceState وحده (انظر saveState) بلا إدخال جديد. */
 var ALIASES={"ايه الكرسي":[2,255],"آيه الكرسي":[2,255],"خواتيم البقره":[2,285],"ايه الدين":[2,282],"ايه المباهله":[3,61]};
-var currentService=-1,searchToken=0;
+var currentService=-1,searchToken=0,pendingService=-1;
+var AYAH_OFFSET=[];(function(){var t=0;SURAHS.forEach(function(x){AYAH_OFFSET.push(t);t+=x[2]})})();
+function globalId(s,a){return AYAH_OFFSET[s-1]+a}
+function cachedText(s,a){
+  if(!allVerses)return "";
+  var v=allVerses[globalId(s,a)-1];
+  return v&&v.key===s+":"+a?v.text:"";
+}
+/* التمرير داخل هذه الصفحة وحدها: scrollIntoView يحرّك صفحة «مساعد» الأم أيضاً
+   فيقفز المشهد كله، فلا نستعمله إطلاقاً */
+function scrollLocal(el){
+  if(!el)return;
+  var r=el.getBoundingClientRect();
+  if(r.top<window.innerHeight-40)return; /* أوله ظاهر، فلا حركة ولا قفزة */
+  window.scrollTo(0,Math.max(0,r.top+window.pageYOffset-64));
+}
+/* موضع المستخدم محفوظ في مكانين بلا إدخال جديد في سجل المتصفح:
+   في رابط الصفحة نفسه، وفي ذاكرة صفحة «مساعد» الأم ما دامت مفتوحة.
+   فإذا أُعيد تحميل هذه الصفحة أو أُعيد إنشاء إطارها داخل «مساعد» لأي سبب،
+   رجع المستخدم إلى آيته وخدمته أو كلمة بحثه، لا إلى الصفحة الأولى. */
+function saveState(focusQ){
+  var inVerse=!$("serviceView").hidden;
+  try{
+    var h=inVerse?"#v="+state.s+":"+state.a+(currentService>=0?"&s="+currentService:"")
+      :($("q").value.trim()?"#q="+encodeURIComponent($("q").value.trim()):"");
+    history.replaceState(null,"",h||(location.pathname+location.search));
+  }catch(e){}
+  try{
+    if(window.parent&&window.parent!==window)
+      window.parent.__basaerFurqanState={t:Date.now(),
+        view:inVerse?"verse":"home",s:state.s,a:state.a,
+        text:inVerse?state.text:"",service:currentService,
+        q:$("q").value,results:!$("resultsBox").hidden,focus:!!focusQ};
+  }catch(e){/* صفحة أم من أصل آخر: يبقى حفظ الرابط وحده */}
+}
+function parentState(){
+  try{
+    if(!window.parent||window.parent===window)return null;
+    var st=window.parent.__basaerFurqanState;
+    /* استعادة قريبة فقط: إعادة إنشاء الإطار تحدث خلال ثوانٍ، ومن ترك
+       المربع ورجع بعد دقائق يبدأ من الصفحة الأولى كما يتوقع */
+    if(st&&Date.now()-st.t<120000)return st;
+  }catch(e){}
+  return null;
+}
 function openService(i){
   currentService=i;
   Array.prototype.forEach.call(document.querySelectorAll(".svc"),function(sec,j){sec.hidden=(j!==i)});
@@ -487,21 +541,29 @@ function openService(i){
   if(i===4)loadBookText("ahkam");
   if(i===5&&simFor!==state.s+":"+state.a)loadSim();
   if(i===6)loadBookText("asbab");
-  var panel=document.querySelectorAll(".svc")[i];
-  if(panel)panel.scrollIntoView({block:"nearest"});
+  saveState();
+  scrollLocal(document.querySelectorAll(".svc")[i]);
 }
-function enterVerse(s,a){
+function enterVerse(s,a,knownText){
   if(s<1||s>114||a<1||a>surah(s)[2]){
     status(s>=1&&s<=114?"لا توجد آية بهذا الرقم في سورة "+surah(s)[1]+"، آياتها "+arNum(surah(s)[2])+".":"رقم السورة من ١ إلى ١١٤.");
     return}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   $("homeView").hidden=true;$("serviceView").hidden=false;
   window.scrollTo(0,0);
-  /* الآية تظهر أولاً قدام المستخدم، والخدمات تحتها، ولا تبقى مادة آية سابقة تحت عنوان جديدة */
+  /* الآية تظهر أولاً قدام المستخدم فوراً إن كان نصها عندنا من البحث أو من
+     نص المصحف المحمل، والخدمات تحتها، ولا تبقى مادة آية سابقة تحت عنوان جديدة */
+  var text=knownText||cachedText(s,a);
+  state.s=s;state.a=a;state.id=globalId(s,a);
+  state.text=text||""; /* لا يبقى نص آية سابقة تحت عنوان آية جديدة أبداً */
+  if(text){state.page=0;state.juz=0}
+  saveState();
   $("surahName").textContent="سورة "+surah(s)[1];
   $("surahMeta").innerHTML="";
-  $("verseRef").textContent="سورة "+surah(s)[1]+" — الآية "+arNum(a);
-  $("verseText").innerHTML='<span class="loading">جارٍ جلب الآية من نص مجمع الملك فهد…</span>';
+  $("verseRef").textContent="سورة "+surah(s)[1]+" — الآية "+arNum(a)+
+    ((s===2&&a===255)?" (آية الكرسي)":"");
+  $("verseText").innerHTML=text?colorWaqf(text)+' <span class="marker">﴿'+arNum(a)+'﴾</span>'
+    :'<span class="loading">جارٍ جلب الآية من نص مجمع الملك فهد…</span>';
   $("retryBtn").hidden=true;
   $("prevAyah").disabled=true;$("nextAyah").disabled=true;
   var wait='<span class="loading">جارٍ جلب مادة هذه الآية من مرجعها…</span>';
@@ -512,17 +574,27 @@ function enterVerse(s,a){
   var pl=$("player");pl.pause();pl.removeAttribute("src");$("playerStatus").textContent="";
   Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
   loadVerse(s,a).then(function(ok){
-    if(!ok&&!(state.s===s&&state.a===a&&$("verseText").querySelector(".loading")===null)){
+    if(ok&&pendingService>=0){var ps=pendingService;pendingService=-1;openService(ps)}
+    if(!ok&&!text){
       $("verseText").innerHTML='<span class="loading">تعذر جلب نص الآية الآن، والصفحة باقية كما هي، اضغط «أعد جلب الآية».</span>';
       $("retryBtn").hidden=false;
+    }
+    if(!ok&&text){ /* الآية معروضة بنص المجمع، فلا تُمحى لتعذر جلب بيانات الصفحة */
+      status("");$("retryBtn").hidden=true;
+      renderHead();refreshServices();
     }
   });
 }
 function goHome(){
   var pl=$("player");if(pl)pl.pause();
+  currentService=-1;pendingService=-1;
+  Array.prototype.forEach.call(document.querySelectorAll(".svc"),function(sec){sec.hidden=true});
+  Array.prototype.forEach.call($("verseServices").querySelectorAll("button"),function(b){b.classList.remove("on")});
+  $("svcHint").hidden=false;
   $("serviceView").hidden=true;$("homeView").hidden=false;
   status("");
   window.scrollTo(0,0);
+  saveState();
   /* كلمة البحث ونتائجها باقية كما هي، فيختار آية أخرى دون إعادة البحث */
 }
 function renderResults(hits,total){
@@ -534,9 +606,11 @@ function renderResults(hits,total){
     return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
       esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(v.text)+"</span></button>"}).join("");
   $("resultsBox").hidden=false;
-  Array.prototype.forEach.call($("results").querySelectorAll("button"),function(b){
-    b.addEventListener("click",function(){enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"))})});
-  $("resultsBox").scrollIntoView({block:"nearest"});
+  Array.prototype.forEach.call($("results").querySelectorAll("button"),function(b,j){
+    b.addEventListener("click",function(){
+      enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"),hits[j].text)})});
+  saveState();
+  scrollLocal($("resultsBox"));
 }
 function doSearch(raw){
   var q=String(raw||"").trim(),token=++searchToken;
@@ -564,7 +638,7 @@ function doSearch(raw){
     if(!hits.length){$("resultsBox").hidden=true;
       status("لم أجد آية فيها هذا اللفظ، جرّب كلمات أقل أو اسم السورة ورقم الآية.");return}
     if(hits.length===1){var p=hits[0].key.split(":");$("resultsBox").hidden=true;
-      enterVerse(+p[0],+p[1]);return}
+      enterVerse(+p[0],+p[1],hits[0].text);return}
     renderResults(hits.slice(0,30),hits.length);
   }).catch(function(){if(token===searchToken)
     status("تعذر البحث الآن لعدم الاتصال بمصدر النص، والصفحة باقية كما هي، أعد المحاولة.")});
@@ -826,8 +900,9 @@ function loadSim(){
       return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
         esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(r.v.text)+
         '</span><span class="shared">الألفاظ المشتركة: '+esc(r.shared.join("، "))+"</span></button>"}).join("")+"</div>";
-    Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
-      b.addEventListener("click",function(){enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"))})});
+    Array.prototype.forEach.call(box.querySelectorAll("button"),function(b,j){
+      b.addEventListener("click",function(){
+        enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"),top[j].v.text)})});
   }).catch(function(){box.innerHTML='<div class="note">تعذر جلب نص المصحف للمقارنة الآن، تحقق من الاتصال ثم أعد المحاولة.</div>'});
 }
 /* ============ تحديث الخدمات عند تغير الآية والتهيئة ============ */
@@ -848,6 +923,7 @@ function refreshServices(){
 }
 (function init(){
   buildServices();renderHead();refreshServices();
+  $("q").addEventListener("input",function(){saveState(true)});
   $("searchBtn").addEventListener("click",function(){doSearch($("q").value)});
   $("q").addEventListener("keydown",function(e){
     if(e.key==="Enter"){e.preventDefault();doSearch($("q").value)}});
@@ -859,8 +935,30 @@ function refreshServices(){
     if(state.a>1)enterVerse(state.s,state.a-1);else if(state.s>1)enterVerse(state.s-1,surah(state.s-1)[2])});
   $("nextAyah").addEventListener("click",function(){
     if(state.a<surah(state.s)[2])enterVerse(state.s,state.a+1);else if(state.s<114)enterVerse(state.s+1,1)});
-  /* نص المصحف كاملاً يُجهز في الخلفية حتى يكون البحث في ٦٢٣٦ آية سريعاً عند أول كلمة */
-  setTimeout(function(){loadAll().catch(function(){})},600);
+  /* استعادة الموضع إن أُعيد تحميل الصفحة أو أُعيد إنشاء إطارها داخل «مساعد»:
+     الآية وخدمتها، أو كلمة البحث ونتائجها، أو الكلمة وهو يكتبها */
+  var hm=location.hash.match(/^#v=(\d{1,3}):(\d{1,3})(?:&s=(\d))?$/);
+  var qm=location.hash.match(/^#q=(.+)$/);
+  var ps=(!hm&&!qm)?parentState():null;
+  if(hm&&+hm[1]>=1&&+hm[1]<=114&&+hm[2]>=1&&+hm[2]<=surah(+hm[1])[2]){
+    if(hm[3]!==undefined)pendingService=Math.min(6,+hm[3]);
+    enterVerse(+hm[1],+hm[2]);
+  }else if(qm){
+    try{$("q").value=decodeURIComponent(qm[1]);doSearch($("q").value)}catch(e){}
+  }else if(ps&&ps.view==="verse"&&ps.s>=1&&ps.s<=114&&ps.a>=1&&ps.a<=surah(ps.s)[2]){
+    if(ps.q)$("q").value=ps.q;
+    if(ps.service>=0)pendingService=Math.min(6,ps.service);
+    enterVerse(ps.s,ps.a,ps.text||"");
+  }else if(ps&&ps.q){
+    $("q").value=ps.q;
+    if(ps.results)doSearch(ps.q);
+    else if(ps.focus){try{$("q").focus();$("q").setSelectionRange(ps.q.length,ps.q.length)}catch(e){}}
+  }
+  /* نص المصحف كاملاً يُجهز في وقت خمول المتصفح حتى يكون البحث في ٦٢٣٦ آية
+     سريعاً عند أول كلمة، دون مزاحمة فتح الصفحة أو الكتابة فيها */
+  var preload=function(){loadAll().catch(function(){})};
+  if("requestIdleCallback" in window)requestIdleCallback(preload,{timeout:2500});
+  else setTimeout(preload,1200);
 })();
 /* ============ مشاركة الصفحة: مشاركة الجوال العادية، ونسخ الرابط احتياطاً ============ */
 (function(){
