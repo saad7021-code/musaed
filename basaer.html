@@ -93,9 +93,11 @@
   /* ===== صفحة الخدمة كاملة مكان الصفحة الأولى ===== */
   .service-view{max-width:980px;margin:0 auto}
   .service-view[hidden],.home[hidden]{display:none}
-  .svc-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .svc-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
+    position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0}
   .back-btn{border-radius:12px;border:2px solid var(--gold2);background:var(--green);color:#fdf6dd;
     font-weight:700;font-size:17px;padding:8px 22px}
+  .back-btn .arrow{font-size:20px;line-height:1}
   .svc-bar h2{margin:0;font-family:"Amiri Quran",serif;font-weight:400;font-size:34px;line-height:1.4;color:var(--green)}
   .svc-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
   .svc-chips button{border-radius:999px;border:1.5px solid var(--line);background:var(--panel);
@@ -197,7 +199,7 @@
   <!-- صفحة الخدمة كاملة، تظهر مكان الصفحة الأولى دون نزول تحت -->
   <main class="service-view" id="serviceView" hidden>
     <div class="svc-bar">
-      <button class="back-btn" id="backBtn" type="button">رجوع</button>
+      <button class="back-btn" id="backBtn" type="button" aria-label="رجوع إلى الصفحة الأساسية"><span class="arrow" aria-hidden="true">→</span> رجوع للصفحة الأساسية</button>
       <h2 id="serviceTitle"></h2>
     </div>
     <nav class="svc-chips" id="svcChips" aria-label="الخدمات السبع"></nav>
@@ -232,7 +234,7 @@
     <div class="sheet-panel">
       <div class="sheet-head">
         <h2 id="resultsTitle"></h2>
-        <button id="resultsClose" type="button">إغلاق</button>
+        <button id="resultsClose" type="button" aria-label="رجوع إلى الصفحة الأساسية">→ رجوع</button>
       </div>
       <div class="results" id="results"></div>
     </div>
@@ -254,11 +256,12 @@ var TAFSIRS=[
  {id:15,name:"تفسير الطبري",by:"محمد بن جرير الطبري — جامع البيان"},
  {id:90,name:"تفسير القرطبي",by:"محمد بن أحمد القرطبي — الجامع لأحكام القرآن"},
  {id:94,name:"تفسير البغوي",by:"الحسين بن مسعود البغوي — معالم التنزيل"}];
+/* الجودة المتاحة فعلاً عند المصدر لكل قارئ: المنشاوي المجود والشريم على 64 فقط، و128 لهما ترد 403 */
 var READERS=[
- {ed:"ar.minshawimujawwad",name:"محمد صديق المنشاوي — مجوّد"},
- {ed:"ar.muhammadayyoub",name:"محمد أيوب"},
- {ed:"ar.saoodshuraym",name:"سعود الشريم"},
- {ed:"ar.alafasy",name:"مشاري راشد العفاسي"}];
+ {ed:"ar.minshawimujawwad",br:64,name:"محمد صديق المنشاوي — مجوّد"},
+ {ed:"ar.muhammadayyoub",br:128,name:"محمد أيوب"},
+ {ed:"ar.saoodshuraym",br:64,name:"سعود الشريم"},
+ {ed:"ar.alafasy",br:128,name:"مشاري راشد العفاسي"}];
 var $=function(id){return document.getElementById(id)};
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function arNum(n){return String(n).replace(/\d/g,function(d){return"٠١٢٣٤٥٦٧٨٩"[d]})}
@@ -402,18 +405,21 @@ function loadAll(){
 /* ============ البحث واختيار الخدمة ============ */
 /* يكتب المستخدم الكلمة ثم يختار الخدمة، فتظهر صفحة الخدمة كاملة مكان الصفحة الأولى */
 var ALIASES={"ايه الكرسي":[2,255],"آيه الكرسي":[2,255],"خواتيم البقره":[2,285],"ايه الدين":[2,282],"ايه المباهله":[3,61]};
-var currentService=-1,pendingService=null,resolvedFor=null,pushed=false;
+var currentService=-1,pendingService=null,resolvedFor=null,pushed=false,suppressPop=false;
 function foundMsg(){return "وُجدت: سورة "+surah(state.s)[1]+" — الآية "+arNum(state.a)+"، اختر الخدمة التي تريدها."}
+/* خطوة واحدة في سجل المتصفح لصفحة الخدمة وورقة النتائج معاً:
+   سهم الرجوع فوق وزر رجوع الجوال يرجعان للصفحة الأساسية، ولا يخرجان من الصفحة */
+function pushStep(){if(!pushed){try{history.pushState({basair:"step"},"");pushed=true}catch(e){}}}
+function consumeStep(){if(pushed){suppressPop=true;try{history.back()}catch(e){suppressPop=false;pushed=false}}}
 function openService(i,deferLoad){
-  var wasHome=$("serviceView").hidden;
   currentService=i;
-  $("homeView").hidden=true;$("serviceView").hidden=false;
+  $("homeView").hidden=true;$("serviceView").hidden=false;$("resultsSheet").hidden=true;
   $("serviceTitle").textContent=SERVICES[i].t;
   Array.prototype.forEach.call(document.querySelectorAll(".svc"),function(sec,j){sec.hidden=(j!==i)});
   Array.prototype.forEach.call($("svcChips").querySelectorAll("button"),function(b,j){
     b.classList.toggle("on",j===i)});
   status("");
-  if(wasHome&&!pushed){try{history.pushState({basair:"service"},"");pushed=true}catch(e){}}
+  pushStep();
   window.scrollTo(0,0);
   if(deferLoad)return;
   if(i===0&&!tafsirLoaded)loadTafsir(curTafsir);
@@ -421,23 +427,32 @@ function openService(i,deferLoad){
 }
 function showHome(){
   currentService=-1;
+  $("resultsSheet").hidden=true;
   $("serviceView").hidden=true;$("homeView").hidden=false;
   window.scrollTo(0,0);
 }
-function goHome(){if(pushed){history.back()}else showHome()}
+function goHome(){showHome();consumeStep()}
+function closeSheet(){$("resultsSheet").hidden=true;if($("serviceView").hidden)consumeStep()}
 function resolveAndOpen(s,a,service,raw){
   var hasService=(service!==null&&service!==undefined)&&s>=1&&s<=114&&a>=1&&a<=surah(s)[2];
   if(hasService){
-    /* صفحة الخدمة تظهر كاملة فوراً، ثم تُجلب الآية داخلها */
+    /* صفحة الخدمة تظهر كاملة فوراً، ثم تُجلب الآية داخلها، ولا تبقى مادة الآية السابقة تحت عنوان الجديدة */
     openService(service,true);
     $("surahName").textContent="سورة "+surah(s)[1];
     $("surahMeta").innerHTML="";
     $("verseRef").textContent="سورة "+surah(s)[1]+" — الآية "+arNum(a);
     $("verseText").innerHTML='<span class="loading">جارٍ جلب الآية من نص مجمع الملك فهد…</span>';
+    var wait='<span class="loading">جارٍ جلب مادة هذه الآية من مرجعها…</span>';
+    $("tafsirText").innerHTML=wait;$("tajweed").innerHTML=wait;
+    $("balagha").innerHTML=wait;$("ahkam").innerHTML=wait;
+    $("asbab").innerHTML=wait;$("asbabMeta").innerHTML="";$("sim").innerHTML=wait;
+    var pl=$("player");pl.pause();pl.removeAttribute("src");$("playerStatus").textContent="";
+    Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
   }
   return loadVerse(s,a).then(function(ok){
     if(!ok){
-      if(hasService)$("verseText").innerHTML='<span class="loading">تعذر جلب الآية الآن، تحقق من الاتصال ثم ارجع وحاول مرة أخرى.</span>';
+      if(hasService){renderHead();refreshServices();
+        status("تعذر جلب الآية المطلوبة الآن، والمعروض الآية السابقة بموادها. تحقق من الاتصال ثم ارجع للصفحة الأساسية وحاول مرة أخرى.")}
       return}
     resolvedFor=norm(raw);
     if(!hasService)status(foundMsg());
@@ -453,6 +468,8 @@ function doSearch(raw,service){
   var digits=q.replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)});
   var m=digits.match(/^(\d{1,3})\s*[:\/\s]\s*(\d{1,3})$/);
   if(m){resolveAndOpen(+m[1],+m[2],pendingService,q);return}
+  if(/^\d{1,4}$/.test(digits.trim())){
+    status("الرقم وحده لا يكفي، اكتب اسم السورة مع رقم الآية، مثال: البقرة ٢٥٥، أو اكتب لفظاً من الآية.");return}
   var bare=nq.replace(/^سوره\s+/,""),found=null,ayahNo=1;
   for(var i=0;i<114;i++){var nm=norm(SURAHS[i][1]);
     if(bare===nm){found=SURAHS[i];break}
@@ -469,10 +486,12 @@ function doSearch(raw,service){
     $("results").innerHTML=hits.map(function(v){var p=v.key.split(":");
       return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
         esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(v.text)+"</span></button>"}).join("");
+    pushStep();
     $("resultsSheet").hidden=false;
     Array.prototype.forEach.call($("results").querySelectorAll("button"),function(b){
       b.addEventListener("click",function(){
         $("resultsSheet").hidden=true;
+        if(pendingService===null||pendingService===undefined)consumeStep();
         resolveAndOpen(+b.getAttribute("data-s"),+b.getAttribute("data-a"),pendingService,q)})});
   }).catch(function(){status("تعذر البحث الآن لعدم الاتصال بمصدر النص.")});
 }
@@ -482,7 +501,7 @@ var SERVICES=[
    '<div class="tafsir-text" id="tafsirText"><span class="loading">اختر كتاباً لعرض تفسير هذه الآية فقط.</span></div>'+
    '<button class="more-btn" id="tafsirMore" type="button" hidden>عرض التفسير كاملاً</button>'+
    '<div class="src" id="tafsirSrc"></div>'},
- {t:"التلاوة",body:'<div class="pick" id="readerPick"></div><audio id="player" controls preload="none"></audio>'+
+ {t:"التلاوة",body:'<div class="pick" id="readerPick"></div><audio id="player" controls preload="none"></audio><p class="svc-status" id="playerStatus" role="status"></p>'+
    '<div class="src">المصدر: تسجيلات القراء من AlQuran Cloud / Islamic Network، وتُشغَّل تلاوة الآية المختارة وحدها.</div>'},
  {t:"التجويد",body:'<div id="tajweed"></div>'+
    '<div class="src">المصدر: استخراج آلي من حروف الآية بنص مجمع الملك فهد وفق قواعد التجويد المشهورة في رواية حفص، وهو للتنبيه والمراجعة، ويُرجع في الإتقان إلى شيخ متقن.</div>'},
@@ -546,12 +565,17 @@ function loadTafsir(i){
 }
 /* ---- ٢ التلاوة ---- */
 function playReader(i){
-  var r=READERS[i],player=$("player");
-  player.src="https://cdn.islamic.network/quran/audio/128/"+r.ed+"/"+state.id+".mp3";
-  player.play().catch(function(){});
+  var r=READERS[i],player=$("player"),triedFallback=false;
+  $("playerStatus").textContent="جارٍ تشغيل تلاوة "+r.name+" للآية المختارة…";
   player.onerror=function(){
-    if(player.src.indexOf("/128/")>-1){player.src="https://cdn.islamic.network/quran/audio/64/"+r.ed+"/"+state.id+".mp3";player.play().catch(function(){})}
+    if(!triedFallback&&r.br!==64){triedFallback=true;
+      player.src="https://cdn.islamic.network/quran/audio/64/"+r.ed+"/"+state.id+".mp3";
+      player.play().catch(function(){});return}
+    $("playerStatus").textContent="تعذر تشغيل تلاوة "+r.name+" لهذه الآية الآن، تحقق من الاتصال ثم اختر القارئ مرة أخرى.";
   };
+  player.onplaying=function(){$("playerStatus").textContent="يُتلى الآن بصوت "+r.name+" — سورة "+surah(state.s)[1]+" الآية "+arNum(state.a)+"."};
+  player.src="https://cdn.islamic.network/quran/audio/"+r.br+"/"+r.ed+"/"+state.id+".mp3";
+  player.play().catch(function(){});
 }
 /* ---- ٣ أحكام التجويد: استخراج آلي من حروف الآية ---- */
 function parseLetters(text){
@@ -695,6 +719,7 @@ function loadSim(){
 function refreshServices(){
   tafsirLoaded=false;simFor=null;
   var player=$("player");if(player){player.pause();player.removeAttribute("src")}
+  if($("playerStatus"))$("playerStatus").textContent="";
   Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
   $("sim").innerHTML='<button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button>';
   $("simBtn").addEventListener("click",loadSim);
@@ -706,11 +731,19 @@ function refreshServices(){
   buildServices();renderHead();refreshServices();
   $("searchForm").addEventListener("submit",function(e){e.preventDefault();doSearch($("q").value,null)});
   $("backBtn").addEventListener("click",goHome);
-  window.addEventListener("popstate",function(){pushed=false;if(!$("serviceView").hidden)showHome()});
-  $("resultsClose").addEventListener("click",function(){$("resultsSheet").hidden=true});
-  $("resultsSheet").addEventListener("click",function(e){if(e.target===this)this.hidden=true});
+  window.addEventListener("popstate",function(){
+    pushed=false;
+    if(suppressPop){suppressPop=false;
+      /* رجعنا بالسهم ثم فتح المستخدم خدمة فوراً: نعيد خطوة السجل حتى لا يخرج بزر الجوال */
+      if(!$("serviceView").hidden||!$("resultsSheet").hidden)pushStep();
+      return}
+    /* زر رجوع الجوال: يغلق ورقة النتائج أولاً، ثم يرجع من الخدمة للأساسية، ولا يخرج */
+    if(!$("resultsSheet").hidden){$("resultsSheet").hidden=true;return}
+    if(!$("serviceView").hidden)showHome()});
+  $("resultsClose").addEventListener("click",closeSheet);
+  $("resultsSheet").addEventListener("click",function(e){if(e.target===this)closeSheet()});
   document.addEventListener("keydown",function(e){
-    if(e.key==="Escape")$("resultsSheet").hidden=true});
+    if(e.key==="Escape"&&!$("resultsSheet").hidden)closeSheet()});
   $("mushafBox").addEventListener("toggle",function(){if(this.open)loadPage(state.page)});
   $("prevAyah").addEventListener("click",function(){
     if(state.a>1)loadVerse(state.s,state.a-1);else if(state.s>1)loadVerse(state.s-1,surah(state.s-1)[2])});
