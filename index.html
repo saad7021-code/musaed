@@ -351,6 +351,7 @@ const FCM_VAPID_KEY = 'BD4pQdt6scYH-8uCn324TlofldIIukp43XmOWgJoZmtY6xcIhToa3tAOr
 
 /* ---------------- ثوابت ---------------- */
 const PRESETS = [
+  {key:'basaer', name:'بصائر الفرقان', icon:'🕌', color:'#dff0e6', kind:'basaer'},
   {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5', kind:'appt'},
   {key:'email', name:'إيميلي', icon:'📧', color:'#e4e1f3'},
   {key:'meals', name:'وجباتي', icon:'🍽️', color:'#f6e6d8'},
@@ -377,8 +378,7 @@ const PRESETS = [
   {key:'certs', name:'شهاداتي', icon:'🎓', color:'#e4e1f3', kind:'drive', folder:'شهاداتي'},
   {key:'projects', name:'مشاريعي', icon:'🗂️', color:'#e6eef3'},
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true},
-  {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true},
-  {key:'basaer', name:'بصائر الفرقان', icon:'🕌', color:'#dff0e6', kind:'basaer'}
+  {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true}
 ];
 const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs','basaer'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
@@ -1057,7 +1057,7 @@ async function afterAuth(u){
   view={name:'loading'}; render();
   try{ data = await Backend.load(u.uid); }catch(e){ data=null; toast('تعذّر تحميل البيانات','تحقق من الاتصال.'); }
   if(!data || !data.boxes){
-    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true, v12:true, v13:true, v14:true};
+    data = {profile:{name:pendingName||'', email:u.email}, boxes:[], tasks:[], created:Date.now(), v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v11:true, v12:true, v13:true, v14:true, v15:true};
     view={name:'onboard'};
   } else {
     data.tasks = data.tasks||[];
@@ -1161,6 +1161,14 @@ async function afterAuth(u){
       ['traffic','books'].forEach(k=>{ if(!data.boxes.some(b=>b.preset===k)) data.boxes.push(newBoxFromPreset(PRESETS.find(p=>p.key===k))); });
       data.v4 = true; save(); setTimeout(()=>toast('مربعات جديدة','أضفنا «زحمة الرياض» و«كتبي».'), 1600);
     }
+    if(!data.v15){ /* بصائر الفرقان في الأعلى: أول مربع ظاهر، وبقية المربعات بترتيبها وبياناتها كما هي */
+      let basaerBoxes = data.boxes.filter(b=>b.preset==='basaer' || b.name==='بصائر الفرقان');
+      if(!basaerBoxes.length) basaerBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='basaer'))];
+      basaerBoxes.forEach(b=>{ b.name='بصائر الفرقان'; b.kind='basaer'; b.preset=b.preset||'basaer'; b.hidden=false; });
+      data.boxes = [...basaerBoxes, ...data.boxes.filter(b=>!(b.preset==='basaer' || b.name==='بصائر الفرقان'))];
+      data.v15 = true; save();
+      setTimeout(()=>toast('🕌 بصائر الفرقان','نقلنا مربع «بصائر الفرقان» إلى الأعلى، وبقية مربعاتك بترتيبها كما هي.'), 1800);
+    }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
       sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
@@ -1180,7 +1188,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
+  const chosen = new Set(view.chosen || ['basaer','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -1339,7 +1347,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-27.1';
+const APP_VERSION = '2026-12-27.2';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
