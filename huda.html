@@ -11,14 +11,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f1e8; --panel:#fffdf6; --panel2:#efe9da; --ink:#1e2a24; --muted:#5d6b60;
-  --green:#14532d; --green2:#1b6a3a; --gold:#b8862b; --gold2:#d9b45c; --line:#ddd3ba;
-  --badge:#e7f0e4; --warn:#8a5a12; --shadow:0 10px 30px rgba(20,60,35,.12);
+  --bg:#f7f0e2; --panel:#fffaf0; --panel2:#f0e3cb; --ink:#3a2a18; --muted:#7a6547;
+  --green:#8a5a2b; --green2:#a8743a; --gold:#b8862b; --gold2:#d9b45c; --line:#e2d0ac;
+  --badge:#f3e6c8; --warn:#8a5a12; --shadow:0 10px 30px rgba(20,60,35,.12);
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#101711;--panel:#182119;--panel2:#1f2b20;--ink:#ece7d8;--muted:#a9b3a4;
-  --green:#7fc98f;--green2:#9ad8ab;--gold:#d9b45c;--gold2:#b8862b;--line:#33402f;
-  --badge:#22331f;--warn:#e0b25e;--shadow:0 10px 30px rgba(0,0,0,.4);}
+  :root{--bg:#1d150c;--panel:#2a1f12;--panel2:#372a18;--ink:#f2e8d5;--muted:#c4ab84;
+  --green:#d9a860;--green2:#e8c07a;--gold:#d9b45c;--gold2:#b8862b;--line:#4d3a20;
+  --badge:#3d2c15;--warn:#e0b25e;--shadow:0 10px 30px rgba(0,0,0,.4);}
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -29,9 +29,9 @@ button,input{font:inherit}
 button{min-height:44px;cursor:pointer}
 .wrap{max-width:1060px;margin:0 auto;padding:18px 16px 40px}
 .hero{position:relative;overflow:hidden;border-radius:22px;color:#f7f2df;
-  background:linear-gradient(160deg,#0d3b21 0%,#14532d 55%,#1b6a3a 100%);
+  background:linear-gradient(160deg,#6b4423 0%,#8a5a2b 55%,#b8862b 100%);
   padding:44px 22px 30px;text-align:center;box-shadow:var(--shadow);
-  border:1px solid #0a2e19}
+  border:1px solid #54371a}
 .hero::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(217,180,92,.55);
   border-radius:16px;pointer-events:none}
 .hero .orn{color:var(--gold2);font-size:22px;letter-spacing:6px}
@@ -152,7 +152,7 @@ mark{background:#f3d98b;color:#241a05;border-radius:3px;padding:0 2px}
   display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;text-align:center}
 .sharebar .share-name{font-family:Amiri,serif;font-size:30px;font-weight:700;color:var(--green);line-height:1.3}
 .sharebar .share-btn{border:0;border-radius:14px;padding:12px 34px;min-height:54px;
-  font-size:19px;font-weight:700;background:linear-gradient(180deg,#1b6a3a,#14532d);color:#f7f2df;
+  font-size:19px;font-weight:700;background:linear-gradient(180deg,#a8743a,#8a5a2b);color:#f7f2df;
   box-shadow:0 6px 18px rgba(20,83,45,.28);display:inline-flex;align-items:center;gap:9px}
 .sharebar .share-btn:hover,.sharebar .share-btn:focus-visible{outline:3px solid rgba(217,180,92,.55);outline-offset:2px}
 .sharebar .copy-btn{border:1.5px solid var(--gold);border-radius:14px;padding:11px 24px;min-height:54px;
@@ -161,7 +161,7 @@ mark{background:#f3d98b;color:#241a05;border-radius:3px;padding:0 2px}
 .sharebar .copy-btn:hover,.sharebar .copy-btn:focus-visible{outline:3px solid rgba(217,180,92,.45);outline-offset:2px}
 .sharebar .share-status{flex-basis:100%;min-height:26px;margin:0;color:var(--green);font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){
-  .sharebar .share-btn{background:linear-gradient(180deg,#9ad8ab,#7fc98f);color:#0d1a10}
+  .sharebar .share-btn{background:linear-gradient(180deg,#e8c07a,#d9a860);color:#2a1c0c}
 }
 @media (max-width:560px){
   .sharebar{gap:10px;padding-inline:6px}
