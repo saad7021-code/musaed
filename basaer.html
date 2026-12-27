@@ -171,6 +171,21 @@
   .body-text p{margin:0 0 12px}
   footer{margin-top:30px;text-align:center;color:var(--muted);font-size:14px;line-height:2}
   footer .sign{font-family:"Amiri Quran",serif;font-size:23px;color:var(--gold);margin-top:6px}
+  /* ===== مشاركة الصفحة أسفلها: الاسم بجانب زر المشاركة وزر نسخ الرابط احتياطاً ===== */
+  .share-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:18px}
+  .share-name{font-family:"Amiri Quran",serif;font-size:27px;line-height:1.4}
+  .share-btn,.copy-btn{display:inline-flex;align-items:center;gap:9px;min-height:52px;
+    padding:8px 26px;border-radius:14px;font-size:18px;font-weight:700}
+  .share-btn svg,.copy-btn svg{width:21px;height:21px;flex:none}
+  .share-status{margin:10px 0 0;font-size:15px;min-height:24px;overflow-wrap:anywhere}
+  .home .share-name{color:#e3c47c}
+  .home .share-btn{background:linear-gradient(180deg,#d9b45e,#b98a2e);border:2px solid var(--gold2);color:#2c2105}
+  .home .copy-btn{background:transparent;border:2px solid rgba(227,196,124,.85);color:#fdf6dd}
+  .home .share-status{color:#ffe9a8}
+  footer .share-name{color:var(--green)}
+  footer .share-btn{background:var(--green);border:2px solid var(--gold2);color:#fdf6dd}
+  footer .copy-btn{background:var(--panel2);border:2px solid var(--gold2);color:var(--green)}
+  footer .share-status{color:var(--gold);font-weight:600}
   .loading{color:var(--muted)}
   .verse-text .loading{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:19px}
 </style>
@@ -193,6 +208,12 @@
       <p class="status" id="status" role="status"></p>
       <nav class="home-services" id="homeServices" aria-label="الخدمات السبع"></nav>
       <div class="sign">تصميم أبو خالد النفيسة</div>
+      <div class="share-row">
+        <span class="share-name">بصائر الفرقان</span>
+        <button class="share-btn" type="button" aria-label="مشاركة بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>مشاركة</button>
+        <button class="copy-btn" type="button" aria-label="نسخ رابط بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>نسخ الرابط</button>
+      </div>
+      <p class="share-status" role="status"></p>
     </div>
   </section>
 
@@ -226,6 +247,12 @@
     <footer>
       <div>المصادر: نص المصحف من مجمع الملك فهد لطباعة المصحف الشريف (QPC Hafs) عبر Quran.com — التفاسير الستة من Quran.com — التلاوات من AlQuran Cloud / Islamic Network — أحكام التجويد مستخرجة آلياً من حروف الآية — المتشابهات تشابه لفظي محسوب من نص المصحف نفسه — البلاغة والأحكام وأسباب النزول من الكتب المذكورة في كل خدمة.</div>
       <div class="sign">تصميم أبو خالد النفيسة</div>
+      <div class="share-row">
+        <span class="share-name">بصائر الفرقان</span>
+        <button class="share-btn" type="button" aria-label="مشاركة بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>مشاركة</button>
+        <button class="copy-btn" type="button" aria-label="نسخ رابط بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>نسخ الرابط</button>
+      </div>
+      <p class="share-status" role="status"></p>
     </footer>
   </main>
 
@@ -749,6 +776,44 @@ function refreshServices(){
     if(state.a>1)loadVerse(state.s,state.a-1);else if(state.s>1)loadVerse(state.s-1,surah(state.s-1)[2])});
   $("nextAyah").addEventListener("click",function(){
     if(state.a<surah(state.s)[2])loadVerse(state.s,state.a+1);else if(state.s<114)loadVerse(state.s+1,1)});
+})();
+/* ============ مشاركة الصفحة: مشاركة الجوال العادية، ونسخ الرابط احتياطاً ============ */
+(function(){
+  function pageLink(){return window.location.href.split("#")[0]}
+  function setStatus(msg){
+    Array.prototype.forEach.call(document.querySelectorAll(".share-status"),function(el){el.textContent=msg})}
+  function fallbackCopy(link){
+    var ta=document.createElement("textarea");
+    ta.value=link;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,link.length);
+    var ok=false;try{ok=document.execCommand("copy")}catch(e){ok=false}
+    document.body.removeChild(ta);
+    setStatus(ok?"تم نسخ رابط «بصائر الفرقان»، الصقه أين تشاء.":"انسخ الرابط يدوياً: "+link);
+  }
+  function copyLink(){
+    var link=pageLink();
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(function(){
+        setStatus("تم نسخ رابط «بصائر الفرقان»، الصقه أين تشاء.");
+      }).catch(function(){fallbackCopy(link)});
+    }else fallbackCopy(link);
+  }
+  function sharePage(){
+    var data={title:"بصائر الفرقان",
+      text:"بصائر الفرقان: ابحث عن الآية واختر خدمتها، التفسير والتلاوة والتجويد والبلاغة والأحكام الشرعية والمتشابهات وسبب النزول.",
+      url:pageLink()};
+    if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
+      navigator.share(data).then(function(){setStatus("")}).catch(function(err){
+        if(err&&err.name==="AbortError")return; /* ألغى المستخدم المشاركة بنفسه */
+        copyLink(); /* لم تعمل المشاركة، فيُنسخ الرابط احتياطاً */
+      });
+    }else copyLink();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".share-btn"),function(b){
+    b.addEventListener("click",sharePage)});
+  Array.prototype.forEach.call(document.querySelectorAll(".copy-btn"),function(b){
+    b.addEventListener("click",copyLink)});
 })();
 </script>
 </body>
