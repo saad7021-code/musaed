@@ -101,50 +101,53 @@ footer .sign{font-family:Amiri,serif;font-size:22px;color:var(--green);font-weig
 mark{background:#f3d98b;color:#241a05;border-radius:3px;padding:0 2px}
 @media (max-width:560px){.search{flex-direction:column}.search button{width:100%}
   .detail{padding:16px}.variant p{font-size:19.5px}}
+
+/* ===== الواجهة الأولى: العنوان والبحث والخدمات فقط ===== */
+.home-hero{padding:52px 22px 36px;margin-top:26px}
+.home-hero h1{margin:0 0 26px}
+.search input::placeholder{color:#8d8d8d;opacity:1}
+.services{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0 6px}
+.service-btn{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;
+  padding:26px 12px;font-family:Amiri,serif;font-size:24px;font-weight:700;color:var(--green);
+  box-shadow:0 3px 12px rgba(20,60,35,.07);line-height:1.5}
+.service-btn:hover,.service-btn:focus-visible{border-color:var(--gold);outline:none}
+.hint{text-align:center;color:var(--warn);min-height:28px;margin:8px 0 0;font-weight:600}
+.pagebar{display:flex;align-items:center;gap:14px;margin:8px 0 16px}
+.pagebar h2{font-family:Amiri,serif;font-size:32px;margin:0;color:var(--green)}
+.backbtn{border:1.5px solid var(--gold);background:var(--panel);color:var(--gold);
+  border-radius:12px;padding:6px 22px;font-weight:700;font-size:16px;flex:none}
+.pagebar .spacer{flex:1}
+@media (max-width:640px){
+  .services{grid-template-columns:repeat(2,1fr);gap:11px}
+  .service-btn{font-size:20px;padding:20px 8px}
+  .search{flex-direction:row}
+  .search button{width:auto;padding:10px 22px;flex:none}
+  .home-hero{padding:40px 16px 30px;margin-top:12px}
+  .pagebar h2{font-size:26px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="hero">
-    <div class="orn">✦ ✦ ✦</div>
-    <h1>الهدي النبوي</h1>
-    <p class="lead">اكتب كلمة من الحديث، فيظهر لك نصه من أمهات كتب السنة مع تخريجه ومعناه وأحكامه والتعريف براويه، وتسمعه صوتاً يُلقى عليك.</p>
-    <form class="search" id="searchForm">
-      <input id="q" type="search" placeholder="اكتب كلمة من الحديث… مثل: النيات، الغضب، الراحمون" aria-label="كلمة البحث في الحديث" autocomplete="off">
-      <button type="submit">ابحث</button>
-    </form>
-    <div class="chips" id="chips" aria-label="كلمات مقترحة"></div>
-  </header>
+  <main id="homeView">
+    <header class="hero home-hero">
+      <h1>الهدي النبوي</h1>
+      <form class="search" id="searchForm">
+        <input id="q" type="search" placeholder="اكتب كلمة من الحديث" aria-label="اكتب كلمة من الحديث" autocomplete="off">
+        <button type="submit">بحث</button>
+      </form>
+    </header>
+    <nav class="services" id="services" aria-label="خدمات الحديث"></nav>
+    <p class="hint" id="homeHint" role="status"></p>
+  </main>
 
-  <div class="books" aria-label="الكتب المعتمدة">
-    <span><b>الصحيحان:</b> البخاري · مسلم</span>
-    <span><b>السنن الأربعة:</b> أبو داود · الترمذي · النسائي · ابن ماجه</span>
-    <span><b>و:</b> مسند أحمد · موطأ مالك · سنن الدارمي · المستدرك للحاكم</span>
-  </div>
-
-  <div class="scope" id="scopeNote"></div>
-
-  <section id="resultsSec">
-    <h2 class="sec" id="resultsTitle">أحاديث موثقة بخدماتها الست</h2>
-    <p class="sub" id="resultsSub"></p>
-    <div class="cards" id="cards"></div>
-    <div class="empty" id="noCurated" hidden></div>
-  </section>
-
-  <section id="detailSec" hidden></section>
-
-  <section id="extSec">
-    <h2 class="sec">البحث الموسّع في نصوص الكتب</h2>
-    <p class="sub">يبحث في نصوص الكتب التسعة: صحيح البخاري، وصحيح مسلم، وسنن أبي داود والترمذي والنسائي وابن ماجه، وموطأ مالك، وسنن الدارمي، ومسند أحمد في الجزء المتاح منه رقمياً. أما المستدرك للحاكم فيظهر في تخريج الأحاديث الموثقة أعلاه حيث ثبت ورود الحديث فيه، ولا تشمله النسخة الرقمية المتاحة للبحث الموسّع.</p>
-    <button class="extbtn" id="extBtn" type="button">ابحث بحثاً موسّعاً عن الكلمة نفسها</button>
-    <p class="sub" id="extStatus" role="status"></p>
-    <div id="extResults"></div>
-  </section>
-
-  <footer>
-    <p>مصادر النصوص والتخريج: كتب الحديث المذكورة في كل حديث بأرقامها بالترقيم المشهور، وأرقام موطأ مالك بحسب النسخة الرقمية المعتمدة هنا. ومصادر المعنى والأحكام والتعريف بالصحابي مذكورة أسفل كل خدمة.</p>
-    <p class="sign">تصميم أبو خالد النفيسة</p>
-  </footer>
+  <main id="pageView" hidden>
+    <div class="pagebar">
+      <button class="backbtn" id="backBtn" type="button" aria-label="رجوع للصفحة الأساسية"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg> رجوع</button>
+      <h2 id="pageTitle"></h2>
+    </div>
+    <div id="pageBody"></div>
+  </main>
 </div>
 <script>
 "use strict";
@@ -346,85 +349,139 @@ var HADITHS=[
  bio:"أبو هريرة عبد الرحمن بن صخر الدوسي، أسلم سنة سبع من الهجرة عام خيبر ولازم النبي ﷺ، وهو أحفظ الصحابة وأكثرهم رواية للحديث، وتوفي بالمدينة سنة 57هـ.",
  explainSrc:"فتح الباري لابن حجر، وشرح النووي على مسلم"}
 ];
-var CHIPS=["النيات","الغضب","الراحمون","النصيحة","القرآن","الطهور","الضرر","الأخلاق","المنكر","الكلمة الطيبة"];
+var SERVICES=["نص الحديث","التخريج","معنى الحديث وكلماته","أحكام الحديث","التعريف بالصحابي الراوي","سماع الحديث"];
+/* مراجع النظام الداخلية: لا تظهر في الواجهة، وتظهر داخل خدمة التخريج */
+var REFERENCES=["صحيح البخاري","صحيح مسلم","سنن أبي داود","جامع الترمذي","سنن النسائي","سنن ابن ماجه",
+ "موطأ مالك","مسند أحمد","سنن الدارمي","المستدرك على الصحيحين للحاكم","صحيح الجامع الصغير للألباني",
+ "صحيح ابن حبان","صحيح ابن خزيمة","سنن الدارقطني","مسند أبي يعلى","مسند البزار","مسند الحميدي",
+ "مسند الشافعي","مسند إسحاق بن راهويه","المعجم الكبير للطبراني","المعجم الأوسط للطبراني",
+ "الأدب المفرد للبخاري","رياض الصالحين للنووي","مشكاة المصابيح للتبريزي","بلوغ المرام لابن حجر",
+ "الشمائل المحمدية للترمذي","الأربعون النووية","الأربعون القدسية"];
 function norm(s){return (s||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"")
  .replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
  .replace(/[ً-ٰٟ]/g,"").toLowerCase();}
 function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 var $=function(id){return document.getElementById(id);};
-$("scopeNote").innerHTML="<b>كيف يعمل الموقع؟</b> فيه <b>"+HADITHS.length+" حديثاً موثقاً</b> بخدماتها الست كاملة: النص من الصحابي دون السند، والتخريج، والمعنى، والأحكام، والتعريف بالراوي، والسماع صوتاً. وإن لم تجد كلمتك فيها فاستخدم <b>البحث الموسّع</b> أسفل الصفحة في نصوص الكتب التسعة المتاحة رقمياً. وما لم يثبت عندنا لا نكتبه، بل نقول إنه غير موثق بعد.";
-var chipsBox=$("chips");
-CHIPS.forEach(function(c){var b=document.createElement("button");b.type="button";b.textContent=c;
- b.onclick=function(){$("q").value=c;doSearch();};chipsBox.appendChild(b);});
-function hadithHay(h){return norm(h.title+" "+h.topic+" "+h.companion+" "+h.texts.map(function(t){return t[1];}).join(" ")+" "+h.meaning);}
-function renderCards(list,title,sub){
- $("resultsTitle").textContent=title;$("resultsSub").textContent=sub;
- var box=$("cards");box.innerHTML="";
- list.forEach(function(h){
-  var b=document.createElement("button");b.type="button";b.className="card";
-  b.innerHTML="<h3>"+esc(h.title)+"</h3><p class='matn'>"+esc(h.texts[0][1])+"</p>"+
-   "<div class='meta'><span class='badge'>الراوي: "+esc(h.companion)+"</span>"+
-   "<span class='badge grade'>"+esc(h.grade)+"</span>"+
-   "<span class='badge'>ورد في "+h.takhrij.length+" من المصادر المذكورة</span></div>";
-  b.onclick=function(){showDetail(h);};
-  box.appendChild(b);});
- $("noCurated").hidden=list.length>0;
- if(!list.length)$("noCurated").innerHTML="لم نجد هذه الكلمة في الأحاديث الموثقة بخدماتها الست بعد، ولا نكتب حديثاً أو شرحاً غير موثق. جرّب كلمة أخرى من متن الحديث، أو استخدم <b>البحث الموسّع</b> أسفل الصفحة للبحث في نصوص الكتب التسعة المتاحة رقمياً.";
+var currentHadith=null,currentService=0,lastQuery="";
+
+var svcBox=$("services");
+SERVICES.forEach(function(label,i){
+ var b=document.createElement("button");b.type="button";b.className="service-btn";b.textContent=label;
+ b.onclick=function(){chooseService(i);};
+ svcBox.appendChild(b);
+});
+var pageDepth=0;
+function showHome(){
+ var a=$("pageBody").querySelector("audio");if(a&&!a.paused)a.pause();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ $("pageView").hidden=true;$("homeView").hidden=false;
+ window.scrollTo(0,0);
 }
-var SERVICES=["١ · نص الحديث","٢ · تخريج الحديث","٣ · معنى الحديث وكلماته","٤ · أحكام الحديث","٥ · التعريف بالصحابي الراوي","٦ · سماع الحديث"];
-function showDetail(h){
- var sec=$("detailSec");sec.hidden=false;
- var panes="";
- panes+="<div class='pane on' data-pane='0'><h3>نص الحديث من الصحابي الراوي دون السند</h3>"+
+$("backBtn").onclick=function(){
+ /* سهم الرجوع يعود للصفحة الأساسية مباشرة ولا يخرج من الصفحة */
+ pageDepth=0;
+ try{history.replaceState({home:true},"");}catch(e){}
+ showHome();$("q").focus();
+};
+window.addEventListener("popstate",function(){
+ /* زر رجوع الجوال يغلق صفحة الخدمة ويرجع للأساسية */
+ if(!$("pageView").hidden){pageDepth=Math.max(0,pageDepth-1);showHome();}
+});
+function showPage(title,html){
+ $("homeView").hidden=true;$("pageView").hidden=false;
+ pageDepth++;
+ try{history.pushState({page:title},"");}catch(e){}
+ $("pageTitle").textContent=title;
+ $("pageBody").innerHTML=html+"<footer><p class='sign'>تصميم أبو خالد النفيسة</p></footer>";
+ window.scrollTo(0,0);
+}
+function hadithHay(h){return norm(h.title+" "+h.topic+" "+h.companion+" "+h.texts.map(function(t){return t[1];}).join(" ")+" "+h.meaning);}
+function findCurated(q){
+ var words=norm(q).split(/\s+/).filter(Boolean);
+ return HADITHS.filter(function(h){var hay=hadithHay(h);
+   return words.every(function(w){return hay.indexOf(w)>-1;});});
+}
+function requireQuery(){
+ var q=$("q").value.trim();
+ if(!q){$("homeHint").textContent="اكتب كلمة من الحديث أولاً، ثم اختر الخدمة.";$("q").focus();return null;}
+ $("homeHint").textContent="";lastQuery=q;return q;
+}
+function chooseService(i){
+ var q=requireQuery();if(q===null)return;
+ currentService=i;
+ var list=findCurated(q);
+ if(list.length===1){openService(i,list[0]);return;}
+ if(list.length>1){showPicker(list,i);return;}
+ openExtended(i,q);
+}
+$("searchForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ var q=requireQuery();if(q===null)return;
+ currentService=0;
+ var list=findCurated(q);
+ if(list.length===1){openService(0,list[0]);return;}
+ if(list.length>1){showPicker(list,0);return;}
+ openExtended(0,q);
+});
+function showPicker(list,serviceIdx){
+ var html="<p class='sub'>وجدنا "+list.length+" من الأحاديث، اختر الحديث لعرض خدمة «"+SERVICES[serviceIdx]+"»:</p><div class='cards'>";
+ list.forEach(function(h){
+  html+="<button type='button' class='card' data-pick='"+h.id+"'><h3>"+esc(h.title)+"</h3>"+
+   "<p class='matn'>"+esc(h.texts[0][1])+"</p>"+
+   "<div class='meta'><span class='badge'>الراوي: "+esc(h.companion)+"</span>"+
+   "<span class='badge grade'>"+esc(h.grade)+"</span></div></button>";
+ });
+ html+="</div>";
+ showPage(SERVICES[serviceIdx],html);
+ $("pageBody").querySelectorAll("[data-pick]").forEach(function(b){
+  b.onclick=function(){
+   var h=HADITHS.filter(function(x){return x.id===b.getAttribute("data-pick");})[0];
+   openService(serviceIdx,h);
+  };
+ });
+}
+function paneHtml(i,h){
+ if(i===0)return "<h3>نص الحديث من الصحابي الراوي دون السند</h3>"+
   "<p class='sub'>عن "+esc(h.companion)+" رضي الله عنه، وهذه ألفاظه في الكتب التي ورد فيها:</p>"+
-  h.texts.map(function(t){return "<div class='variant'><div class='src'>لفظ "+esc(t[0])+"</div><p>"+esc(t[1])+"</p></div>";}).join("")+
-  "<p class='srcnote'>المصدر: الكتب المذكورة مع كل لفظ، بالنص من الصحابي الراوي بعد حذف سند الرواة قبله.</p></div>";
- panes+="<div class='pane' data-pane='1'><h3>تخريج الحديث ودرجته</h3>"+
+  h.texts.map(function(t){return "<div class='variant'><div class='src'>لفظ "+esc(t[0])+"</div><p>"+esc(t[1])+"</p></div>";}).join("");
+ if(i===1)return "<h3>تخريج الحديث ودرجته</h3>"+
   "<p><span class='badge grade'>الدرجة: "+esc(h.grade)+"</span></p><ul class='tight'>"+
   h.takhrij.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>"+
-  "<p class='srcnote'>كل كتاب ورد فيه الحديث ذُكر مرجعاً له برقمه بالترقيم المشهور، وأرقام موطأ مالك بحسب النسخة الرقمية المعتمدة هنا.</p></div>";
- panes+="<div class='pane' data-pane='2'><h3>معنى الحديث ومعنى كلماته</h3><p>"+esc(h.meaning)+"</p>"+
+  "<h3 style='margin-top:22px'>مراجع النظام</h3>"+
+  "<p class='sub'>يبحث النظام مباشرة في نصوص هذه الكتب كلها، ومنها المستدرك على الصحيحين وصحيح الجامع الصغير، وما ثبت ورود الحديث فيه منها ذُكر أعلاه برقمه.</p>"+
+  "<div class='books' style='justify-content:flex-start;margin:10px 0'>"+
+  REFERENCES.map(function(r){return "<span>"+esc(r)+"</span>";}).join("")+"</div>"+
+  "<button class='extbtn' id='extTakhrijBtn' type='button'>ابحث في نصوص الكتب عن مواضع هذه الكلمة</button>"+
+  "<p class='sub' id='extStatus' role='status'></p><div id='extResults'></div>";
+ if(i===2)return "<h3>معنى الحديث ومعنى كلماته</h3><p>"+esc(h.meaning)+"</p>"+
   "<table class='vocab'>"+h.vocab.map(function(v){return "<tr><td>"+esc(v[0])+"</td><td>"+esc(v[1])+"</td></tr>";}).join("")+"</table>"+
-  "<p class='srcnote'>ملخص من كلام الشراح في: "+esc(h.explainSrc)+".</p></div>";
- panes+="<div class='pane' data-pane='3'><h3>أحكام الحديث الفقهية والتربوية والدينية</h3><ul class='tight'>"+
+  "<p class='srcnote'>ملخص من كلام الشراح في: "+esc(h.explainSrc)+".</p>";
+ if(i===3)return "<h3>أحكام الحديث الفقهية والتربوية والدينية</h3><ul class='tight'>"+
   h.rulings.map(function(r){return "<li>"+esc(r)+"</li>";}).join("")+"</ul>"+
-  "<p class='srcnote'>ملخص من فوائد الحديث في: "+esc(h.explainSrc)+".</p></div>";
- panes+="<div class='pane' data-pane='4'><h3>التعريف بالصحابي الراوي: "+esc(h.companion)+"</h3><p>"+esc(h.bio)+"</p>"+
-  "<p class='srcnote'>المصدر: الإصابة في تمييز الصحابة لابن حجر، والاستيعاب لابن عبد البر، وسير أعلام النبلاء للذهبي.</p></div>";
- panes+="<div class='pane' data-pane='5'><h3>سماع الحديث صوتاً يُلقى إلقاءً</h3>"+
-  "<p class='sub'>إلقاء صوتي لنص الحديث من الصحابي الراوي كما في الخدمة الأولى.</p>"+
-  "<audio controls preload='none' src='assets/audio/"+h.id+".mp3'></audio>"+
-  "<p class='srcnote'>تسجيل صوتي مُعدّ لهذا الحديث خصيصاً.</p></div>";
- sec.innerHTML="<div class='detail'><h2>"+esc(h.title)+"</h2>"+
-  "<div class='meta'><span class='badge'>الراوي: "+esc(h.companion)+"</span>"+
+  "<p class='srcnote'>ملخص من فوائد الحديث في: "+esc(h.explainSrc)+".</p>";
+ if(i===4)return "<h3>التعريف بالصحابي الراوي: "+esc(h.companion)+"</h3><p>"+esc(h.bio)+"</p>"+
+  "<p class='srcnote'>المصدر: الإصابة في تمييز الصحابة لابن حجر، والاستيعاب لابن عبد البر، وسير أعلام النبلاء للذهبي.</p>";
+ return "<h3>سماع الحديث صوتاً يُلقى إلقاءً</h3>"+
+  "<p class='sub'>إلقاء صوتي لنص الحديث من الصحابي الراوي.</p>"+
+  "<audio controls preload='none' src='assets/audio/"+h.id+".mp3'></audio>";
+}
+function openService(i,h){
+ currentService=i;currentHadith=h;
+ var html="<div class='detail' style='margin-top:0'><h2>"+esc(h.title)+"</h2>"+
+  "<div class='meta' style='margin-top:8px'><span class='badge'>الراوي: "+esc(h.companion)+"</span>"+
   "<span class='badge grade'>"+esc(h.grade)+"</span><span class='badge'>"+esc(h.topic)+"</span></div>"+
-  "<div class='tabs' role='tablist'>"+SERVICES.map(function(s,i){
-    return "<button type='button' role='tab' aria-selected='"+(i===0)+"' data-tab='"+i+"'>"+s+"</button>";}).join("")+"</div>"+
-  panes+"</div>";
- var tabs=sec.querySelectorAll("[data-tab]"),paneEls=sec.querySelectorAll("[data-pane]");
- tabs.forEach(function(t){t.onclick=function(){
-   tabs.forEach(function(x){x.setAttribute("aria-selected","false");});
-   t.setAttribute("aria-selected","true");
-   paneEls.forEach(function(p){p.classList.toggle("on",p.getAttribute("data-pane")===t.getAttribute("data-tab"));});
-   if(t.getAttribute("data-tab")!=="5"){var a=sec.querySelector("audio");if(a&&!a.paused)a.pause();}
- };});
- sec.scrollIntoView({behavior:"smooth",block:"start"});
+  "<div class='tabs' role='tablist'>"+SERVICES.map(function(s,j){
+    return "<button type='button' role='tab' aria-selected='"+(j===i)+"' data-tab='"+j+"'>"+s+"</button>";}).join("")+"</div>"+
+  "<div class='pane on'>"+paneHtml(i,h)+"</div></div>";
+ showPage(SERVICES[i],html);
+ $("pageBody").querySelectorAll("[data-tab]").forEach(function(t){
+  t.onclick=function(){openService(parseInt(t.getAttribute("data-tab"),10),h);};
+ });
+ var eb=$("extTakhrijBtn");
+ if(eb)eb.onclick=function(){runExtended(lastQuery||h.title,1);};
 }
-function doSearch(){
- var q=$("q").value.trim();
- if(!q){renderCards(HADITHS,"أحاديث موثقة بخدماتها الست","اختر حديثاً لعرض خدماته الست، أو اكتب كلمة من متنه في البحث أعلاه.");return;}
- var words=norm(q).split(/\s+/).filter(Boolean);
- var list=HADITHS.filter(function(h){var hay=hadithHay(h);
-   return words.every(function(w){return hay.indexOf(w)>-1;});});
- renderCards(list,"نتائج البحث عن: "+q,
-  list.length?("وجدنا "+list.length+" من الأحاديث الموثقة. اضغط الحديث لعرض خدماته الست."):
-              "لا نتيجة في الأحاديث الموثقة بعد.");
- $("resultsSec").scrollIntoView({behavior:"smooth",block:"start"});
-}
-$("searchForm").addEventListener("submit",function(e){e.preventDefault();doSearch();});
-renderCards(HADITHS,"أحاديث موثقة بخدماتها الست","اختر حديثاً لعرض خدماته الست، أو اكتب كلمة من متنه في البحث أعلاه.");
 
-/* ===== البحث الموسع في نصوص الكتب السبعة المتاحة رقمياً ===== */
+/* ===== البحث المباشر في نصوص الكتب المرجعية المتاحة رقمياً ===== */
 var EDITIONS=[
  ["https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-bukhari.min.json","صحيح البخاري","a"],
  ["https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-muslim.min.json","صحيح مسلم","a"],
@@ -434,7 +491,26 @@ var EDITIONS=[
  ["https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-ibnmajah.min.json","سنن ابن ماجه","a"],
  ["https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-malik.min.json","موطأ مالك","a"],
  ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/the_9_books/ahmed.json","مسند أحمد (الجزء المتاح رقمياً)","b"],
- ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/the_9_books/darimi.json","سنن الدارمي","b"]];
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/the_9_books/darimi.json","سنن الدارمي","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/other_books/aladab_almufrad.json","الأدب المفرد للبخاري","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/other_books/riyad_assalihin.json","رياض الصالحين للنووي","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/other_books/mishkat_almasabih.json","مشكاة المصابيح للتبريزي","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/other_books/bulugh_almaram.json","بلوغ المرام لابن حجر","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/other_books/shamail_muhammadiyah.json","الشمائل المحمدية للترمذي","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/forties/nawawi40.json","الأربعون النووية","b"],
+ ["https://raw.githubusercontent.com/AhmedBaset/hadith-json/main/db/by_book/forties/qudsi40.json","الأربعون القدسية","b"],
+ ["https://files.turath.io/books-v3/2266.json","المستدرك على الصحيحين للحاكم","c"],
+ ["https://files.turath.io/books-v3/10757.json","صحيح الجامع الصغير للألباني","c"],
+ ["https://files.turath.io/books-v3/1729.json","صحيح ابن حبان","c"],
+ ["https://files.turath.io/books-v3/1446.json","صحيح ابن خزيمة","c"],
+ ["https://files.turath.io/books-v3/9771.json","سنن الدارقطني","c"],
+ ["https://files.turath.io/books-v3/12520.json","مسند أبي يعلى","c"],
+ ["https://files.turath.io/books-v3/12981.json","مسند البزار","c"],
+ ["https://files.turath.io/books-v3/8493.json","مسند الحميدي","c"],
+ ["https://files.turath.io/books-v3/9344.json","مسند الشافعي","c"],
+ ["https://files.turath.io/books-v3/13159.json","مسند إسحاق بن راهويه","c"],
+ ["https://files.turath.io/books-v3/1733.json","المعجم الكبير للطبراني","c"],
+ ["https://files.turath.io/books-v3/28171.json","المعجم الأوسط للطبراني","c"]];
 var extCache=null,extLoading=false;
 function trimIsnad(text){
  var n=norm(text);
@@ -442,7 +518,6 @@ function trimIsnad(text){
  var best=-1,bestLen=0;
  markers.forEach(function(m){var i=n.indexOf(m);if(i>-1&&(best<0||i<best)){best=i;bestLen=m.length;}});
  if(best<0)return{text:text.trim(),trimmed:false};
- /* map normalized index back to original (diacritics removed) */
  var count=0,origIdx=text.length;
  for(var i=0;i<text.length;i++){
    var ch=text[i];
@@ -464,32 +539,71 @@ function gradeAr(g){
  for(var k in map)if(g.indexOf(k)===0)return map[k];
  return g;
 }
-$("extBtn").onclick=function(){
- var q=$("q").value.trim();
- if(!q){$("extStatus").textContent="اكتب كلمة في البحث أعلى الصفحة أولاً، ثم اضغط البحث الموسّع.";$("q").focus();return;}
- if(extLoading)return;
- var run=function(){extSearch(q);};
- if(extCache){run();return;}
- extLoading=true;$("extBtn").disabled=true;
- $("extStatus").textContent="جارٍ تحميل نصوص الكتب التسعة للبحث فيها… قد يستغرق ذلك لحظات أول مرة.";
+function openExtended(i,q){
+ currentService=i;
+ if(i===2||i===3||i===4){
+  showPage(SERVICES[i],
+   "<div class='empty'>هذه الخدمة موثقة للأحاديث المُعدّة في النظام، ولم نجد كلمة «"+esc(q)+"» فيها بعد، ولا نكتب معنى أو حكماً أو تعريفاً غير موثق.<br><br>"+
+   "<button class='extbtn' id='goText' type='button'>اعرض نص الحديث من الكتب</button></div>");
+  $("goText").onclick=function(){openExtended(0,q);};
+  return;
+ }
+ showPage(SERVICES[i],
+  (i===1?"<h3 style='font-family:Amiri,serif;color:var(--green);font-size:24px;margin:0 0 6px'>مواضع الكلمة في مراجع النظام</h3>"+
+   "<div class='books' style='justify-content:flex-start;margin:10px 0'>"+
+   REFERENCES.map(function(r){return "<span>"+esc(r)+"</span>";}).join("")+"</div>"+
+   "<p class='sub'>يبحث النظام مباشرة في نصوص هذه الكتب كلها، ومنها المستدرك على الصحيحين وصحيح الجامع الصغير.</p>":"")+
+  "<p class='sub' id='extStatus' role='status'></p><div id='extResults'></div>");
+ runExtended(q,i);
+}
+function runExtended(q,mode){
+ var status=$("extStatus"),results=$("extResults");
+ if(!status||!results)return;
+ var render=function(){extSearch(q,mode,status,results);};
+ if(extCache){render();return;}
+ if(extLoading){status.textContent="جارٍ تحميل نصوص الكتب المرجعية…";return;}
+ extLoading=true;
+ status.textContent="جارٍ تحميل نصوص الكتب المرجعية للبحث فيها… قد يستغرق ذلك لحظات أول مرة.";
  var done=0;
- Promise.all(EDITIONS.map(function(e){
+ Promise.allSettled(EDITIONS.map(function(e){
    return fetch(e[0])
     .then(function(r){if(!r.ok)throw new Error(e[1]);return r.json();})
-    .then(function(d){done++;$("extStatus").textContent="تم تحميل "+done+" من "+EDITIONS.length+" كتب…";
-      var hs=(d.hadiths||[]).map(function(h){
-        return e[2]==="b"?{text:h.arabic,reference:{book:"",hadith:h.idInBook},grades:[]}:h;});
+    .then(function(d){done++;status.textContent="تم تحميل "+done+" من "+EDITIONS.length+" كتب…";
+      var hs;
+      if(e[2]==="c"){hs=(d.pages||[]).map(function(pg,i){
+        return{text:(pg.text||"").replace(/<[^>]+>/g," ").replace(/&quot;/g,'"'),
+          reference:{book:"",hadith:"صفحة "+(i+1)},grades:[],page:true};});}
+      else{hs=(d.hadiths||[]).map(function(h){
+        return e[2]==="b"?{text:h.arabic,reference:{book:"",hadith:h.idInBook},grades:[]}:h;});}
       return{book:e[1],hadiths:hs};});
- })).then(function(all){extCache=all;extLoading=false;$("extBtn").disabled=false;run();})
- .catch(function(){extLoading=false;$("extBtn").disabled=false;
-   $("extStatus").textContent="تعذر تحميل نصوص الكتب الآن، تحقق من الاتصال ثم أعد المحاولة. الأحاديث الموثقة أعلاه تعمل دون اتصال.";});
-};
-function extSearch(q){
+ })).then(function(settled){
+   extLoading=false;
+   extCache=settled.filter(function(x){return x.status==="fulfilled";}).map(function(x){return x.value;});
+   if(!extCache.length){extCache=null;
+     status.textContent="تعذر تحميل نصوص الكتب الآن، تحقق من الاتصال ثم أعد المحاولة.";return;}
+   render();
+ });
+}
+function excerpt(text,words){
+ var clean=text.replace(/\s+/g," ").trim();
+ if(clean.length<=800)return clean;
+ var n=norm(clean),idx=n.indexOf(words[0]);
+ if(idx<0)return clean.slice(0,800)+"…";
+ var count=0,orig=clean.length;
+ for(var i=0;i<clean.length;i++){
+   if(/[\u064B-\u0652\u0670\u0640]/.test(clean[i]))continue;
+   if(count===idx){orig=i;break;}
+   count++;
+ }
+ var start=Math.max(0,orig-260),end=Math.min(clean.length,orig+540);
+ return (start>0?"…":"")+clean.slice(start,end)+(end<clean.length?"…":"");
+}
+function extSearch(q,mode,status,results){
  var words=norm(q).split(/\s+/).filter(Boolean);
  var total=0,html="";
  extCache.forEach(function(ed){
   var hits=[];
-  for(var i=0;i<ed.hadiths.length&&hits.length<12;i++){
+  for(var i=0;i<ed.hadiths.length&&hits.length<8;i++){
    var h=ed.hadiths[i];if(!h.text)continue;
    var n=norm(h.text);
    if(words.every(function(w){return n.indexOf(w)>-1;}))hits.push(h);
@@ -498,33 +612,36 @@ function extSearch(q){
   total+=hits.length;
   html+="<div class='extgroup'><h3>"+esc(ed.book)+"</h3>";
   hits.forEach(function(h){
-   var t=trimIsnad(h.text);
-   var ref=h.reference?(h.reference.book?("كتاب رقم "+h.reference.book+"، حديث رقم "+h.reference.hadith+" في النسخة الرقمية"):("حديث رقم "+h.reference.hadith+" في النسخة الرقمية")):"";
+   var t=h.page?{text:excerpt(h.text,words),trimmed:false}:trimIsnad(h.text);
+   var ref=h.page?String(h.reference.hadith+" في النسخة الرقمية"):(h.reference?(h.reference.book?("كتاب رقم "+h.reference.book+"، حديث رقم "+h.reference.hadith+" في النسخة الرقمية"):("حديث رقم "+h.reference.hadith+" في النسخة الرقمية")):"");
    var grade="";
    if(ed.book==="صحيح البخاري"||ed.book==="صحيح مسلم")grade="صحيح، بإخراج صاحب الصحيح له";
    else if(h.grades&&h.grades.length)grade="الحكم المذكور في النسخة الرقمية: "+gradeAr(h.grades[0].grade||"");
    else grade="درجته غير مذكورة في النسخة الرقمية، فلا نحكم عليه هنا";
-   html+="<div class='extitem'><p>"+esc(t.text)+"</p><div class='row'>"+
-    "<span>"+esc(ed.book)+(ref?" · "+esc(ref):"")+"</span>"+
-    (grade?"<span class='badge grade'>"+esc(grade)+"</span>":"")+
-    "<span>"+(t.trimmed?"قُصّ السند آلياً وبقي النص من موضع قول النبي ﷺ":"لم يُقصّ سنده آلياً لعدم وضوح موضع المتن، فالنص كما في الكتاب")+"</span>"+
-    "<button type='button' class='listen' data-say=\""+esc(t.text).replace(/"/g,"&quot;")+"\">اسمع الحديث</button>"+
-    "</div></div>";
+   if(mode===1){
+    html+="<div class='extitem'><div class='row'><span>"+esc(ed.book)+(ref?" · "+esc(ref):"")+"</span>"+
+     "<span class='badge grade'>"+esc(grade)+"</span></div><p style='font-size:18px'>"+esc(t.text)+"</p></div>";
+   }else{
+    html+="<div class='extitem'><p>"+esc(t.text)+"</p><div class='row'>"+
+     "<span>"+esc(ed.book)+(ref?" · "+esc(ref):"")+"</span>"+
+     "<span class='badge grade'>"+esc(grade)+"</span>"+
+     "<span>"+(t.trimmed?"قُصّ السند آلياً وبقي النص من موضع قول النبي ﷺ":"لم يُقصّ سنده آلياً لعدم وضوح موضع المتن، فالنص كما في الكتاب")+"</span>"+
+     "<button type='button' class='listen' data-say=\""+esc(t.text).replace(/"/g,"&quot;")+"\">اسمع الحديث</button>"+
+     "</div></div>";
+   }
   });
   html+="</div>";
  });
- $("extStatus").textContent=total?
-  ("وجد البحث الموسّع "+total+" موضعاً في الكتب التسعة (يعرض أول 12 موضعاً من كل كتاب). المعنى والأحكام والتعريف بالراوي غير موثقة لهذه المواضع بعد، فلا نكتبها؛ وهي موثقة في الأحاديث المختارة أعلى الصفحة."):
-  "لم يجد البحث الموسّع هذه الكلمة في نصوص الكتب التسعة المتاحة رقمياً. جرّب كلمة أخرى من متن الحديث.";
- $("extResults").innerHTML=html;
- var btns=$("extResults").querySelectorAll("[data-say]");
- btns.forEach(function(b){b.onclick=function(){
-   if(!("speechSynthesis" in window)){$("extStatus").textContent="سماع الحديث بصوت الجهاز غير متاح في هذا المتصفح.";return;}
+ status.textContent=total?
+  ("وجد البحث "+total+" موضعاً في الكتب المرجعية (يعرض أول 8 مواضع من كل كتاب)."):
+  "لم يجد البحث هذه الكلمة في نصوص الكتب المرجعية. جرّب كلمة أخرى من متن الحديث.";
+ results.innerHTML=html;
+ results.querySelectorAll("[data-say]").forEach(function(b){b.onclick=function(){
+   if(!("speechSynthesis" in window)){status.textContent="سماع الحديث بصوت الجهاز غير متاح في هذا المتصفح.";return;}
    speechSynthesis.cancel();
    var u=new SpeechSynthesisUtterance(b.getAttribute("data-say"));
    u.lang="ar-SA";u.rate=0.88;speechSynthesis.speak(u);
  };});
- $("extSec").scrollIntoView({behavior:"smooth",block:"start"});
 }
 </script>
 </body>
