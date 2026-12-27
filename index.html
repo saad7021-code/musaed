@@ -365,6 +365,7 @@ const FCM_VAPID_KEY = 'BD4pQdt6scYH-8uCn324TlofldIIukp43XmOWgJoZmtY6xcIhToa3tAOr
 /* ---------------- ثوابت ---------------- */
 const PRESETS = [
   {key:'basaer', name:'بصائر الفرقان', icon:'🕌', color:'#dff0e6', kind:'basaer'},
+  {key:'huda', name:'الهدي النبوي', icon:'📜', color:'#f3ecd6', kind:'huda'},
   {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5', kind:'appt'},
   {key:'email', name:'إيميلي', icon:'📧', color:'#e4e1f3'},
   {key:'meals', name:'وجباتي', icon:'🍽️', color:'#f6e6d8'},
@@ -393,7 +394,7 @@ const PRESETS = [
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true},
   {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true}
 ];
-const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs','basaer'];
+const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs','basaer','huda'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
 const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
@@ -1183,6 +1184,17 @@ async function afterAuth(u){
       data.v15 = true; save();
       setTimeout(()=>toast('🕌 بصائر الفرقان','نقلنا مربع «بصائر الفرقان» إلى الأعلى، وبقية مربعاتك بترتيبها كما هي.'), 1800);
     }
+    if(!data.v16){ /* الهدي النبوي: صفحة حديث عامة داخل مساعد، ثاني مربع بعد بصائر الفرقان، بلا بيانات شخصية في الكود */
+      let hudaBoxes = data.boxes.filter(b=>b.preset==='huda' || b.name==='الهدي النبوي');
+      if(!hudaBoxes.length) hudaBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='huda'))];
+      hudaBoxes.forEach(b=>{ b.name='الهدي النبوي'; b.kind='huda'; b.preset=b.preset||'huda'; b.hidden=false; });
+      const rest = data.boxes.filter(b=>!(b.preset==='huda' || b.name==='الهدي النبوي'));
+      const at = rest.findIndex(b=>b.preset==='basaer' || b.name==='بصائر الفرقان');
+      rest.splice(at>=0?at+1:0, 0, ...hudaBoxes);
+      data.boxes = rest;
+      data.v16 = true; save();
+      setTimeout(()=>toast('📜 الهدي النبوي','أضفنا مربع «الهدي النبوي» بعد «بصائر الفرقان»: ابحث بكلمة في الحديث وافتح نصه وتخريجه وشرحه داخل مساعد.'), 1800);
+    }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
       sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
@@ -1202,7 +1214,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['basaer','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
+  const chosen = new Set(view.chosen || ['basaer','huda','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -1361,7 +1373,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-27.3';
+const APP_VERSION = '2026-12-27.4';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2373,6 +2385,7 @@ function boxTile(b, index=0, total=1){
   let meta = `${pending.length} مهمة`;
   let nx = pending[0] ? `⏱ ${esc(pending[0].title)} — ${esc(dueText(pending[0]))}` : '';
   if(k==='basaer'){ meta = '🕌 ابحث عن آية: تفسير وتلاوة وتجويد وبلاغة وأحكام ومتشابهات وسبب نزول'; nx=''; }
+  if(k==='huda'){ meta = '📜 ابحث بكلمة في الحديث: نصه وتخريجه ومعناه وأحكامه والتعريف براويه وسماعه'; nx=''; }
   if(k==='walk'){ const lg=b.extra?.log||{}; const td=lg[todayStr()]; const last=Object.keys(lg).sort().pop(); meta = `اليوم: ${num(td||0)} / ${num(b.extra?.goal||10000)} خطوة`; }
   if(k==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
   if(k==='car'){ const s = carStatus(b.extra||{}); if(s.msgs.length) nx = '🛢 ' + esc(s.msgs[0]); else if(b.extra?.nextOilDate) nx = '🛢 غيار الزيت: ' + fmtDate.format(parseYmd(b.extra.nextOilDate)); }
@@ -3188,6 +3201,13 @@ function specialPanel(b){
       </div>
       <iframe src="basaer.html" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «بصائر الفرقان» داخل مساعد: ابحث عن آية أو سورة وافتح خدماتها السبع.</div>
+    </div>`;
+  if(k==='huda') return `<div class="panel" style="padding:10px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
+        <a class="btn small" href="huda.html" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
+      </div>
+      <iframe src="huda.html" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <div class="small-note">صفحة «الهدي النبوي» داخل مساعد: ابحث بكلمة في الحديث وافتح خدماته الست.</div>
     </div>`;
   if(k==='follow') return followPanel(b);
   if(k==='sites') return sitesPanel(b);
