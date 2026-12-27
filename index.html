@@ -79,6 +79,19 @@ a{color:var(--accent)}
 .box.add{border:2px dashed #cfcabd;background:transparent;box-shadow:none;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
 .box.add .plus{font-size:2rem}
 .box .badge{position:absolute;top:12px;left:44px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}
+.box[data-id]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.reorder-bar{position:sticky;top:10px;z-index:20;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.reorder-bar .grow{flex:1;line-height:1.6}
+.reorder-bar .btn{background:#fff;color:var(--ink);flex:none}
+.reorder-hint{color:var(--muted);font-size:.82rem;margin:10px 4px 0;text-align:center}
+.grid.reordering .box[data-id]{border-color:var(--accent);cursor:default;animation:boxWiggle .28s ease-in-out infinite alternate}
+.grid.reordering .box[data-id]:nth-child(even){animation-delay:.14s}
+.grid.reordering .box .more{display:none}
+.grid.reordering .box.add{display:none}
+@keyframes boxWiggle{from{transform:rotate(-.55deg)}to{transform:rotate(.55deg)}}
+.reorder-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:8px}
+.reorder-controls button{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:11px;padding:9px 6px;font-weight:800}
+.reorder-controls button:disabled{opacity:.35;cursor:default}
 .glow-red{border-color:var(--red);animation:pulseR 1.6s infinite}
 .glow-yellow{border-color:var(--yellow);animation:pulseY 1.6s infinite}
 .glow-green{border-color:var(--green);animation:pulseG 1.6s infinite}
@@ -482,6 +495,7 @@ function authMsg(e){
 /* ---------------- الحالة ---------------- */
 let user = null, data = null, view = {name:'loading'}, saveTimer = null, askQueue = [], askOpen = false, searchQ = '';
 let pendingName = '', quickText = '', listening = false, recog = null;
+let reorderMode = false, suppressBoxClickUntil = 0;
 const planView = {};
 
 function save(){
@@ -997,7 +1011,7 @@ function render(){
   if(view.name==='loading'){ app.innerHTML = `<div class="auth"><div class="logo">✦</div><p class="c">جارٍ التحميل…</p></div>`; return; }
   if(view.name==='auth') return renderAuth();
   if(view.name==='onboard') return renderOnboard();
-  if(view.name==='box') return renderBox();
+  if(view.name==='box'){ reorderMode=false; return renderBox(); }
   return renderHome();
 }
 function toast(title, body, color, action){
@@ -1347,7 +1361,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-27.2';
+const APP_VERSION = '2026-12-27.3';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2220,6 +2234,48 @@ function bindTaskRows(container, rerender){
     });
   });
 }
+/* ترتيب المربعات بيد المستخدم: ضغطة طويلة تدخل الوضع، والترتيب نفسه داخل data.boxes
+   فيُحفظ في حسابه عبر save() القائمة ويظهر على أجهزته، دون لمس بيانات أي مربع. */
+function enterReorderMode(){
+  if(reorderMode) return;
+  reorderMode = true;
+  suppressBoxClickUntil = Date.now() + 900;
+  try{ navigator.vibrate?.(35); }catch(e){}
+  renderHome();
+  $('#grid')?.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function bindBoxLongPress(el){
+  let timer = null, startX = 0, startY = 0;
+  const cancel = ()=>{ if(timer){ clearTimeout(timer); timer=null; } };
+  el.addEventListener('contextmenu', e=>e.preventDefault());
+  el.addEventListener('pointerdown', e=>{
+    if(reorderMode || (e.pointerType==='mouse' && e.button!==0)) return;
+    if(e.target.closest('.more,[data-move]')) return;
+    startX = e.clientX; startY = e.clientY; cancel();
+    timer = setTimeout(()=>{ timer=null; enterReorderMode(); }, 550);
+  });
+  el.addEventListener('pointermove', e=>{
+    if(timer && Math.hypot(e.clientX-startX, e.clientY-startY) > 12) cancel();
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev, cancel));
+}
+function moveBox(id, dir){
+  if(!reorderMode || ![-1,1].includes(dir)) return;
+  const visible = data.boxes.filter(b=>!b.hidden);
+  const at = visible.findIndex(b=>b.id===id);
+  const other = visible[at+dir];
+  if(at < 0 || !other) return;
+  const i = data.boxes.findIndex(b=>b.id===id);
+  const j = data.boxes.findIndex(b=>b.id===other.id);
+  [data.boxes[i], data.boxes[j]] = [data.boxes[j], data.boxes[i]];
+  save();
+  renderHome();
+  requestAnimationFrame(()=>{
+    const moved = document.querySelector(`.box[data-id="${CSS.escape(id)}"]`);
+    moved?.scrollIntoView({behavior:'smooth', block:'nearest'});
+    moved?.querySelector(`[data-move="${dir}"]:not(:disabled)`)?.focus({preventScroll:true});
+  });
+}
 function renderHome(){
   const visible = data.boxes.filter(b=>!b.hidden);
   const today = todayStr();
@@ -2252,19 +2308,31 @@ function renderHome(){
         <div id="todayList">${todays.length ? todays.map(t=>taskRow(t,{showBox:true,compact:true,clickable:true})).join('') : todayEv.length ? '' : '<div class="empty">لا توجد مهام لليوم. استمتع بيومك 🌿</div>'}</div>
       </div>
     </div>
-    <div class="grid" id="grid">
-      ${visible.map(boxTile).join('')}
+    ${reorderMode?`<div class="reorder-bar" role="status"><div class="grow"><b>وضع ترتيب المربعات</b><br>ارفع أي مربع فوق أو نزّله تحت، ويُحفظ الترتيب في حسابك تلقائياً.</div><button class="btn small" id="reorderDone">إنهاء الترتيب</button></div>`:''}
+    <div class="grid ${reorderMode?'reordering':''}" id="grid">
+      ${visible.map((b,i)=>boxTile(b,i,visible.length)).join('')}
       <div class="box add" id="addBox"><div class="plus">＋</div><div>مربع جديد</div></div>
     </div>
+    ${reorderMode?'':'<div class="reorder-hint">لترتيب المربعات: اضغط مطوّلاً على أي مربع.</div>'}
   </div>`;
   bindQuick(null);
   bindTaskRows($('#todayList'), renderHome);
   document.querySelectorAll('#todayEv .ev').forEach(el=>el.onclick = ()=>{ const b = data.boxes.find(x=>x.preset==='appointments'); if(b){ view={name:'box', id:b.id}; render(); window.scrollTo(0,0); } });
   document.querySelectorAll('.box[data-id]').forEach(el=>{
-    el.onclick = ()=>{ view={name:'box', id:el.dataset.id}; render(); window.scrollTo(0,0); };
-    el.querySelector('.more').onclick = e=>{ e.stopPropagation(); boxMenu(el.dataset.id); };
+    el.onclick = ()=>{
+      if(reorderMode || Date.now() < suppressBoxClickUntil) return;
+      view={name:'box', id:el.dataset.id}; render(); window.scrollTo(0,0);
+    };
+    el.querySelector('.more').onclick = e=>{ e.stopPropagation(); if(!reorderMode) boxMenu(el.dataset.id); };
+    el.querySelectorAll('[data-move]').forEach(btn=>{
+      btn.onpointerdown = e=>e.stopPropagation();
+      btn.onclick = e=>{ e.stopPropagation(); moveBox(el.dataset.id, Number(btn.dataset.move)); };
+    });
+    bindBoxLongPress(el);
   });
-  $('#addBox').onclick = ()=>openBoxForm();
+  const reorderDone = $('#reorderDone');
+  if(reorderDone) reorderDone.onclick = ()=>{ reorderMode=false; save(); renderHome(); toast('✅ تم حفظ ترتيب المربعات','سيبقى هذا الترتيب في حسابك وعلى أجهزتك.'); };
+  $('#addBox').onclick = ()=>{ if(!reorderMode) openBoxForm(); };
   $('#settingsBtn').onclick = openSettings;
   const st = $('#suggT'); if(st) st.onclick = ()=>{ safeSet('pa_sugg_c', safeGet('pa_sugg_c')==='1'?'0':'1'); renderHome(); };
   const s = $('#search'); s.oninput = ()=>{ searchQ = s.value; renderSearch(); };
@@ -2288,10 +2356,17 @@ function renderSearch(){
   res.querySelectorAll('[data-box]').forEach(el=>el.onclick=()=>{ view={name:'box',id:el.dataset.box}; render(); });
   bindTaskRows($('#hitList'), renderHome);
 }
-function boxTile(b){
+function reorderControls(b, index, total){
+  if(!reorderMode) return '';
+  return `<div class="reorder-controls">
+    <button type="button" data-move="-1" ${index<=0?'disabled':''} aria-label="رفع ${esc(b.name)} فوق">↑ فوق</button>
+    <button type="button" data-move="1" ${index>=total-1?'disabled':''} aria-label="تنزيل ${esc(b.name)} تحت">↓ تحت</button>
+  </div>`;
+}
+function boxTile(b, index=0, total=1){
   if(isSecretBox(b)) return `<div class="box" data-id="${b.id}"><button class="more" aria-label="خيارات">⋯</button>
     <div class="ic" style="background:${b.color}">${b.icon}</div><div class="nm">${esc(b.name)}</div>
-    <div class="meta">🔒 ${b.extra?.vault ? 'سري — محمي بكلمة سر' : 'اضغط لتفعيل القفل'}</div></div>`;
+    <div class="meta">🔒 ${b.extra?.vault ? 'سري — محمي بكلمة سر' : 'اضغط لتفعيل القفل'}</div>${reorderControls(b,index,total)}</div>`;
   const tasks = data.tasks.filter(t=>t.boxId===b.id);
   const pending = sortTasks(tasks.filter(t=>!t.done));
   const glow = boxGlow(b); const k = kindOfBox(b);
@@ -2328,6 +2403,7 @@ function boxTile(b){
     <div class="nm">${esc(b.name)}</div>
     <div class="meta">${meta}</div>
     ${nx?`<div class="nx">${nx}</div>`:''}
+    ${reorderControls(b,index,total)}
   </div>`;
 }
 
