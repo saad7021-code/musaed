@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><link rel="icon" href="data:,">
+<title>صندوق الاستدامة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5f0;--panel:#fff;--ink:#123324;--muted:#5a7264;--green:#0b5a3c;--green2:#12805a;--gold:#b8862b;--gold2:#d9b45c;--line:#d5e5da;--badge:#e2f0e7;--shadow:0 10px 30px rgba(11,90,60,.14)}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1a13;--panel:#14261b;--ink:#e8f3ec;--muted:#a3bdaa;--green:#5ec794;--green2:#7fd6ab;--line:#274434;--badge:#1d3527;--shadow:0 10px 30px rgba(0,0,0,.45)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.8}
+button,input{font:inherit}button{min-height:44px;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:18px 16px 40px}
+.hero{position:relative;overflow:hidden;border-radius:22px;color:#fdf3e3;background:linear-gradient(160deg,#063d28,#0b5a3c 55%,#12805a);padding:34px 22px 24px;text-align:center;box-shadow:var(--shadow)}
+.hero::before{content:"";position:absolute;inset:10px;border:2px solid rgba(217,180,92,.85);border-radius:16px;pointer-events:none}
+.hero h1{margin:4px 0 2px;font-family:Amiri,serif;font-weight:700;font-size:clamp(36px,9vw,60px);line-height:1.5;color:#f7d98a;text-shadow:0 1px 0 #a97b1f,0 2px 0 #96690f,0 3px 0 #7d560a,0 5px 12px rgba(0,0,0,.5)}
+.hero p{margin:2px 0 0;color:#dcefe2}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 6px}
+.tabs button{flex:1 1 18%;border:1.5px solid var(--green);background:var(--panel);color:var(--green);border-radius:14px;padding:10px 6px;font-weight:700}
+.tabs button.on{background:var(--green);color:#fff}
+@media(prefers-color-scheme:dark){.tabs button.on{color:#0c1a13}}
+.sec{display:none}.sec.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0;box-shadow:var(--shadow)}
+.card h2{margin:0 0 8px;color:var(--green);font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--badge);border-radius:14px;padding:12px;text-align:center}
+.stat .l{color:var(--muted);font-size:.9rem}
+.stat .v{font-weight:700;font-size:1.25rem;color:var(--green)}
+.src{color:var(--muted);font-size:.85rem;margin-top:4px}
+.note{background:var(--badge);border-radius:12px;padding:10px 14px;margin:10px 0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--green)}
+.searchbar{display:flex;gap:8px;margin:16px 0 6px}
+.searchbar input{flex:1;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);min-width:0}
+.searchbar button{border:0;border-radius:14px;padding:0 22px;background:var(--green);color:#fff;font-weight:700}
+@media(prefers-color-scheme:dark){.searchbar button{color:#0c1a13}}
+.assoc{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0;background:var(--panel);cursor:pointer;width:100%;text-align:right;color:var(--ink)}
+.assoc b{color:var(--green)}
+.badge{display:inline-block;background:var(--badge);color:var(--green);border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:600}
+.backbtn{border:1.5px solid var(--green);background:var(--panel);color:var(--green);border-radius:12px;padding:6px 16px;font-weight:700;margin-bottom:12px}
+footer{text-align:center;margin-top:30px;color:var(--muted)}
+footer button{border:1.5px solid var(--green);background:var(--panel);color:var(--green);border-radius:12px;padding:8px 20px;margin:4px;font-weight:700}
+.sig{margin-top:14px;font-weight:600;color:var(--ink)}
+.hidden{display:none}
+</style></head><body>
+<div class="wrap">
+<button class="backbtn" id="backBtn">→ رجوع</button>
+<div class="hero"><h1>صندوق الاستدامة</h1><p>المحفظة والجمعيات والسداد والتقارير في مكان واحد</p></div>
+
+<nav class="tabs" id="tabs">
+<button data-s="dash" class="on">لوحة المتابعة</button>
+<button data-s="assoc">الجمعيات</button>
+<button data-s="pay">السداد</button>
+<button data-s="rep">التقارير</button>
+<button data-s="more">المزيد</button>
+</nav>
+
+<!-- 1 لوحة المتابعة -->
+<section class="sec on" id="sec-dash">
+<div class="card"><h2>المحفظة</h2>
+<div class="grid">
+<div class="stat"><div class="l">المحفظة القائمة</div><div class="v">244.580 مليون ريال</div></div>
+<div class="stat"><div class="l">قروض الاستدامة</div><div class="v">202</div></div>
+<div class="stat"><div class="l">قروض قائمة</div><div class="v">118</div></div>
+<div class="stat"><div class="l">قروض جديدة</div><div class="v">27</div></div>
+<div class="stat"><div class="l">الصرف الإجمالي</div><div class="v">210.67 مليون ريال</div></div>
+<div class="stat"><div class="l">صرف هذا العام</div><div class="v">86.430 مليون ريال</div></div>
+</div>
+<div class="src">المصدر: لوحة بيانات صندوق الاستدامة في نظام جنى، قراءة 2026-12-27.</div>
+</div>
+
+<div class="card"><h2>سداد اليوم</h2>
+<div class="note">من سدد اليوم وكم: تُحدّث من جنى، ولا بيانات يومية عندنا بعد. كل دخول لجنى من هنا يحدّث هذا القسم.</div>
+</div>
+
+<div class="card"><h2>المتعثرون باختصار</h2>
+<div class="grid">
+<div class="stat"><div class="l">المحفظة المعرضة للخطر PAR</div><div class="v">1.55%</div></div>
+<div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div>
+</div>
+<div class="src">المصدر: التقرير السنوي 2026. التحصيل وPAR لا يظهران في بطاقات لوحة جنى، وأسماء المتعثرين تُسحب من جنى.</div>
+</div>
+
+<div class="card"><h2>قيد الصرف</h2>
+<div class="grid"><div class="stat"><div class="l">بانتظار المالية</div><div class="v">صفر</div></div></div>
+<div class="src">المصدر: لوحة جنى، قراءة 2026-12-27. عند من واقفة كل معاملة قيد الصرف يُحدّث من جنى.</div>
+</div>
+</section>
+
+<!-- 2 الجمعيات -->
+<section class="sec" id="sec-assoc">
+<div class="searchbar"><input id="q" type="search" placeholder="ابحث باسم الجمعية"><button id="qBtn">بحث</button></div>
+<div class="src">البحث الآن على الجمعيات المعروفة عندنا، والقائمة الكاملة بكل الجمعيات تُسحب من جنى.</div>
+<div id="assocList"></div>
+<div class="card"><h2>المشاريع الجديدة وطلبات الاجتماع الأول 2027</h2>
+<table><tr><th>الطلب</th><th>الجهة</th></tr>
+<tr><td>4</td><td>إشراقة نجران</td></tr>
+<tr><td>5</td><td>ينبع الصناعية</td></tr>
+<tr><td>6</td><td>الهدار</td></tr>
+<tr><td>7</td><td>الخبراء</td></tr></table>
+<div class="src">طلبات الاجتماع الأول لعام 2027 المرقمة 4–7، والاجتماع متوقع نهاية يناير 2027.</div>
+</div>
+</section>
+
+<!-- 3 السداد -->
+<section class="sec" id="sec-pay">
+<div class="card"><h2>جدول السداد</h2>
+<div class="note">جدول سداد كل جمعية يُسحب من جنى، ولا جداول عندنا بعد. ابحث عن الجمعية في قسم الجمعيات، وجدولها يظهر هناك بعد السحب.</div>
+</div>
+<div class="card"><h2>السداد اليومي</h2>
+<div class="note">من سدد اليوم وكم: تُحدّث من جنى عند كل دخول، ولا بيانات يومية عندنا بعد.</div>
+</div>
+<div class="card"><h2>المتعثرون</h2>
+<div class="grid">
+<div class="stat"><div class="l">المحفظة المعرضة للخطر PAR</div><div class="v">1.55%</div></div>
+<div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div>
+</div>
+<div class="src">المصدر: التقرير السنوي 2026. أسماء المتعثرين ومبالغهم تُسحب من جنى.</div>
+</div>
+<div class="card"><h2>الترحيل وإعادة الجدولة</h2>
+<table><tr><th>الجهة</th><th>الترحيل</th><th>الحالة</th></tr>
+<tr><td>لجنة التنمية الاجتماعية المحلية لأحياء الجامعيين بالمنطقة الشرقية</td><td>القسط الأخير قسمين: 175,000 ريال في 2027-06-03، و175,000 ريال في 2028-01-03</td><td>نُفذ الترحيل بنجاح</td></tr>
+<tr><td>جمعية البر بربوع العين</td><td>إعادة جدولة كل ستة أشهر لمدة 36 شهراً ابتداءً من 2027-02-01</td><td>نُفذت، مستند جنى FCTRL-2026-01977</td></tr>
+</table>
+<div class="src">المصدر: بريد العمل من عبدالرحمن الطالب، 2026-12-27.</div>
+</div>
+</section>
+
+<!-- 4 التقارير -->
+<section class="sec" id="sec-rep">
+<div class="card"><h2>التقرير السنوي 2026</h2>
+<div class="grid">
+<div class="stat"><div class="l">جهات تقدمت</div><div class="v">82</div></div>
+<div class="stat"><div class="l">عُرضت</div><div class="v">49</div></div>
+<div class="stat"><div class="l">اعتمدت</div><div class="v">33</div></div>
+<div class="stat"><div class="l">قروض المعتمدة</div><div class="v">98,343,800 ريال</div></div>
+</div>
+<div class="src">المصدر: التقرير السنوي لصندوق الاستدامة 2026.</div>
+</div>
+<div class="card"><h2>التحصيل والمحفظة المعرضة للخطر</h2>
+<div class="grid">
+<div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div>
+<div class="stat"><div class="l">PAR</div><div class="v">1.55%</div></div>
+</div>
+<div class="src">المصدر: التقرير السنوي 2026.</div>
+</div>
+<div class="card"><h2>الصرف</h2>
+<div class="grid">
+<div class="stat"><div class="l">صرف 2026</div><div class="v">99,000,000 ريال</div></div>
+<div class="stat"><div class="l">الصرف الإجمالي</div><div class="v">210.67 مليون ريال</div></div>
+<div class="stat"><div class="l">صرف هذا العام في جنى</div><div class="v">86.430 مليون ريال</div></div>
+</div>
+<div class="src">صرف 2026 من التقرير السنوي، والإجمالي وصرف العام من لوحة جنى قراءة 2026-12-27، وكل رقم بمصدره.</div>
+</div>
+<div class="card"><h2>الإسناد الحكومي</h2>
+<div class="grid">
+<div class="stat"><div class="l">إقراض الإسناد الحكومي</div><div class="v">15,544,800 ريال</div></div>
+<div class="stat"><div class="l">عدد الجمعيات</div><div class="v">6</div></div>
+</div>
+<div class="src">المصدر: التقرير السنوي 2026، وهو داخل صرف المؤسسة وليس محفظة خاصة.</div>
+</div>
+</section>
+
+<!-- المزيد -->
+<section class="sec" id="sec-more">
+<div class="card"><h2>عن المؤسسة</h2>
+<p>صندوق الاستدامة المالية: تمويل المشروعات الاستثمارية للجهات غير الربحية لتحقيق استدامتها المالية، ضمن مؤسسة سليمان الراجحي للتمويل التنموي «رفد».</p>
+<div class="src">من استراتيجية رفد 2027–2030.</div>
+</div>
+<div class="card"><h2>التعريفات</h2>
+<table>
+<tr><th>المصطلح</th><th>معناه</th></tr>
+<tr><td>PAR</td><td>المحفظة المعرضة للخطر: نسبة القروض المتأخرة في السداد من إجمالي المحفظة القائمة، وكلما نزلت كان التحصيل أقوى.</td></tr>
+<tr><td>المحفظة القائمة</td><td>مجموع القروض القائمة غير المسددة بعد.</td></tr>
+<tr><td>الإسناد الحكومي</td><td>إقراض مدعوم حكومياً داخل صرف المؤسسة، وليس محفظة خاصة مستقلة.</td></tr>
+</table>
+</div>
+<div class="card"><h2>المسارات</h2>
+<p>ضوابط الاستدامة: القرض بحد أقصى 10 ملايين ريال، ولا يتجاوز 70% من قيمة المشروع، والسداد بحد أقصى 5 سنوات، وحوكمة الجهة لا تقل عن 70%، وقوائم مالية مدققة لآخر سنتين.</p>
+<div class="src">من ورقة اجتماع إحسان ورفد، 2026-12-28.</div>
+</div>
+<div class="card"><h2>الإعدادات والبيانات ورفع الملفات</h2>
+<div class="note">تحديث الأرقام من نظام جنى عند كل دخول، ورفع ملفات متابعة السداد هنا بعد ربطها. لا بيانات تُرفع أو تُرسل من هذه الصفحة الآن.</div>
+</div>
+</section>
+
+<footer>
+<div>صندوق الاستدامة</div>
+<button id="shareBtn">مشاركة</button><button id="copyBtn">نسخ الرابط</button>
+<div id="shareStatus"></div>
+<div class="sig">تصميم سعد محمد النفيسة</div>
+</footer>
+</div>
+
+<script>
+const ASSOC=[
+ {name:'إشراقة نجران',tag:'طلب اجتماع 2027 رقم 4',detail:'من طلبات الاجتماع الأول لعام 2027 المرقمة 4–7. قرضها وجدول سدادها وحالتها تُسحب من جنى.'},
+ {name:'ينبع الصناعية',tag:'طلب اجتماع 2027 رقم 5',detail:'من طلبات الاجتماع الأول لعام 2027 المرقمة 4–7. قرضها وجدول سدادها وحالتها تُسحب من جنى.'},
+ {name:'الهدار',tag:'طلب اجتماع 2027 رقم 6',detail:'من طلبات الاجتماع الأول لعام 2027 المرقمة 4–7. قرضها وجدول سدادها وحالتها تُسحب من جنى.'},
+ {name:'الخبراء',tag:'طلب اجتماع 2027 رقم 7',detail:'من طلبات الاجتماع الأول لعام 2027 المرقمة 4–7. قرضها وجدول سدادها وحالتها تُسحب من جنى.'},
+ {name:'لجنة التنمية الاجتماعية المحلية لأحياء الجامعيين بالمنطقة الشرقية',tag:'ترحيل منفذ',detail:'القسط الأخير قُسم قسمين: 175,000 ريال في 2027-06-03 و175,000 ريال في 2028-01-03، ونُفذ الترحيل بنجاح. بقية جدول سدادها يُسحب من جنى.'},
+ {name:'جمعية البر بربوع العين',tag:'إعادة جدولة منفذة',detail:'أُعيدت جدولتها كل ستة أشهر لمدة 36 شهراً ابتداءً من 2027-02-01، مستند جنى FCTRL-2026-01977. بقية جدول سدادها يُسحب من جنى.'}
+];
+const norm=s=>s.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+function renderAssoc(list){
+ const el=document.getElementById('assocList');
+ if(!list.length){el.innerHTML='<div class="note">ما لقينا جمعية بهذا الاسم في القائمة المعروفة عندنا، والقائمة الكاملة تُسحب من جنى.</div>';return;}
+ el.innerHTML=list.map((a,i)=>`<button class="assoc" data-i="${ASSOC.indexOf(a)}"><b>${a.name}</b> <span class="badge">${a.tag}</span><div class="detail hidden" id="d${ASSOC.indexOf(a)}">${a.detail}</div></button>`).join('');
+ el.querySelectorAll('.assoc').forEach(b=>b.onclick=()=>document.getElementById('d'+b.dataset.i).classList.toggle('hidden'));
+}
+renderAssoc(ASSOC);
+function doSearch(){const q=norm(document.getElementById('q').value);renderAssoc(q?ASSOC.filter(a=>norm(a.name).includes(q)):ASSOC);}
+document.getElementById('qBtn').onclick=doSearch;
+document.getElementById('q').addEventListener('input',doSearch);
+document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+
+let cur='dash';
+function show(s){cur=s;document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+s));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));window.scrollTo(0,0);}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.s));
+
+function goHome(){if(cur!=='dash')show('dash');}
+document.getElementById('backBtn').onclick=goHome;
+try{history.pushState({guard:true},'');}catch(e){}
+window.addEventListener('popstate',()=>{goHome();try{history.pushState({guard:true},'');}catch(e){}});
+
+function pageUrl(){return location.href.split('#')[0];}
+async function copyLink(){try{await navigator.clipboard.writeText(pageUrl());document.getElementById('shareStatus').textContent='نُسخ الرابط.';}catch(e){document.getElementById('shareStatus').textContent='انسخ الرابط يدوياً: '+pageUrl();}}
+document.getElementById('shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'صندوق الاستدامة',url:pageUrl()});}catch(e){}}else copyLink();};
+document.getElementById('copyBtn').onclick=copyLink;
+</script>
+</body></html>
