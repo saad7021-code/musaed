@@ -440,7 +440,7 @@ var $=function(id){return document.getElementById(id);};
 function fmt(n){return n.toLocaleString("ar-EG-u-nu-latn");}
 
 /* ===== حالة الصفحة: ثلاث شاشات ثابتة لا تُبنى من جديد، فلا تختفي النتائج بأي لمسة ===== */
-var view="home", lastQuery="", hits=[], shownIds={}, shownCount=0, resultsScroll=0;
+var view="home", lastQuery="", hits=[], shownIds={}, hitIds={}, shownCount=0, resultsScroll=0;
 var currentDetail=null, currentService=0, guardArmed=false, detailToken=0;
 
 function setHash(h){try{history.replaceState(null,"",h);}catch(e){}}
@@ -557,10 +557,10 @@ function parseSources(u){
 function collectHits(q,appendOnly){
  var words=queryWords(q),phrase=norm(q);
  if(!appendOnly){
-  hits=[];shownIds={};shownCount=0;
+  hits=[];shownIds={};hitIds={};shownCount=0;
   HADITHS.forEach(function(h){
    var s=matchScore(hadithHay(h),words,phrase);
-   if(s>-1)hits.push({id:"c:"+h.id,kind:"curated",h:h,score:s+1000});
+   if(s>-1&&!hitIds["c:"+h.id]){hitIds["c:"+h.id]=true;hits.push({id:"c:"+h.id,kind:"curated",h:h,score:s+1000});}
   });
  }
  var start=collectHits.scanned||0;
@@ -569,14 +569,14 @@ function collectHits(q,appendOnly){
   var s=matchScore(corpusNorm[i],words,phrase);
   if(s>-1){
    var firstBook=parseInt(corpus[i][1].split("|")[0],10)||0;
-   hits.push({id:"u:"+i,kind:"corpus",u:corpus[i],score:s-firstBook*2-Math.min(20,corpus[i][0].length/120)});
+   if(!hitIds["u:"+i]){hitIds["u:"+i]=true;hits.push({id:"u:"+i,kind:"corpus",u:corpus[i],score:s-firstBook*2-Math.min(20,corpus[i][0].length/120)});}
   }
  }
  collectHits.scanned=corpus.length;
  var encStart=collectHits.encScanned||0; if(!appendOnly)encStart=0;
  for(var ei=encStart;ei<encUnits.length;ei++){
   var es=matchScore(encNorm[ei],words,phrase);
-  if(es>-1)hits.push({id:"e:"+encUnits[ei][0],kind:"enc",e:encUnits[ei],score:es+500});
+  if(es>-1&&!hitIds["e:"+encUnits[ei][0]]){hitIds["e:"+encUnits[ei][0]]=true;hits.push({id:"e:"+encUnits[ei][0],kind:"enc",e:encUnits[ei],score:es+500});}
  }
  collectHits.encScanned=encUnits.length;
  hits.sort(function(a,b){return b.score-a.score;});
@@ -642,8 +642,9 @@ function renderMore(count){
  var added=0,html="";
  for(var i=0;i<hits.length&&added<count;i++){
   if(shownIds[hits[i].id])continue;
+  try{var ch=cardHtml(hits[i]);}catch(e){shownIds[hits[i].id]=true;continue;}
   shownIds[hits[i].id]=true;shownCount++;added++;
-  html+=cardHtml(hits[i]);
+  html+=ch;
  }
  if(html){
   var tmp=document.createElement("div");tmp.innerHTML=html;
