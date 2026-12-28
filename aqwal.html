@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><link rel="icon" href="data:,">
+<title>الأقوال المأثورة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f0f2;--panel:#fffdfd;--ink:#33141f;--muted:#7a5a64;--wine:#6d1229;--wine2:#8c1d3a;--gold:#b8862b;--gold2:#d9b45c;--line:#e8d3da;--badge:#f6e3ea;--shadow:0 10px 30px rgba(109,18,41,.14)}
+@media(prefers-color-scheme:dark){:root{--bg:#1c0d13;--panel:#2a1620;--ink:#f6e9ee;--muted:#c4a3ae;--wine:#e58aa5;--wine2:#eda9be;--line:#4a2a38;--badge:#3d1f2c;--shadow:0 10px 30px rgba(0,0,0,.45)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.85}
+button,input{font:inherit}button{min-height:44px;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:18px 16px 40px}
+.hero{position:relative;overflow:hidden;border-radius:22px;color:#fdf3e3;background:linear-gradient(160deg,#430a1a,#6d1229 55%,#8c1d3a);padding:40px 22px 28px;text-align:center;box-shadow:var(--shadow);border:1px solid #2e0611}
+.hero::before{content:"";position:absolute;inset:10px;border:2px solid rgba(217,180,92,.85);border-radius:16px;pointer-events:none}
+.hero .orn{color:var(--gold2);font-size:20px;letter-spacing:6px}
+.hero h1{margin:8px 0 2px;font-family:Amiri,serif;font-weight:700;font-size:clamp(42px,10vw,72px);line-height:1.5;color:#f7d98a;text-shadow:0 1px 0 #a97b1f,0 2px 0 #96690f,0 3px 0 #7d560a,0 4px 0 #634306,0 6px 14px rgba(0,0,0,.55)}
+.hero p{margin:2px 0 0;color:#f3d9c8;font-size:1rem}
+.searchbar{display:flex;gap:8px;margin:22px 0 6px}
+.searchbar input{flex:1;min-width:0;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font-size:1.05rem}
+.searchbar input::placeholder{color:var(--muted)}
+.searchbar button{padding:0 26px;border:0;border-radius:14px;background:var(--wine);color:#fff;font-weight:700}
+@media(prefers-color-scheme:dark){.searchbar button{color:#2a0a15}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{border:1.5px solid var(--line);background:var(--panel);color:var(--wine);border-radius:999px;padding:4px 16px;font-weight:600}
+.status{color:var(--muted);margin:10px 2px}
+.rhead{display:flex;align-items:center;gap:10px;margin:16px 0 4px}
+.rhead h2{flex:1;margin:0;font-family:Amiri,serif;color:var(--wine);font-size:clamp(24px,5vw,34px)}
+.savebtn{border:0;border-radius:12px;background:linear-gradient(160deg,#8c1d3a,#6d1229);color:#f7d98a;font-weight:700;padding:0 18px;box-shadow:var(--shadow)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:var(--shadow);position:relative}
+.card .num{position:absolute;top:14px;inset-inline-start:16px;width:34px;height:34px;border-radius:50%;background:var(--badge);color:var(--wine);font-weight:700;display:flex;align-items:center;justify-content:center}
+.card .txt{font-family:Amiri,serif;font-size:1.32rem;line-height:2;padding-inline-start:44px;margin:0}
+.card .src{color:var(--muted);font-size:.92rem;margin:8px 0 0;padding-inline-start:44px}
+.card .kind{display:inline-block;background:var(--badge);color:var(--wine);border-radius:999px;padding:0 12px;font-size:.85rem;font-weight:700;margin-inline-start:44px}
+.more{display:block;width:100%;border:1.5px solid var(--gold2);background:var(--panel);color:var(--wine);border-radius:14px;font-weight:700;padding:12px;margin:18px 0}
+.backbtn{border:1.5px solid var(--line);background:var(--panel);color:var(--wine);border-radius:12px;padding:0 16px;font-weight:700}
+.books{color:var(--muted);font-size:.95rem;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:16px 0}
+footer{margin-top:30px;text-align:center;color:var(--muted)}
+footer .fname{font-family:Amiri,serif;font-size:1.4rem;color:var(--wine);font-weight:700}
+footer button{border:1.5px solid var(--line);background:var(--panel);color:var(--wine);border-radius:12px;padding:0 18px;margin:6px 4px;font-weight:600}
+.hidden{display:none}
+</style></head><body>
+<div class="wrap">
+  <div class="hero"><div class="orn">✦ ✦ ✦</div><h1>الأقوال المأثورة</h1>
+  <p>اكتب كلمة أو موضوعاً، تخرج لك عشرة أقوال مرتبة من كتب التراث والموسوعات، بمصدر كل قول.</p></div>
+
+  <div id="homeView">
+    <div class="searchbar"><input id="q" placeholder="اكتب كلمة أو موضوعاً: الصبر، العلم، الحلم…" autocomplete="off"><button id="go">بحث</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="status" id="status">جارٍ تحميل فهرس الأقوال…</div>
+    <div class="books" id="books"></div>
+  </div>
+
+  <div id="resultView" class="hidden">
+    <div class="rhead"><button class="backbtn" id="backBtn">→ رجوع</button><h2 id="rtitle"></h2><button class="savebtn" id="saveBtn">💾 حفظ</button></div>
+    <div class="status" id="rstatus"></div>
+    <div id="results"></div>
+    <button class="more hidden" id="moreBtn">إضافة أقوال</button>
+  </div>
+
+  <footer><div class="fname">الأقوال المأثورة</div>
+  <button id="shareBtn">مشاركة</button><button id="copyBtn">نسخ الرابط</button>
+  <div id="shareStatus"></div><div>تصميم أبو خالد النفيسة</div></footer>
+</div>
+<script>
+const SHARDS=10;
+const BOOKS=["عيون الأخبار", "المستطرف في كل فن مستظرف", "البيان والتبيين", "الحيوان", "الأدب المفرد", "بهجة المجالس وأنس المجالس", "الذريعة إلى مكارم الشريعة", "الفوائد", "صيد الخاطر", "سير أعلام النبلاء", "تاريخ الإسلام", "البداية والنهاية", "حلية الأولياء", "صفة الصفوة", "الزهد لابن المبارك والزهد للإمام أحمد", "جامع العلوم والحكم", "مدارج السالكين", "إحياء علوم الدين", "تاريخ الطبري", "الكامل في التاريخ", "نضرة النعيم في مكارم أخلاق الرسول الكريم", "موسوعة الأخلاق الإسلامية (الدرر السنية)", "موسوعة مواقف السلف في العقيدة والمنهج والتربية", "أعلام وأقزام في ميزان الإسلام", "موسوعة الأحاديث النبوية"];
+let DATA=[],loaded=0,view='home',curQ='',curList=[],shown=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const SYN={'علو الهمه':['الهمه','همه'],'الهمه':['الهمه'],'الاخلاق':['الاخلاق','الخلق'],'القياده':['القياده','القائد','الاماره','السلطان','الملك'],'الامل':['الامل','الرجاء'],'الصبر':['الصبر','اصبر'],'الحلم':['الحلم'],'العلم':['العلم'],'الصلاه':['الصلاه'],'الايمان':['الايمان']};
+const TOPICS=['الصلاة','العلم','الحلم','الصبر','الإيمان','علو الهمة','الأخلاق','الأمل','القيادة','الإخلاص','الصدق','التواضع','الكرم','الزهد','التقوى','الشكر','الوفاء','العدل'];
+document.getElementById('chips').innerHTML=TOPICS.map(t=>`<button data-t="${t}">${t}</button>`).join('');
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{document.getElementById('q').value=b.dataset.t;search(b.dataset.t);});
+document.getElementById('books').innerHTML='<b>الكتب المربوطة في البحث:</b> '+BOOKS.map(esc).join('، ')+'.';
+async function loadShard(i){
+  for(let a=0;a<4;a++){try{
+    const r=await fetch('assets/aqwal-'+i+'.json.gz.b64');if(!r.ok)throw 0;
+    const b64=(await r.text()).trim();const bin=atob(b64);const buf=new Uint8Array(bin.length);
+    for(let j=0;j<bin.length;j++)buf[j]=bin.charCodeAt(j);
+    const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const txt=await new Response(stream).text();return JSON.parse(txt);
+  }catch(e){await new Promise(s=>setTimeout(s,600));}}
+  return null;
+}
+async function load(){
+  const st=document.getElementById('status');
+  for(let i=0;i<SHARDS;i++){const d=await loadShard(i);if(d){DATA=DATA.concat(d);loaded++;}
+    st.textContent='جارٍ تحميل فهرس الأقوال ('+loaded+' من '+SHARDS+')…';}
+  st.textContent=DATA.length?('الفهرس جاهز: '+DATA.length.toLocaleString('ar-EG')+' قولاً من '+BOOKS.length+' كتاباً. اكتب كلمة وابحث.'):'تعذّر تحميل الفهرس، تحقق من الاتصال ثم حدّث الصفحة.';
+  const h=location.hash.match(/q=([^&]+)/);if(h){const q=decodeURIComponent(h[1]);document.getElementById('q').value=q;search(q);}
+}
+function score(item,terms,phrase){
+  const t=item.n;let s=0;
+  if(phrase&&t.includes(phrase))s+=50;
+  for(const w of terms){if(t.split(' ').some(x=>x===w||x==='ال'+w||x===w.replace(/^ال/,'')))s+=20;else if(t.includes(w))s+=6;else return -1;}
+  if(item.k==='آية')s+=30;else if(item.k==='حديث')s+=25;else if(item.k==='شعر')s+=2;
+  const L=item.t.length;if(L>=60&&L<=260)s+=8;else if(L>420)s-=10;
+  return s;
+}
+function search(q){
+  q=(q||'').trim();if(!q)return;curQ=q;
+  const nq=norm(q);const terms=(SYN[nq]||nq.split(' ').filter(Boolean)).map(norm);
+  const seen=new Set();curList=[];
+  for(const it of DATA){const s=score(it,terms,nq);if(s<0)continue;const key=it.n.slice(0,80);if(seen.has(key))continue;seen.add(key);curList.push([s,it]);}
+  curList.sort((a,b)=>b[0]-a[0]);curList=curList.map(x=>x[1]);
+  view='results';shown=0;
+  document.getElementById('homeView').classList.add('hidden');
+  document.getElementById('resultView').classList.remove('hidden');
+  document.getElementById('rtitle').textContent='أقوال في: '+q;
+  document.getElementById('results').innerHTML='';
+  document.getElementById('rstatus').textContent=curList.length?('وجدنا '+curList.length.toLocaleString('ar-EG')+' قولاً، وهذه عشرة منها مرتبة: آية وحديث إن وجدا، ثم أقوال السلف والحكم والشعر.'):'لم نجد أقوالاً بهذه الكلمة في الكتب المربوطة، جرّب كلمة أخرى.';
+  try{history.replaceState(null,'','#q='+encodeURIComponent(q));}catch(e){}
+  showMore();window.scrollTo(0,0);
+}
+function showMore(){
+  const box=document.getElementById('results');const slice=curList.slice(shown,shown+10);
+  box.innerHTML+=slice.map((it,i)=>`<div class="card"><div class="num">${shown+i+1}</div><span class="kind">${esc(it.k)}</span><p class="txt">${esc(it.t)}</p><p class="src">المصدر: ${esc(it.s)}</p></div>`).join('');
+  shown+=slice.length;
+  const mb=document.getElementById('moreBtn');
+  if(shown<curList.length){mb.classList.remove('hidden');mb.textContent='إضافة أقوال: عشرة جديدة ('+(curList.length-shown).toLocaleString('ar-EG')+' باقية)';}
+  else mb.classList.add('hidden');
+}
+document.getElementById('moreBtn').onclick=showMore;
+document.getElementById('go').onclick=()=>search(document.getElementById('q').value);
+document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')search(e.target.value);});
+function goHome(){view='home';document.getElementById('resultView').classList.add('hidden');document.getElementById('homeView').classList.remove('hidden');try{history.replaceState(null,'',location.pathname.split('/').pop()||'aqwal.html');}catch(e){}window.scrollTo(0,0);}
+document.getElementById('backBtn').onclick=goHome;
+try{history.pushState({guard:true},'');}catch(e){}
+window.addEventListener('popstate',()=>{if(view==='results')goHome();try{history.pushState({guard:true},'');}catch(e){}});
+/* حفظ: صورة مصممة للعشرة المعروضة + حفظ داخل المتصفح */
+function wrap(ctx,text,maxW){const words=text.split(' ');const lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
+async function saveImage(){
+  const items=curList.slice(Math.max(0,shown-10),shown);if(!items.length)return;
+  try{const saved=JSON.parse(localStorage.getItem('aqwal-saved')||'[]');saved.push({q:curQ,at:Date.now(),items:items.map(i=>({t:i.t,s:i.s,k:i.k}))});localStorage.setItem('aqwal-saved',JSON.stringify(saved));}catch(e){}
+  const W=1080,pad=70;const cv=document.createElement('canvas');const ctx=cv.getContext('2d');
+  ctx.font='44px Amiri, serif';
+  const blocks=items.map((it,i)=>({it,lines:wrap(ctx,it.t,W-pad*2-90)}));
+  const H=300+blocks.reduce((a,b)=>a+b.lines.length*72+120,0)+150;
+  cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fdf8f3';c.fillRect(0,0,W,H);
+  c.fillStyle='#6d1229';c.fillRect(0,0,W,230);
+  c.strokeStyle='#d9b45c';c.lineWidth=4;c.strokeRect(22,22,W-44,H-44);
+  c.textAlign='center';c.direction='rtl';
+  c.fillStyle='#f7d98a';c.font='bold 76px Amiri, serif';c.fillText('الأقوال المأثورة',W/2,115);
+  c.fillStyle='#f3d9c8';c.font='44px "IBM Plex Sans Arabic", sans-serif';c.fillText('أقوال في: '+curQ,W/2,185);
+  let y=320;c.textAlign='right';
+  blocks.forEach((b,i)=>{
+    c.fillStyle='#6d1229';c.font='bold 40px "IBM Plex Sans Arabic", sans-serif';
+    c.fillText((i+1)+'. '+b.it.k,W-pad,y);y+=18;
+    c.fillStyle='#33141f';c.font='46px Amiri, serif';
+    for(const ln of b.lines){y+=66;c.fillText(ln,W-pad-40,y);}
+    y+=58;c.fillStyle='#7a5a64';c.font='34px "IBM Plex Sans Arabic", sans-serif';
+    c.fillText('المصدر: '+b.it.s,W-pad-40,y);y+=62;
+    c.strokeStyle='#e8d3da';c.lineWidth=2;c.beginPath();c.moveTo(pad,y-30);c.lineTo(W-pad,y-30);c.stroke();
+  });
+  c.textAlign='center';c.fillStyle='#6d1229';c.font='bold 40px Amiri, serif';
+  c.fillText('الأقوال المأثورة · تصميم أبو خالد النفيسة',W/2,H-70);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  const file=new File([blob],'الأقوال-المأثورة-'+curQ+'.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'الأقوال المأثورة: '+curQ});return;}catch(e){if(e.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+  document.getElementById('rstatus').textContent='حُفظت الصورة عندك، وحُفظت الأقوال داخل متصفحك أيضاً.';
+}
+document.getElementById('saveBtn').onclick=saveImage;
+const pageUrl=()=>location.origin+location.pathname+(curQ?'#q='+encodeURIComponent(curQ):'');
+async function copyLink(){try{await navigator.clipboard.writeText(pageUrl());document.getElementById('shareStatus').textContent='نُسخ الرابط.';}catch(e){document.getElementById('shareStatus').textContent='انسخ الرابط يدوياً: '+pageUrl();}}
+document.getElementById('shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'الأقوال المأثورة',url:pageUrl()});}catch(e){}}else copyLink();};
+document.getElementById('copyBtn').onclick=copyLink;
+load();
+</script></body></html>
