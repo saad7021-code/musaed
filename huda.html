@@ -533,17 +533,38 @@ function wordAlts(w){
  if(w.length>4&&w.indexOf("ال")===0)alts.push(w.slice(2));
  return alts;
 }
+function tokenMatch(hay,w){
+ var toks=hay.split(" ");
+ for(var i=0;i<toks.length;i++){
+  var t=toks[i];
+  var suf=function(x){if(x===w)return true;if(x.indexOf(w)!==0)return false;return /^(ها|ه|هم|هن|ي|نا|كم|كن|تا|تين|ون|ين|ات|تها|ته)$/.test(x.slice(w.length));};
+  if(suf(t))return i;
+  var stripped=t.replace(/^(وال|فال|بال|كال|لل|ال|و|ف|ب|ل|ك|ا)/,"");
+  if(suf(stripped))return i;
+ }
+ return -1;
+}
+function isEditorial(text){
+ var t=norm(text);
+ var marks=["نسخ الظاهريه","رمزنا لها","رمزنا له","وصف المخطوط","نسخ خطيه","دار الكتب","سماعات","المحققون","اعتمدنا في تحقيقنا","مكتبه الرياض العامه","خط نسخي","الورقات الاولي","مخطوطه الظاهريه","نسخه المناوي","نسخه بولاق","من الزياده وفق","قلت لا يوجد"];
+ var hit=0; for(var i=0;i<marks.length;i++)if(t.indexOf(marks[i])>-1)hit++;
+ var hadith=t.indexOf("حدثنا")>-1||t.indexOf("قال رسول الله")>-1||t.indexOf("عن النبي")>-1||t.indexOf("سمعت رسول")>-1;
+ return (hit>=2||(hit>=1&&t.indexOf('مخطوط')>-1))&&!hadith;
+}
 function matchScore(hay,words,phrase){
  var score=0;
+ if(words.length>1){
+  if(hay.indexOf(phrase)<0)return -1;
+  score+=100;
+ }
  for(var i=0;i<words.length;i++){
   var alts=wordAlts(words[i]),found=false;
   for(var j=0;j<alts.length;j++){
-   var idx=hay.indexOf(alts[j]);
-   if(idx>-1){found=true;score+=10+(j===0?4:0)+(idx<60?6:0);break;}
+   var idx=tokenMatch(hay,alts[j]);
+   if(idx>-1){found=true;score+=10+(j===0?4:0)+(idx<10?6:0);break;}
   }
   if(!found)return -1;
  }
- if(phrase&&hay.indexOf(phrase)>-1)score+=100;
  return score;
 }
 function hadithHay(h){return norm(h.title+" "+h.topic+" "+h.companion+" "+h.texts.map(function(t){return t[1];}).join(" ")+" "+h.meaning);}
@@ -566,6 +587,7 @@ function collectHits(q,appendOnly){
  var start=collectHits.scanned||0;
  if(!appendOnly)start=0;
  for(var i=start;i<corpus.length;i++){
+  if(isEditorial(corpus[i][0]))continue;
   var s=matchScore(corpusNorm[i],words,phrase);
   if(s>-1){
    var firstBook=parseInt(corpus[i][1].split("|")[0],10)||0;
@@ -598,6 +620,33 @@ function updateStatus(){
  if(!$("moreBtn").hidden)
   $("moreBtn").textContent="عرض المزيد من الأحاديث ("+fmt(hits.length-shownCount)+" باقية)";
 }
+
+function matnOnly(text,narrator){
+ var t=(text||"").replace(/&quot;/g,'"').replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+ var tails=["_________","= وانظر","قال أبو عيسى","قال أبو داود","وفي الباب","هذا حديث حسن","هذا حديث صحيح","ذكره في","رواه البخاري","رواه مسلم","أخرجه البخاري","أخرجه مسلم","قلت:","انظر ما سيأتي","وقد أوقفه بعضهم","وقال علي بن حجر في حديثه","قال محمد بن إسماعيل","قال أبو عبد الله"];
+ var cut=t.length;
+ tails.forEach(function(m){var i=t.indexOf(m);if(i>40&&i<cut)cut=i;});
+ t=t.slice(0,cut).replace(/\([٠-٩0-9]+\)\s*$/,"").trim();
+ var markers=["قال رسول الله","قال النبي","سمعت رسول الله","أن رسول الله","عن النبي","قال ﷺ","يقول رسول الله","قالت النساء للنبي","قالوا يا رسول الله","سأل رجل رسول الله","جاء رجل إلى النبي","قام رجل فقال يا رسول الله"];
+ var start=-1;
+ markers.forEach(function(m){var i=t.indexOf(m);if(i>-1&&(start<0||i<start))start=i;});
+ if(start>0){
+  var before=t.slice(0,start);
+  var dlg=before.search(/(قالت|قالوا|سأل|جاء رجل|قام رجل|فقال يا رسول|يا رسول الله)/);
+  var lastIsnad=Math.max(before.lastIndexOf("حدثنا"),before.lastIndexOf("أخبرنا"),before.lastIndexOf("حدثني"),before.lastIndexOf("أخبرني"));
+  if(dlg>lastIsnad&&dlg>-1)start=dlg;
+  t=t.slice(start).trim();
+ }else{
+  var prev="";
+  while(prev!==t){prev=t;
+   t=t.replace(/^(و?حدثنا|و?أخبرنا|و?حدثني|و?أخبرني|و?أنبأنا)\s+[^،:]{2,60}(،|:)\s*(قال\s+)?/,"").trim();
+   t=t.replace(/^عن\s+[^،:]{2,60}(،|:)\s*(قال\s+)?/,"").trim();
+  }
+ }
+ if(narrator&&!isProphetName(narrator)&&t.indexOf(narrator)<0&&/^(قال رسول الله|قال النبي|قال ﷺ|عن النبي)/.test(t))
+  t="عن "+narrator+" قال: "+t;
+ return t;
+}
 function snippet(text,q){
  var clean=text.replace(/\s+/g," ").trim();
  if(clean.length<=340)return clean;
@@ -622,14 +671,14 @@ function cardHtml(hit){
  if(hit.kind==="enc"){
   var e=hit.e;
   return "<button type='button' class='card' data-hit='"+hit.id+"'><h3>"+esc(e[1])+"</h3>"+
-   "<p class='matn'>"+esc(snippet(e[2],lastQuery))+"</p>"+
+   "<p class='matn'>"+esc(snippet(matnOnly(e[2],""),lastQuery))+"</p>"+
    "<div class='meta'><span class='badge'>موسوعة الأحاديث النبوية</span>"+
    (e[3]?"<span class='badge'>"+esc(e[3])+"</span>":"")+
    (e[4]?"<span class='badge grade'>"+esc(e[4])+"</span>":"")+"</div></button>";
  }
  var srcs=parseSources(hit.u),first=srcs[0]||{book:"",ref:"",grade:""};
  return "<button type='button' class='card' data-hit='"+hit.id+"'><h3>"+esc(first.book)+(first.ref?" · "+esc(first.ref):"")+"</h3>"+
-  "<p class='matn'>"+esc(snippet(hit.u[0],lastQuery))+"</p>"+
+  "<p class='matn'>"+esc(snippet(matnOnly(hit.u[0],hit.u[2]),lastQuery))+"</p>"+
   "<div class='meta'>"+
   (hit.u[2]&&!isProphetName(hit.u[2])?"<span class='badge'>راويه في السند: "+esc(hit.u[2])+"</span>":"")+
   (first.grade?"<span class='badge grade'>"+esc(first.grade)+"</span>":"")+
@@ -1032,7 +1081,7 @@ function initSharh(service){
 }
 function encSrcNote(e){return "<p class='srcnote'>المصدر: موسوعة الأحاديث النبوية (HadeethEnc.com)، <a href='https://hadeethenc.com/ar/browse/hadith/"+e[0]+"' target='_blank' rel='noopener'>صفحة الحديث في الموسوعة</a>.</p>";}
 function encPane(i,e){
- if(i===0)return "<h3>نص الحديث</h3><div class='variant'><p>"+esc(e[2])+"</p></div>"+encSrcNote(e);
+ if(i===0)return "<h3>نص الحديث</h3><div class='variant'><p>"+esc(matnOnly(e[2],""))+"</p></div>";
  if(i===1)return "<h3>تخريج الحديث ودرجته</h3>"+
   (e[4]?"<p><span class='badge grade'>الدرجة: "+esc(e[4])+"</span></p>":"")+
   (e[3]?"<p>"+esc(e[3])+"</p>":"")+
@@ -1078,7 +1127,7 @@ function encFallback(service){
 }
 function curatedPane(i,h){
  if(i===0)return "<h3>نص الحديث</h3>"+
-  h.texts.map(function(t){return "<div class='variant'><div class='src'>لفظ "+esc(t[0])+"</div><p>"+esc(t[1])+"</p></div>";}).join("");
+  h.texts.map(function(t){return "<div class='variant'><p>"+esc(matnOnly(t[1],h.companion))+"</p></div>";}).join("");
  if(i===1)return "<h3>تخريج الحديث ودرجته</h3>"+
   "<p><span class='badge grade'>الدرجة: "+esc(h.grade)+"</span></p><ul class='tight'>"+
   h.takhrij.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>"+referencesHtml();
@@ -1094,9 +1143,7 @@ function curatedPane(i,h){
 function corpusPane(i,hit){
  var u=hit.u,srcs=parseSources(u),first=srcs[0]||{book:"",ref:"",grade:""};
  if(i===0)return "<h3>نص الحديث</h3>"+
-  "<p class='sub'>من "+esc(first.book)+(first.ref?"، "+esc(first.ref):"")+"، قُصّ السند وبقي المتن من راويه الأعلى حيث أمكن.</p>"+
-  "<div class='variant'><p>"+esc(u[0])+"</p></div>"+
-  (u[0].length>=1200?"<p class='srcnote'>النص طويل، عُرض أوله هنا.</p>":"");
+  "<div class='variant'><p>"+esc(matnOnly(u[0],u[2]))+"</p></div>";
  if(i===1)return "<h3>تخريج الحديث ودرجته</h3><ul class='tight'>"+
   srcs.map(function(s){
    return "<li>"+esc(s.book)+(s.ref?"، "+esc(s.ref):"")+
