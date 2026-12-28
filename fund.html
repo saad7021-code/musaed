@@ -43,146 +43,127 @@ footer{text-align:center;margin-top:30px;color:var(--muted)}
 footer button{border:1.5px solid var(--green);background:var(--panel);color:var(--green);border-radius:12px;padding:8px 20px;margin:4px;font-weight:700}
 .sig{margin-top:14px;font-weight:600;color:var(--ink)}
 .hidden{display:none}
+details.card summary{cursor:pointer;font-weight:700;color:var(--green);font-size:1.1rem;list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:' ▾';color:var(--gold)}
+details.card[open] summary::after{content:' ▴'}
+select,input[type=date]{padding:11px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:100%}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
+.fgrid label{color:var(--muted);font-size:.9rem;display:block}
+.bigbtn{border:0;border-radius:14px;padding:12px 28px;background:var(--green);color:#fff;font-weight:700;width:100%}
 </style></head><body>
 <div class="wrap">
 <button class="backbtn" id="backBtn">→ رجوع</button>
 <div class="hero"><h1>صندوق الاستدامة</h1><p>المحفظة والجمعيات والسداد والتقارير في مكان واحد</p></div>
 
 <nav class="tabs" id="tabs">
-<button data-s="dash" class="on">لوحة المتابعة</button>
+<button data-s="wallet" class="on">المحفظة</button>
+<button data-s="dash">لوحة المتابعة</button>
 <button data-s="assoc">الجمعيات</button>
 <button data-s="pay">السداد</button>
 <button data-s="rep">التقارير</button>
-<button data-s="more">المزيد</button>
+<button data-s="about">عن المؤسسة</button>
+<button data-s="settings">الإعدادات والبيانات</button>
 </nav>
 
-<!-- 1 لوحة المتابعة -->
-<section class="sec on" id="sec-dash">
-<div class="card"><h2>المحفظة</h2>
-<div class="grid">
+<!-- المحفظة -->
+<section class="sec on" id="sec-wallet">
+<details class="card" open><summary>المحفظة القائمة والقروض</summary>
+<div class="grid" style="margin-top:10px">
 <div class="stat"><div class="l">المحفظة القائمة</div><div class="v">244.580 مليون ريال</div></div>
 <div class="stat"><div class="l">قروض الاستدامة</div><div class="v">202</div></div>
 <div class="stat"><div class="l">قروض قائمة</div><div class="v">118</div></div>
 <div class="stat"><div class="l">قروض جديدة</div><div class="v">27</div></div>
 <div class="stat"><div class="l">الصرف الإجمالي</div><div class="v">210.67 مليون ريال</div></div>
 <div class="stat"><div class="l">صرف هذا العام</div><div class="v">86.430 مليون ريال</div></div>
-</div>
-<div class="src">المصدر: لوحة بيانات صندوق الاستدامة في نظام جنى، قراءة 2026-12-27.</div>
-</div>
-
-<div class="card"><h2>سداد اليوم</h2>
-<div class="note">من سدد اليوم وكم: تُحدّث من جنى، ولا بيانات يومية عندنا بعد. كل دخول لجنى من هنا يحدّث هذا القسم.</div>
-</div>
-
-<div class="card"><h2>المتعثرون باختصار</h2>
-<div class="grid">
-<div class="stat"><div class="l">المحفظة المعرضة للخطر PAR</div><div class="v">1.55%</div></div>
+</div><div class="src">المصدر: لوحة بيانات صندوق الاستدامة في نظام جنى، قراءة 2026-12-27.</div></details>
+<details class="card"><summary>التحصيل والمحفظة المعرضة للخطر</summary>
+<div class="grid" style="margin-top:10px">
 <div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div>
-</div>
-<div class="src">المصدر: التقرير السنوي 2026. التحصيل وPAR لا يظهران في بطاقات لوحة جنى، وأسماء المتعثرين تُسحب من جنى.</div>
-</div>
-
-<div class="card"><h2>قيد الصرف</h2>
-<div class="grid"><div class="stat"><div class="l">بانتظار المالية</div><div class="v">صفر</div></div></div>
-<div class="src">المصدر: لوحة جنى، قراءة 2026-12-27. عند من واقفة كل معاملة قيد الصرف يُحدّث من جنى.</div>
-</div>
+<div class="stat"><div class="l">PAR</div><div class="v">1.55%</div></div>
+</div><div class="src">المصدر: التقرير السنوي 2026. لا يظهران في بطاقات لوحة جنى.</div></details>
+<details class="card"><summary>قيد الصرف</summary>
+<div class="grid" style="margin-top:10px"><div class="stat"><div class="l">بانتظار المالية</div><div class="v">صفر</div></div></div>
+<div class="src">المصدر: لوحة جنى، قراءة 2026-12-27. عند من واقفة كل معاملة يُحدّث من جنى.</div></details>
 </section>
 
-<!-- 2 الجمعيات -->
+<!-- لوحة المتابعة: البيت الجامع -->
+<section class="sec" id="sec-dash">
+<div class="note">لوحة المتابعة تجمع كل شيء في مربعات: اضغط أي مربع يفتح بياناته، والمربعات توديك لقسمها الأساسي نفسه.</div>
+<div class="grid" id="dashBoxes"></div>
+<div id="dashDetail"></div>
+</section>
+
+<!-- الجمعيات -->
 <section class="sec" id="sec-assoc">
 <div class="searchbar"><input id="q" type="search" placeholder="ابحث باسم الجمعية"><button id="qBtn">بحث</button></div>
 <div class="src">البحث الآن على الجمعيات المعروفة عندنا، والقائمة الكاملة بكل الجمعيات تُسحب من جنى.</div>
 <div id="assocList"></div>
-<div class="card"><h2>المشاريع الجديدة وطلبات الاجتماع الأول 2027</h2>
+<details class="card"><summary>المشاريع الجديدة وطلبات الاجتماع الأول 2027</summary>
 <table><tr><th>الطلب</th><th>الجهة</th></tr>
-<tr><td>4</td><td>إشراقة نجران</td></tr>
-<tr><td>5</td><td>ينبع الصناعية</td></tr>
-<tr><td>6</td><td>الهدار</td></tr>
-<tr><td>7</td><td>الخبراء</td></tr></table>
-<div class="src">طلبات الاجتماع الأول لعام 2027 المرقمة 4–7، والاجتماع متوقع نهاية يناير 2027.</div>
-</div>
+<tr><td>4</td><td>إشراقة نجران</td></tr><tr><td>5</td><td>ينبع الصناعية</td></tr>
+<tr><td>6</td><td>الهدار</td></tr><tr><td>7</td><td>الخبراء</td></tr></table>
+<div class="src">طلبات الاجتماع الأول لعام 2027 المرقمة 4–7، والاجتماع متوقع نهاية يناير 2027.</div></details>
 </section>
 
-<!-- 3 السداد -->
+<!-- السداد -->
 <section class="sec" id="sec-pay">
-<div class="card"><h2>جدول السداد</h2>
-<div class="note">جدول سداد كل جمعية يُسحب من جنى، ولا جداول عندنا بعد. ابحث عن الجمعية في قسم الجمعيات، وجدولها يظهر هناك بعد السحب.</div>
-</div>
-<div class="card"><h2>السداد اليومي</h2>
-<div class="note">من سدد اليوم وكم: تُحدّث من جنى عند كل دخول، ولا بيانات يومية عندنا بعد.</div>
-</div>
-<div class="card"><h2>المتعثرون</h2>
-<div class="grid">
-<div class="stat"><div class="l">المحفظة المعرضة للخطر PAR</div><div class="v">1.55%</div></div>
-<div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div>
-</div>
-<div class="src">المصدر: التقرير السنوي 2026. أسماء المتعثرين ومبالغهم تُسحب من جنى.</div>
-</div>
-<div class="card"><h2>الترحيل وإعادة الجدولة</h2>
+<details class="card" open><summary>جدول السداد</summary>
+<div class="note">جدول سداد كل جمعية يُسحب من جنى، ولا جداول عندنا بعد. ابحث عن الجمعية في قسم الجمعيات، وجدولها يظهر هناك بعد السحب.</div></details>
+<details class="card"><summary>السداد اليومي: من سدد اليوم</summary>
+<div class="note">من سدد اليوم وكم: تُحدّث من جنى عند كل دخول، ولا بيانات يومية عندنا بعد.</div></details>
+<details class="card"><summary>المتعثرون والحالات</summary>
+<div class="grid" style="margin-top:10px">
+<div class="stat"><div class="l">PAR</div><div class="v">1.55%</div></div>
+<div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div></div>
+<div class="src">المصدر: التقرير السنوي 2026. أسماء المتعثرين وحالاتهم تُسحب من جنى.</div></details>
+<details class="card"><summary>الترحيل وإعادة الجدولة</summary>
 <table><tr><th>الجهة</th><th>الترحيل</th><th>الحالة</th></tr>
 <tr><td>لجنة التنمية الاجتماعية المحلية لأحياء الجامعيين بالمنطقة الشرقية</td><td>القسط الأخير قسمين: 175,000 ريال في 2027-06-03، و175,000 ريال في 2028-01-03</td><td>نُفذ الترحيل بنجاح</td></tr>
-<tr><td>جمعية البر بربوع العين</td><td>إعادة جدولة كل ستة أشهر لمدة 36 شهراً ابتداءً من 2027-02-01</td><td>نُفذت، مستند جنى FCTRL-2026-01977</td></tr>
-</table>
-<div class="src">المصدر: بريد العمل من عبدالرحمن الطالب، 2026-12-27.</div>
-</div>
+<tr><td>جمعية البر بربوع العين</td><td>إعادة جدولة كل ستة أشهر لمدة 36 شهراً ابتداءً من 2027-02-01</td><td>نُفذت، مستند جنى FCTRL-2026-01977</td></tr></table>
+<div class="src">المصدر: بريد العمل من عبدالرحمن الطالب، 2026-12-27.</div></details>
 </section>
 
-<!-- 4 التقارير -->
+<!-- التقارير بفلاتر -->
 <section class="sec" id="sec-rep">
-<div class="card"><h2>التقرير السنوي 2026</h2>
-<div class="grid">
-<div class="stat"><div class="l">جهات تقدمت</div><div class="v">82</div></div>
-<div class="stat"><div class="l">عُرضت</div><div class="v">49</div></div>
-<div class="stat"><div class="l">اعتمدت</div><div class="v">33</div></div>
-<div class="stat"><div class="l">قروض المعتمدة</div><div class="v">98,343,800 ريال</div></div>
+<div class="card"><h2>ابنِ تقريرك</h2>
+<div class="fgrid">
+<div><label>نوع التقرير</label><select id="repType"><option value="yearly">سنوي</option><option value="monthly">شهري</option><option value="daily">يومي</option></select></div>
+<div><label>من تاريخ</label><input type="date" id="repFrom"></div>
+<div><label>إلى تاريخ</label><input type="date" id="repTo"></div>
+<div><label>المجال</label><select id="repScope"><option value="all">الجميع</option><option value="gov">الإسناد الحكومي</option><option value="build">مشاريع البناء</option><option value="buy">الشراء</option><option value="regions">المناطق</option></select></div>
 </div>
-<div class="src">المصدر: التقرير السنوي لصندوق الاستدامة 2026.</div>
-</div>
-<div class="card"><h2>التحصيل والمحفظة المعرضة للخطر</h2>
-<div class="grid">
-<div class="stat"><div class="l">نسبة التحصيل</div><div class="v">91.4%</div></div>
-<div class="stat"><div class="l">PAR</div><div class="v">1.55%</div></div>
-</div>
-<div class="src">المصدر: التقرير السنوي 2026.</div>
-</div>
-<div class="card"><h2>الصرف</h2>
-<div class="grid">
-<div class="stat"><div class="l">صرف 2026</div><div class="v">99,000,000 ريال</div></div>
-<div class="stat"><div class="l">الصرف الإجمالي</div><div class="v">210.67 مليون ريال</div></div>
-<div class="stat"><div class="l">صرف هذا العام في جنى</div><div class="v">86.430 مليون ريال</div></div>
-</div>
-<div class="src">صرف 2026 من التقرير السنوي، والإجمالي وصرف العام من لوحة جنى قراءة 2026-12-27، وكل رقم بمصدره.</div>
-</div>
-<div class="card"><h2>الإسناد الحكومي</h2>
-<div class="grid">
-<div class="stat"><div class="l">إقراض الإسناد الحكومي</div><div class="v">15,544,800 ريال</div></div>
-<div class="stat"><div class="l">عدد الجمعيات</div><div class="v">6</div></div>
-</div>
-<div class="src">المصدر: التقرير السنوي 2026، وهو داخل صرف المؤسسة وليس محفظة خاصة.</div>
+<button class="bigbtn" id="repGo">عرض التقرير</button>
+<div id="repOut" style="margin-top:12px"></div>
 </div>
 </section>
 
-<!-- المزيد -->
-<section class="sec" id="sec-more">
-<div class="card"><h2>عن المؤسسة</h2>
+<!-- عن المؤسسة -->
+<section class="sec" id="sec-about">
+<details class="card" open><summary>عن المؤسسة والصندوق</summary>
 <p>صندوق الاستدامة المالية: تمويل المشروعات الاستثمارية للجهات غير الربحية لتحقيق استدامتها المالية، ضمن مؤسسة سليمان الراجحي للتمويل التنموي «رفد».</p>
-<div class="src">من استراتيجية رفد 2027–2030.</div>
-</div>
-<div class="card"><h2>التعريفات</h2>
-<table>
-<tr><th>المصطلح</th><th>معناه</th></tr>
+<div class="src">من استراتيجية رفد 2027–2030.</div></details>
+<details class="card"><summary>التعريفات</summary>
+<table><tr><th>المصطلح</th><th>معناه</th></tr>
 <tr><td>PAR</td><td>المحفظة المعرضة للخطر: نسبة القروض المتأخرة في السداد من إجمالي المحفظة القائمة، وكلما نزلت كان التحصيل أقوى.</td></tr>
 <tr><td>المحفظة القائمة</td><td>مجموع القروض القائمة غير المسددة بعد.</td></tr>
-<tr><td>الإسناد الحكومي</td><td>إقراض مدعوم حكومياً داخل صرف المؤسسة، وليس محفظة خاصة مستقلة.</td></tr>
-</table>
-</div>
-<div class="card"><h2>المسارات</h2>
+<tr><td>الإسناد الحكومي</td><td>إقراض مدعوم حكومياً داخل صرف المؤسسة، وليس محفظة خاصة مستقلة.</td></tr></table></details>
+<details class="card"><summary>المسارات والضوابط</summary>
 <p>ضوابط الاستدامة: القرض بحد أقصى 10 ملايين ريال، ولا يتجاوز 70% من قيمة المشروع، والسداد بحد أقصى 5 سنوات، وحوكمة الجهة لا تقل عن 70%، وقوائم مالية مدققة لآخر سنتين.</p>
-<div class="src">من ورقة اجتماع إحسان ورفد، 2026-12-28.</div>
-</div>
-<div class="card"><h2>الإعدادات والبيانات ورفع الملفات</h2>
-<div class="note">تحديث الأرقام من نظام جنى عند كل دخول، ورفع ملفات متابعة السداد هنا بعد ربطها. لا بيانات تُرفع أو تُرسل من هذه الصفحة الآن.</div>
-</div>
+<div class="src">من ورقة اجتماع إحسان ورفد، 2026-12-28.</div></details>
+</section>
+
+<!-- الإعدادات والبيانات -->
+<section class="sec" id="sec-settings">
+<details class="card" open><summary>تحديث البيانات من جنى</summary>
+<div class="note">الأرقام الحالية: لوحة جنى قراءة 2026-12-27، والتقرير السنوي 2026. كل دخول لجنى من هنا يحدّث سداد اليوم والمتعثرين وجداول السداد وقائمة الجمعيات الكاملة.</div></details>
+<details class="card"><summary>رفع الملفات</summary>
+<div class="note">رفع ملفات متابعة السداد هنا بعد ربطها. لا بيانات تُرفع أو تُرسل من هذه الصفحة الآن.</div></details>
+<details class="card"><summary>مصادر الأرقام</summary>
+<table><tr><th>الرقم</th><th>مصدره</th></tr>
+<tr><td>المحفظة والقروض والصرف وبانتظار المالية</td><td>لوحة جنى، 2026-12-27</td></tr>
+<tr><td>التحصيل وPAR والإسناد الحكومي والمعتمدة</td><td>التقرير السنوي 2026</td></tr>
+<tr><td>الترحيل وإعادة الجدولة</td><td>بريد العمل، 2026-12-27</td></tr></table></details>
 </section>
 
 <footer>
@@ -215,14 +196,43 @@ document.getElementById('qBtn').onclick=doSearch;
 document.getElementById('q').addEventListener('input',doSearch);
 document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 
-let cur='dash';
+let cur='wallet';
 function show(s){cur=s;document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+s));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));window.scrollTo(0,0);}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.s));
 
-function goHome(){if(cur!=='dash')show('dash');}
+function goHome(){if(cur!=='wallet')show('wallet');}
 document.getElementById('backBtn').onclick=goHome;
 try{history.pushState({guard:true},'');}catch(e){}
 window.addEventListener('popstate',()=>{goHome();try{history.pushState({guard:true},'');}catch(e){}});
+
+
+const DASH=[
+ {t:'المحفظة',v:'244.580 مليون ريال',go:'wallet',d:'المحفظة القائمة 244.580 مليون ريال، قروض 202 منها قائمة 118 وجديدة 27. المصدر: لوحة جنى 2026-12-27.'},
+ {t:'سداد اليوم',v:'يُحدّث من جنى',go:'pay',d:'من سدد اليوم وكم: لا بيانات يومية عندنا بعد، تُحدّث من جنى عند كل دخول.'},
+ {t:'المتعثرون',v:'PAR ‏1.55%',go:'pay',d:'المحفظة المعرضة للخطر 1.55% والتحصيل 91.4% من التقرير السنوي 2026، والأسماء تُسحب من جنى.'},
+ {t:'الترحيل',v:'ترحيلان منفذان',go:'pay',d:'لجنة الجامعيين: 175,000 في 2027-06-03 و175,000 في 2028-01-03. البر بربوع العين: إعادة جدولة من 2027-02-01.'},
+ {t:'الحالات',v:'تُسحب من جنى',go:'pay',d:'حالات الجمعيات والمتعثرين بأسمائهم تُسحب من جنى، ولا بيانات عندنا بعد.'},
+ {t:'قيد الصرف',v:'بانتظار المالية: صفر',go:'wallet',d:'بانتظار المالية صفر في لوحة جنى 2026-12-27، وعند من واقفة كل معاملة يُحدّث من جنى.'},
+ {t:'التقارير',v:'سنوي / شهري / يومي',go:'rep',d:'ابنِ تقريرك بالفلاتر: النوع والتواريخ والمجال، في قسم التقارير.'},
+ {t:'الجمعيات',v:'بحث سريع',go:'assoc',d:'ابحث باسم الجمعية في قسم الجمعيات، والقائمة الكاملة تُسحب من جنى.'},
+ {t:'جدول السداد',v:'يُسحب من جنى',go:'pay',d:'جدول سداد كل جمعية يُسحب من جنى، ولا جداول عندنا بعد.'}
+];
+const db=document.getElementById('dashBoxes');
+db.innerHTML=DASH.map((b,i)=>`<button class="stat" data-i="${i}" style="border:1px solid var(--line);cursor:pointer"><div class="l">${b.t}</div><div class="v" style="font-size:1.05rem">${b.v}</div></button>`).join('');
+db.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{const b=DASH[+btn.dataset.i];document.getElementById('dashDetail').innerHTML=`<div class="card"><h2>${b.t}</h2><p>${b.d}</p><button class="bigbtn" onclick="show('${b.go}')">افتح قسم ${b.t}</button></div>`;});
+const REPORTS=[
+ {type:'yearly',scope:'all',date:'2026-12-31',html:'<b>التقرير السنوي 2026 — الجميع:</b> تقدمت 82، عُرضت 49، اعتمدت 33 بقروض 98,343,800 ريال، صرف 99,000,000 ريال، تحصيل 91.4%، PAR ‏1.55%. المصدر: التقرير السنوي 2026.'},
+ {type:'yearly',scope:'gov',date:'2026-12-31',html:'<b>الإسناد الحكومي 2026:</b> إقراض 15,544,800 ريال لست جمعيات، داخل صرف المؤسسة لا محفظة خاصة. المصدر: التقرير السنوي 2026.'},
+ {type:'daily',scope:'all',date:'2026-12-27',html:'<b>لقطة جنى 2026-12-27:</b> محفظة قائمة 244.580 مليون ريال، قروض 202 (قائمة 118 وجديدة 27)، صرف إجمالي 210.67 مليون، صرف العام 86.430 مليون، بانتظار المالية صفر.'}
+];
+document.getElementById('repGo').onclick=()=>{
+ const t=document.getElementById('repType').value,sc=document.getElementById('repScope').value;
+ const f=document.getElementById('repFrom').value,to=document.getElementById('repTo').value;
+ const rows=REPORTS.filter(r=>(r.type===t||t==='yearly'&&r.type==='daily'&&sc==='all')&&(sc==='all'||r.scope===sc)&&(!f||r.date>=f)&&(!to||r.date<=to));
+ const out=document.getElementById('repOut');
+ if(!rows.length){out.innerHTML='<div class="note">لا بيانات متوفرة عندنا لهذا الاختيار بعد. البيانات الحالية: التقرير السنوي 2026 ولقطة جنى 2026-12-27، والشهري واليومي ومجالات البناء والشراء والمناطق تُسحب من جنى.</div>';return;}
+ out.innerHTML=rows.map(r=>`<div class="note">${r.html}</div>`).join('');
+};
 
 function pageUrl(){return location.href.split('#')[0];}
 async function copyLink(){try{await navigator.clipboard.writeText(pageUrl());document.getElementById('shareStatus').textContent='نُسخ الرابط.';}catch(e){document.getElementById('shareStatus').textContent='انسخ الرابط يدوياً: '+pageUrl();}}
