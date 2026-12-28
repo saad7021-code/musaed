@@ -124,17 +124,26 @@ select,input[type=date]{padding:11px;border:1.5px solid var(--line);border-radiu
 <div class="src">المصدر: بريد العمل من عبدالرحمن الطالب، 2026-12-27.</div></details>
 </section>
 
-<!-- التقارير بفلاتر -->
+<!-- التقارير بمنسدلات متتابعة -->
 <section class="sec" id="sec-rep">
-<div class="card"><h2>ابنِ تقريرك</h2>
+<div class="card"><h2>ابنِ تقريرك بالمنسدلات</h2>
 <div class="fgrid">
-<div><label>نوع التقرير</label><select id="repType"><option value="yearly">سنوي</option><option value="monthly">شهري</option><option value="daily">يومي</option></select></div>
-<div><label>من تاريخ</label><input type="date" id="repFrom"></div>
-<div><label>إلى تاريخ</label><input type="date" id="repTo"></div>
-<div><label>المجال</label><select id="repScope"><option value="all">الجميع</option><option value="gov">الإسناد الحكومي</option><option value="build">مشاريع البناء</option><option value="buy">الشراء</option><option value="regions">المناطق</option></select></div>
+<div><label>1) الفترة: تبغى سنة ولا شهر ولا يوم ولا فصلي؟</label>
+<select id="repPeriod"><option value="yearly">سنة</option><option value="monthly">شهر</option><option value="daily">يوم</option><option value="quarterly">فصلي (ربع سنة)</option></select></div>
+<div id="repWhenWrap"><label id="repWhenLabel">اختر السنة</label><span id="repWhen"></span></div>
+<div><label>2) النطاق: الكل ولا المناطق ولا المدن ولا جمعية وحدة؟</label>
+<select id="repRange"><option value="all">الكل</option><option value="regions">المناطق</option><option value="cities">المدن</option><option value="one">جمعية واحدة</option></select></div>
+<div id="repOneWrap" class="hidden"><label>اختر الجمعية</label><select id="repAssoc"></select></div>
+<div><label>3) نوع الجهة: الكل ولا الإسناد الحكومي ولا الجهات والشركات ولا الجمعيات؟</label>
+<select id="repEntity"><option value="all">الكل</option><option value="gov">الإسناد الحكومي</option><option value="companies">الجهات والشركات</option><option value="associations">الجمعيات</option></select></div>
+<div><label>4) المؤشر: وش تبغى في التقرير؟</label>
+<select id="repMetric"><option value="spent">المصروف</option><option value="paid">المسدد</option><option value="defaulters">المتعثرون</option><option value="late">المتأخر</option><option value="par">المحفظة المعرضة للخطر PAR</option><option value="collection">التحصيل</option></select></div>
+<div><label>5) مجال المشروع</label>
+<select id="repField"><option value="all">الكل</option><option value="build">مشاريع البناء</option><option value="buy">الشراء</option><option value="operate">التشغيل</option></select></div>
 </div>
 <button class="bigbtn" id="repGo">عرض التقرير</button>
 <div id="repOut" style="margin-top:12px"></div>
+<div class="src">البيانات الحالية عندنا: التقرير السنوي 2026 ولقطة جنى 2026-12-27. ما عداها يُسحب من جنى ولا نخترع له نتيجة.</div>
 </div>
 </section>
 
@@ -220,20 +229,47 @@ const DASH=[
 const db=document.getElementById('dashBoxes');
 db.innerHTML=DASH.map((b,i)=>`<button class="stat" data-i="${i}" style="border:1px solid var(--line);cursor:pointer"><div class="l">${b.t}</div><div class="v" style="font-size:1.05rem">${b.v}</div></button>`).join('');
 db.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{const b=DASH[+btn.dataset.i];document.getElementById('dashDetail').innerHTML=`<div class="card"><h2>${b.t}</h2><p>${b.d}</p><button class="bigbtn" onclick="show('${b.go}')">افتح قسم ${b.t}</button></div>`;});
-const REPORTS=[
- {type:'yearly',scope:'all',date:'2026-12-31',html:'<b>التقرير السنوي 2026 — الجميع:</b> تقدمت 82، عُرضت 49، اعتمدت 33 بقروض 98,343,800 ريال، صرف 99,000,000 ريال، تحصيل 91.4%، PAR ‏1.55%. المصدر: التقرير السنوي 2026.'},
- {type:'yearly',scope:'gov',date:'2026-12-31',html:'<b>الإسناد الحكومي 2026:</b> إقراض 15,544,800 ريال لست جمعيات، داخل صرف المؤسسة لا محفظة خاصة. المصدر: التقرير السنوي 2026.'},
- {type:'daily',scope:'all',date:'2026-12-27',html:'<b>لقطة جنى 2026-12-27:</b> محفظة قائمة 244.580 مليون ريال، قروض 202 (قائمة 118 وجديدة 27)، صرف إجمالي 210.67 مليون، صرف العام 86.430 مليون، بانتظار المالية صفر.'}
-];
+const repAssoc=document.getElementById('repAssoc');
+repAssoc.innerHTML=ASSOC.map(a=>`<option>${a.name}</option>`).join('');
+function repWhenRender(){
+ const p=document.getElementById('repPeriod').value, w=document.getElementById('repWhen'), l=document.getElementById('repWhenLabel');
+ if(p==='yearly'){l.textContent='اختر السنة';w.innerHTML='<select id="repYear"><option>2026</option><option>2025</option><option>2027</option></select>';}
+ else if(p==='monthly'){l.textContent='اختر الشهر';w.innerHTML='<input type="month" id="repMonth" value="2026-12">';}
+ else if(p==='daily'){l.textContent='اختر اليوم';w.innerHTML='<input type="date" id="repDay" value="2026-12-27">';}
+ else{l.textContent='اختر الربع';w.innerHTML='<select id="repQuarter"><option value="2026-Q4">الربع الرابع 2026</option><option value="2026-Q3">الربع الثالث 2026</option><option value="2026-Q2">الربع الثاني 2026</option><option value="2026-Q1">الربع الأول 2026</option></select>';}
+}
+document.getElementById('repPeriod').onchange=repWhenRender; repWhenRender();
+document.getElementById('repRange').onchange=e=>document.getElementById('repOneWrap').classList.toggle('hidden',e.target.value!=='one');
 document.getElementById('repGo').onclick=()=>{
- const t=document.getElementById('repType').value,sc=document.getElementById('repScope').value;
- const f=document.getElementById('repFrom').value,to=document.getElementById('repTo').value;
- const rows=REPORTS.filter(r=>(r.type===t||t==='yearly'&&r.type==='daily'&&sc==='all')&&(sc==='all'||r.scope===sc)&&(!f||r.date>=f)&&(!to||r.date<=to));
- const out=document.getElementById('repOut');
- if(!rows.length){out.innerHTML='<div class="note">لا بيانات متوفرة عندنا لهذا الاختيار بعد. البيانات الحالية: التقرير السنوي 2026 ولقطة جنى 2026-12-27، والشهري واليومي ومجالات البناء والشراء والمناطق تُسحب من جنى.</div>';return;}
- out.innerHTML=rows.map(r=>`<div class="note">${r.html}</div>`).join('');
+ const period=document.getElementById('repPeriod').value, range=document.getElementById('repRange').value,
+ entity=document.getElementById('repEntity').value, metric=document.getElementById('repMetric').value,
+ field=document.getElementById('repField').value, out=document.getElementById('repOut');
+ const needJana=m=>{out.innerHTML=`<div class="note">${m} يحتاج سحباً من جنى، ولا بيانات عندنا له بعد، فما نخترع له نتيجة. المتوفر الآن: التقرير السنوي 2026 ولقطة جنى 2026-12-27.</div>`;};
+ if(range==='regions'||range==='cities')return needJana('تقرير '+(range==='regions'?'المناطق':'المدن'));
+ if(field!=='all')return needJana('تقرير مجال '+(field==='build'?'مشاريع البناء':field==='buy'?'الشراء':'التشغيل'));
+ if(range==='one'){const a=ASSOC.find(x=>x.name===repAssoc.value);out.innerHTML=`<div class="note"><b>${a.name}</b> — ${a.tag}. ${a.detail}</div>`;return;}
+ if(entity==='companies')return needJana('تقرير الجهات والشركات');
+ if(metric==='defaulters'||metric==='late')return needJana('تقرير '+(metric==='defaulters'?'المتعثرين بأسمائهم':'المتأخر'));
+ if(metric==='paid')return needJana('تقرير المسدد');
+ if(period==='monthly'||period==='quarterly')return needJana('التقرير '+(period==='monthly'?'الشهري':'الفصلي'));
+ if(entity==='gov'){
+   if(metric==='spent'){out.innerHTML='<div class="note"><b>الإسناد الحكومي — المصروف 2026:</b> إقراض 15,544,800 ريال لست جمعيات، داخل صرف المؤسسة لا محفظة خاصة. المصدر: التقرير السنوي 2026.</div>';return;}
+   return needJana('هذا المؤشر للإسناد الحكومي وحده');
+ }
+ if(period==='daily'){
+   const day=(document.getElementById('repDay')||{}).value;
+   if(day!=='2026-12-27')return needJana('تقرير يوم '+day);
+   out.innerHTML='<div class="note"><b>لقطة جنى 2026-12-27:</b> محفظة قائمة 244.580 مليون ريال، قروض 202 (قائمة 118 وجديدة 27)، صرف إجمالي 210.67 مليون، صرف العام 86.430 مليون، بانتظار المالية صفر.</div>';return;
+ }
+ const year=(document.getElementById('repYear')||{}).value;
+ if(year&&year!=='2026')return needJana('تقرير سنة '+year);
+ const M={
+  spent:'<b>المصروف 2026:</b> صرف 99,000,000 ريال، واعتمدت 33 جهة بقروض 98,343,800 ريال من 82 تقدمت و49 عُرضت. المصدر: التقرير السنوي 2026.',
+  par:'<b>المحفظة المعرضة للخطر PAR ‏2026:</b> ‏1.55% من المحفظة القائمة. المصدر: التقرير السنوي 2026.',
+  collection:'<b>التحصيل 2026:</b> ‏91.4%. المصدر: التقرير السنوي 2026.'
+ };
+ out.innerHTML=`<div class="note">${M[metric]||''}</div>`;
 };
-
 function pageUrl(){return location.href.split('#')[0];}
 async function copyLink(){try{await navigator.clipboard.writeText(pageUrl());document.getElementById('shareStatus').textContent='نُسخ الرابط.';}catch(e){document.getElementById('shareStatus').textContent='انسخ الرابط يدوياً: '+pageUrl();}}
 document.getElementById('shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'صندوق الاستدامة',url:pageUrl()});}catch(e){}}else copyLink();};
