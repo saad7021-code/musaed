@@ -93,7 +93,7 @@ async function load(){
 function score(item,terms,phrase){
   const t=item.n;let s=0;
   if(phrase&&t.includes(phrase))s+=50;
-  for(const w of terms){if(t.split(' ').some(x=>x===w||x==='ال'+w||x===w.replace(/^ال/,'')))s+=20;else if(t.includes(w))s+=6;else return -1;}
+  let matched=0;for(const w of terms){if(t.split(' ').some(x=>x===w||x==='ال'+w||x===w.replace(/^ال/,''))){s+=20;matched++;}else if(t.includes(w)){s+=6;matched++;}}if(!matched)return -1;
   if(item.k==='آية')s+=30;else if(item.k==='حديث')s+=25;else if(item.k==='شعر')s+=2;
   const L=item.t.length;if(L>=60&&L<=260)s+=8;else if(L>420)s-=10;
   return s;
