@@ -475,8 +475,9 @@ window.addEventListener("popstate",function(){
 
 /* ===== فهرس الأحاديث: ست شرائح مضغوطة تُحمّل تباعاً وتُبحث فور وصولها ===== */
 var corpus=[], corpusNorm=[], shardsDone=0, corpusLoading=false, corpusFailed=false;
-var encUnits=[], encNorm=[], encDone=0, ENC_SHARDS=3, encById={};
+var encUnits=[], encNorm=[], encDone=0, ENC_SHARDS=3, encById={}, encStarted=false, shardTries={};
 function loadEnc(){
+ if(encStarted)return; encStarted=true;
  for(var i=0;i<ENC_SHARDS;i++)(function(i){
   fetch("assets/enc-"+i+".json.gz.b64").then(function(r){return r.text();}).then(function(b64){
    var bin=atob(b64.replace(/\s+/g,"")),buf=new Uint8Array(bin.length);
@@ -510,12 +511,15 @@ function loadCorpus(){
    data.units.forEach(function(u){
     corpus.push(u); corpusNorm.push(norm(u[0]+" "+(u[2]||"")));
    });
-   shardsDone++; corpusLoading=false;
+   shardsDone++; corpusLoading=false; corpusFailed=false;
    if(view==="results"&&lastQuery)collectHits(lastQuery,true);
    updateStatus();
    loadCorpus();
   }).catch(function(){
-   corpusLoading=false; corpusFailed=true; updateStatus();
+   corpusLoading=false;
+   shardTries[i]=(shardTries[i]||0)+1;
+   if(shardTries[i]<4){updateStatus();setTimeout(loadCorpus,1500*shardTries[i]);}
+   else{corpusFailed=true;updateStatus();}
   });
  };
  next(shardsDone);
@@ -584,9 +588,9 @@ function updateStatus(){
  var total=hits.length;
  var msg="وجدنا "+fmt(total)+" حديثاً عن «"+lastQuery+"» في المراجع العشرة المعتمدة وموسوعة الأحاديث النبوية، اختر حديثاً لتظهر خدماته تحته.";
  if(shardsDone<SHARDS&&!corpusFailed)
-  msg+=" جارٍ تحميل بقية الفهرس ("+fmt(shardsDone)+" من "+fmt(SHARDS)+" أجزاء) وتُضاف النتائج تباعاً دون أن تختفي الصفحة.";
+  msg+=" جارٍ تحميل بقية فهرس الكتب العشرة ("+fmt(shardsDone)+" من "+fmt(SHARDS)+" أجزاء) وتُضاف النتائج تباعاً دون أن تختفي الصفحة.";
  else if(corpusFailed)
-  msg+=" تعذّر تحميل فهرس الأحاديث كاملاً، تحقق من الاتصال ثم أعد البحث.";
+  msg+=" توقف تحميل بقية فهرس الكتب العشرة عند "+fmt(shardsDone)+" من "+fmt(SHARDS)+" أجزاء، فالنتائج أعلاه من الموسوعة وما حُمّل من الفهرس، أعد البحث لإكمال التحميل.";
  else
   msg+=" اكتمل تحميل الفهرس: "+fmt(CORPUS_RAW)+" حديثاً مستخرجاً من النسخ الرقمية للكتب العشرة، صارت "+fmt(CORPUS_UNIQUE)+" بعد حذف المكرر بين الكتب، والحديث الطويل جداً يظهر أوله في خدمة النص ومرجعه الكامل في التخريج.";
  $("resultsStatus").textContent=msg;
