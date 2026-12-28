@@ -475,6 +475,22 @@ window.addEventListener("popstate",function(){
 
 /* ===== فهرس الأحاديث: ست شرائح مضغوطة تُحمّل تباعاً وتُبحث فور وصولها ===== */
 var corpus=[], corpusNorm=[], shardsDone=0, corpusLoading=false, corpusFailed=false;
+var encUnits=[], encNorm=[], encDone=0, ENC_SHARDS=3, encById={};
+function loadEnc(){
+ for(var i=0;i<ENC_SHARDS;i++)(function(i){
+  fetch("assets/enc-"+i+".json.gz.b64").then(function(r){return r.text();}).then(function(b64){
+   var bin=atob(b64.replace(/\s+/g,"")),buf=new Uint8Array(bin.length);
+   for(var j=0;j<bin.length;j++)buf[j]=bin.charCodeAt(j);
+   var stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+   return new Response(stream).text();
+  }).then(function(txt){
+   JSON.parse(txt).units.forEach(function(u){encUnits.push(u);encNorm.push(norm(u[1]+" "+u[2]));encById[u[0]]=u;});
+   encDone++;
+   if(view==="results"&&lastQuery)collectHits(lastQuery,true);
+   updateStatus();
+  }).catch(function(){});
+ })(i);
+}
 function loadCorpus(){
  if(corpusLoading||shardsDone>=SHARDS)return;
  corpusLoading=true;
@@ -503,6 +519,7 @@ function loadCorpus(){
   });
  };
  next(shardsDone);
+ loadEnc();
 }
 $("q").addEventListener("focus",loadCorpus);
 
@@ -552,14 +569,20 @@ function collectHits(q,appendOnly){
   }
  }
  collectHits.scanned=corpus.length;
+ var encStart=collectHits.encScanned||0; if(!appendOnly)encStart=0;
+ for(var ei=encStart;ei<encUnits.length;ei++){
+  var es=matchScore(encNorm[ei],words,phrase);
+  if(es>-1)hits.push({id:"e:"+encUnits[ei][0],kind:"enc",e:encUnits[ei],score:es+500});
+ }
+ collectHits.encScanned=encUnits.length;
  hits.sort(function(a,b){return b.score-a.score;});
- renderMore(appendOnly?0:10);
+ renderMore(appendOnly?Math.max(0,10-shownCount):10);
  updateStatus();
 }
 function updateStatus(){
  if(view!=="results")return;
  var total=hits.length;
- var msg="وجدنا "+fmt(total)+" حديثاً عن «"+lastQuery+"» في المراجع العشرة المعتمدة، اختر حديثاً لتظهر خدماته تحته.";
+ var msg="وجدنا "+fmt(total)+" حديثاً عن «"+lastQuery+"» في المراجع العشرة المعتمدة وموسوعة الأحاديث النبوية، اختر حديثاً لتظهر خدماته تحته.";
  if(shardsDone<SHARDS&&!corpusFailed)
   msg+=" جارٍ تحميل بقية الفهرس ("+fmt(shardsDone)+" من "+fmt(SHARDS)+" أجزاء) وتُضاف النتائج تباعاً دون أن تختفي الصفحة.";
  else if(corpusFailed)
@@ -591,6 +614,14 @@ function cardHtml(hit){
    "<div class='meta'><span class='badge'>الراوي: "+esc(h.companion)+"</span>"+
    "<span class='badge grade'>"+esc(h.grade)+"</span>"+
    "<span class='badge'>شرحه من كتب الشرح</span></div></button>";
+ }
+ if(hit.kind==="enc"){
+  var e=hit.e;
+  return "<button type='button' class='card' data-hit='"+hit.id+"'><h3>"+esc(e[1])+"</h3>"+
+   "<p class='matn'>"+esc(snippet(e[2],lastQuery))+"</p>"+
+   "<div class='meta'><span class='badge'>موسوعة الأحاديث النبوية</span>"+
+   (e[3]?"<span class='badge'>"+esc(e[3])+"</span>":"")+
+   (e[4]?"<span class='badge grade'>"+esc(e[4])+"</span>":"")+"</div></button>";
  }
  var srcs=parseSources(hit.u),first=srcs[0]||{book:"",ref:"",grade:""};
  return "<button type='button' class='card' data-hit='"+hit.id+"'><h3>"+esc(first.book)+(first.ref?" · "+esc(first.ref):"")+"</h3>"+
@@ -627,7 +658,7 @@ function doSearch(q){
  armGuard();
  $("resultsTitle").textContent="أحاديث في «"+q+"»";
  $("resultsList").innerHTML="";
- collectHits.scanned=0;
+ collectHits.scanned=0;collectHits.encScanned=0;
  showView("results");
  setHash("#q="+encodeURIComponent(q));
  window.scrollTo(0,0);
@@ -646,7 +677,7 @@ $("searchForm").addEventListener("submit",function(e){
 
 /* ===== صفحة الحديث: الخدمات الخمس تحت الحديث المختار ===== */
 function referencesHtml(){
- return "<h3 style='margin-top:22px'>المراجع العشرة المعتمدة في هذا البرنامج</h3>"+
+ return "<h3 style='margin-top:22px'>المراجع العشرة المعتمدة وموسوعة الأحاديث النبوية في هذا البرنامج</h3>"+
   "<p class='sub'>يبحث البرنامج في أحاديث هذه الكتب كلها من نسخها الرقمية، وكل حديث يذكر مرجعه فيها برقمه. "+
   "المستخرج فعلاً من النسخ الرقمية "+fmt(CORPUS_RAW)+" حديثاً، صارت "+fmt(CORPUS_UNIQUE)+" بعد حذف المكرر بين الكتب، والحديث الطويل جداً يُعرض أوله في خدمة النص ومرجعه الكامل برقمه هنا:</p>"+
   "<div class='books' style='justify-content:flex-start;margin:10px 0'>"+
@@ -923,6 +954,7 @@ function sharhFallback(service){
   }).catch(function(){sharhFallback(service);});
   return;
  }
+ if(encFallback(service))return;
  if(currentService===service)body.innerHTML=summaryHtml(service);
 }
 function selectSharhChip(service,btn){
@@ -990,8 +1022,54 @@ function aggregateVocab(btns){
  });
 }
 function initSharh(service){
- matchTried=false;extraTried=false;
+ matchTried=false;extraTried=false;encTried=false;
  initSharhChips(service);
+}
+function encSrcNote(e){return "<p class='srcnote'>المصدر: موسوعة الأحاديث النبوية (HadeethEnc.com)، <a href='https://hadeethenc.com/ar/browse/hadith/"+e[0]+"' target='_blank' rel='noopener'>صفحة الحديث في الموسوعة</a>.</p>";}
+function encPane(i,e){
+ if(i===0)return "<h3>نص الحديث</h3><div class='variant'><p>"+esc(e[2])+"</p></div>"+encSrcNote(e);
+ if(i===1)return "<h3>تخريج الحديث ودرجته</h3>"+
+  (e[4]?"<p><span class='badge grade'>الدرجة: "+esc(e[4])+"</span></p>":"")+
+  (e[3]?"<p>"+esc(e[3])+"</p>":"")+
+  "<ul class='tight'>"+(e[8]||"").split("\n").filter(Boolean).map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>"+encSrcNote(e)+referencesHtml();
+ if(i===2)return "<h3>معنى الحديث</h3><p>"+esc(e[5])+"</p>"+encSrcNote(e);
+ if(i===3)return "<h3>أحكام الحديث وفوائده</h3>"+((e[6]||[]).length?"<ul class='tight'>"+e[6].map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>":"<p>"+esc(e[5])+"</p>")+encSrcNote(e);
+ return "<h3>مفردات الحديث</h3>"+((e[7]||[]).length?vocabTableHtml(e[7]):dictVocabHtml(e[2]))+encSrcNote(e);
+}
+var encMatchCache=null,encVocabCache=null,encTried=false;
+function loadEncMatch(){if(!encMatchCache)encMatchCache=fetchGzJson("assets/sharh/enc-match.json.gz");return encMatchCache;}
+function loadEncVocab(){if(!encVocabCache)encVocabCache=fetchGzJson("assets/sharh/enc-vocab.json.gz");return encVocabCache;}
+function dictVocabRows(text,dict){
+ var hay=" "+norm(text)+" ",rows=[],seen={};
+ Object.keys(dict).forEach(function(k){
+  if(rows.length>=12||k.length<3)return;
+  if(hay.indexOf(" "+k+" ")>-1||hay.indexOf(" ال"+k+" ")>-1){
+   if(seen[k])return;seen[k]=true;rows.push(dict[k]);
+  }
+ });
+ return rows;
+}
+function dictVocabHtml(text){
+ return "<p>جارٍ جلب مفردات الحديث من موسوعة الأحاديث النبوية…</p>";
+}
+function encFallback(service){
+ var body=$("sharhBody"); if(!body)return false;
+ if(currentDetail.kind!=="corpus"||encTried)return false;
+ encTried=true;
+ var idx=String(parseInt(currentDetail.id.slice(2),10));
+ Promise.all([loadEncMatch(),loadEncVocab()]).then(function(res){
+  if(currentService!==service)return;
+  var map=res[0],dict=res[1],eid=map[idx],e=eid?encById[eid]:null;
+  if(service===4){
+   var rows=e&&e[7]&&e[7].length?e[7]:dictVocabRows(currentDetail.u[0],dict);
+   if(rows.length){body.innerHTML=vocabTableHtml(rows.slice(0,12))+
+    "<p class='srcnote'>المصدر: موسوعة الأحاديث النبوية (HadeethEnc.com)"+(e?", <a href='https://hadeethenc.com/ar/browse/hadith/"+e[0]+"' target='_blank' rel='noopener'>صفحة الحديث في الموسوعة</a>":"")+".</p>";return;}
+  }else if(e){
+   body.innerHTML=encPane(service,e);return;
+  }
+  body.innerHTML=summaryHtml(service);
+ }).catch(function(){if(currentService===service)body.innerHTML=summaryHtml(service);});
+ return true;
 }
 function curatedPane(i,h){
  if(i===0)return "<h3>نص الحديث</h3>"+
@@ -1029,7 +1107,9 @@ function openDetail(hit,serviceIdx){
  currentDetail=hit;currentService=serviceIdx||0;
  armGuard();
  var title;
- if(hit.kind==="curated"){
+ if(hit.kind==="enc"){
+  title=hit.e[1];
+ }else if(hit.kind==="curated"){
   title=hit.h.title;
   setHash("#q="+encodeURIComponent(lastQuery)+"&h="+encodeURIComponent(hit.h.id));
  }else{
@@ -1056,8 +1136,8 @@ function selectService(i){
   t.setAttribute("aria-selected",parseInt(t.getAttribute("data-tab"),10)===i?"true":"false");
  });
  var pane=$("servicePane");
- pane.innerHTML=currentDetail.kind==="curated"?curatedPane(i,currentDetail.h):corpusPane(i,currentDetail);
- if(i===2||i===3||i===4)initSharh(i);
+ pane.innerHTML=currentDetail.kind==="enc"?encPane(i,currentDetail.e):(currentDetail.kind==="curated"?curatedPane(i,currentDetail.h):corpusPane(i,currentDetail));
+ if((i===2||i===3||i===4)&&currentDetail.kind!=="enc")initSharh(i);
 }
 
 /* استعادة البحث إن أُعيد تحميل الصفحة لأي سبب، فلا ترجع للأساسية وتضيع النتائج */
