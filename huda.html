@@ -426,7 +426,7 @@ var HADITHS=[
  bio:"أبو هريرة عبد الرحمن بن صخر الدوسي، أسلم سنة سبع من الهجرة عام خيبر ولازم النبي ﷺ، وهو أحفظ الصحابة وأكثرهم رواية للحديث، وتوفي بالمدينة سنة 57هـ.",
  explainSrc:"فتح الباري لابن حجر، وشرح النووي على مسلم"}
 ];
-var SERVICES=["نص الحديث","التخريج","معنى الحديث وكلماته","أحكام الحديث","التعريف بالصحابي الراوي"];
+var SERVICES=["نص الحديث","التخريج","معنى الحديث","أحكام الحديث","مفردات الحديث"];
 /* المراجع العشرة المعتمدة، وأعداد أحاديثها المستخرجة من نسخها الرقمية فعلاً */
 var BOOKS=["صحيح البخاري","صحيح مسلم","سنن أبي داود","جامع الترمذي","سنن النسائي","سنن ابن ماجه",
  "موطأ مالك","مسند أحمد","صحيح الجامع الصغير للألباني","المستدرك على الصحيحين للحاكم"];
@@ -651,7 +651,7 @@ function referencesHtml(){
   "المستخرج فعلاً من النسخ الرقمية "+fmt(CORPUS_RAW)+" حديثاً، صارت "+fmt(CORPUS_UNIQUE)+" بعد حذف المكرر بين الكتب، والحديث الطويل جداً يُعرض أوله في خدمة النص ومرجعه الكامل برقمه هنا:</p>"+
   "<div class='books' style='justify-content:flex-start;margin:10px 0'>"+
   BOOKS.map(function(b,i){return "<span><b>"+esc(b)+"</b> · "+fmt(BOOK_RAW[i])+" حديثاً</span>";}).join("")+"</div>"+
-  "<p class='sub'>وشرح الحديث ومعناه وأحكامه من كتب الشرح المسماة لكل كتاب: فتح الباري وعمدة القاري لصحيح البخاري، والمنهاج والمفهم لصحيح مسلم، وعون المعبود ومعالم السنن وبذل المجهود لسنن أبي داود، وتحفة الأحوذي لجامع الترمذي، وزهر الربى للسيوطي وحاشية السندي لسنن النسائي، وحاشية السندي ومصباح الزجاجة ومشارق الأنوار الوهاجة لسنن ابن ماجه، والتمهيد والاستذكار لموطأ مالك، ويُستعان أيضاً بالتنوير شرح الجامع الصغير للصنعاني ومرعاة المفاتيح شرح مشكاة المصابيح للمباركفوري عند مطابقة متن الحديث مطابقة موثوقة. اختر كتاب الشرح في خدمة المعنى أو الأحكام فتظهر مادة الحديث منه مختصرة بلا أسانيد ولا مكرر، ومصدر كل مادة وموضعها مذكوران معها. ولم تُربط عارضة الأحوذي لابن العربي على الترمذي وذخيرة العقبى للإتيوبي على النسائي لتعذر نسخة رقمية موثوقة قابلة للربط برقم الحديث، ومشارق الأنوار الوهاجة شرح لم يكتمل فمادته عند أوائل ابن ماجه فقط. والتعريف بالراوي من الإصابة في تمييز الصحابة لابن حجر وسير أعلام النبلاء للذهبي عند ثبوت مطابقة اسمه بترجمته. وإن لم يصل الحديثَ شرحٌ منقول بعد مطابقة رواياته في الكتب المشروحة وشروح الجامع والمشكاة، عُرضت خلاصة معنى مستفادة من نص الحديث نفسه وموسومة بأنها ليست نقلاً من كتاب شرح، حتى لا يبقى فراغ ولا يُنسب كلام لغير قائله.</p>";
+  "<p class='sub'>وشرح الحديث ومعناه وأحكامه من كتب الشرح المسماة لكل كتاب: فتح الباري وعمدة القاري لصحيح البخاري، والمنهاج والمفهم لصحيح مسلم، وعون المعبود ومعالم السنن وبذل المجهود لسنن أبي داود، وتحفة الأحوذي لجامع الترمذي، وزهر الربى للسيوطي وحاشية السندي لسنن النسائي، وحاشية السندي ومصباح الزجاجة ومشارق الأنوار الوهاجة لسنن ابن ماجه، والتمهيد والاستذكار لموطأ مالك، ويُستعان أيضاً بالتنوير شرح الجامع الصغير للصنعاني ومرعاة المفاتيح شرح مشكاة المصابيح للمباركفوري عند مطابقة متن الحديث مطابقة موثوقة. اختر كتاب الشرح في خدمة المعنى أو الأحكام أو مفردات الحديث فتظهر مادة الحديث منه مختصرة بلا أسانيد ولا مكرر، ومصدر كل مادة وموضعها مذكوران معها. ولم تُربط عارضة الأحوذي لابن العربي على الترمذي وذخيرة العقبى للإتيوبي على النسائي لتعذر نسخة رقمية موثوقة قابلة للربط برقم الحديث، ومشارق الأنوار الوهاجة شرح لم يكتمل فمادته عند أوائل ابن ماجه فقط. وإن لم يصل الحديثَ شرحٌ منقول بعد مطابقة رواياته في الكتب المشروحة وشروح الجامع والمشكاة، عُرضت خلاصة معنى مستفادة من نص الحديث نفسه وموسومة بأنها ليست نقلاً من كتاب شرح، حتى لا يبقى فراغ ولا يُنسب كلام لغير قائله.</p>";
 }
 /* ===== كتب الشرح المسماة لكل كتاب، يختار القارئ كتاب الشرح فتظهر مادة الحديث منه ===== */
 var SHARHS={
@@ -671,7 +671,7 @@ var SHARHS={
  6:[{id:"tamhid",title:"التمهيد لما في الموطأ من المعاني والأسانيد",author:"ابن عبد البر"},
     {id:"istidhkar",title:"الاستذكار الجامع لمذاهب فقهاء الأمصار",author:"ابن عبد البر"}]
 };
-var sharhCache={},matchCache=null,extraMatchCache=null,tarajimCache=null,narratorCardsCache=null,matchedNarrator="",matchTried=false,extraTried=false;
+var sharhCache={},matchCache=null,extraMatchCache=null,matchTried=false,extraTried=false;
 var EXTRA_SHARHS={
  tanwir:{title:"التنوير شرح الجامع الصغير",author:"محمد بن إسماعيل الصنعاني"},
  miraat:{title:"مرعاة المفاتيح شرح مشكاة المصابيح",author:"عبيد الله المباركفوري"},
@@ -702,25 +702,6 @@ function loadMatch(){
 function loadExtraMatch(){
  if(!extraMatchCache)extraMatchCache=fetchGzJson("assets/sharh/extra-match.json.gz");
  return extraMatchCache;
-}
-function loadTarajim(){
- if(!tarajimCache)tarajimCache=fetchGzJson("assets/sharh/tarajim.json.gz");
- return tarajimCache;
-}
-var narratorResolveCache=null;
-function loadNarratorResolve(){
- if(!narratorResolveCache){
-  narratorResolveCache=fetchGzJson("assets/sharh/narrator-resolve.json.gz");
-  narratorResolveCache.catch(function(){narratorResolveCache=null;});
- }
- return narratorResolveCache;
-}
-function loadNarratorCards(){
- if(!narratorCardsCache){
-  narratorCardsCache=fetchGzJson("assets/sharh/narrator-cards.json.gz");
-  narratorCardsCache.catch(function(){narratorCardsCache=null;});
- }
- return narratorCardsCache;
 }
 function curatedOccs(h){
  var aliases=[[0,"صحيح البخاري"],[1,"صحيح مسلم"],[2,"سنن أبي داود"],[3,"جامع الترمذي"],
@@ -764,51 +745,11 @@ function extraChipsHtml(entry){
   "<small>"+esc(sh.author)+" · عند شرح الحديث رقم "+fmt(parseInt(entry[1],10))+"، طابقنا متنه برواية هذا الحديث</small></button>";
 }
 function sharhBoxHtml(service){
- return "<p class='sub' id='sharhIntro'>اختر كتاب الشرح، تظهر مادة هذا الحديث منه مختصرة بلا أسانيد ولا مكرر:</p>"+
+ return "<p class='sub' id='sharhIntro'>"+(service===4?
+  "الكلمات الصعبة في الحديث ومعناها كما شرحها الشارح، في جدول الكلمة ومعناها فقط. اختر كتاب الشرح:":
+  "اختر كتاب الشرح، تظهر مادة هذا الحديث منه مختصرة بلا أسانيد ولا مكرر:")+"</p>"+
   "<div class='sharhchips' id='sharhChips'>"+chipsHtml(hitOccs(),false)+"</div>"+
   "<div class='sharhbody' id='sharhBody' role='status'><p>جارٍ جلب الشرح…</p></div>";
-}
-function isProphetName(name){
- var s=norm(name).replace(/صلي الله عليه وسلم/g,"").replace(/\s+/g," ").trim();
- return s==="النبي"||s==="رسول الله"||s.indexOf("النبي ")===0||s.indexOf("رسول الله ")===0;
-}
-function narratorName(){
- if(currentDetail.kind==="curated")return currentDetail.h.companion;
- var n=currentDetail.u[2]||"";
- if(isProphetName(n))n="";
- if(!n&&matchedNarrator&&!isProphetName(matchedNarrator))n=matchedNarrator;
- return n;
-}
-/* استخراج الصحابي من صدر السند بأنماط آمنة فقط، ولا يُقبل إلا اسم له بطاقة مربوطة.
-   لا يُسمى النبي ﷺ راوياً أبداً؛ وإن تعذر الاستخراج فعبارة صادقة بلا نسبة. */
-function extractCompanion(map){
- if(!map||currentDetail.kind!=="corpus")return "";
- var head=(currentDetail.u[0]||"").slice(0,400);
- var q=head.length;
- ['"',"«"].forEach(function(ch){var p=head.indexOf(ch);if(p>=0&&p<q)q=p;});
- var pats=[
-  /عن\s+([^،.؛:«»"]{2,40}?)\s+(?:رضى الله عنه|رضي الله عنه|رضى الله عنها|رضي الله عنها)\s*،?\s*(?:قال|قالت|يقول|تقول|أن|انه|أنها|عن النبي|عن رسول الله)\b/g,
-  /عن\s+([^،.؛:«»"]{2,40}?)\s*،?\s*(?:قال\s+قال\s+رسول الله|قالت\s+قال\s+رسول الله|عن النبي|عن رسول الله|أن النبي|أن رسول الله|انه سمع رسول الله|أنه سمع النبي)\b/g,
-  /(?:سمعت|سمع)\s+([^،.؛:«»"]{2,40}?)\s+(?:عن النبي|عن رسول الله|يقول\s+قال\s+رسول الله|يقول\s+سمعت\s+رسول الله)\b/g,
-  /(?:قال|قالت)\s+([^،.؛:«»"]{2,40}?)\s+(?:سمعت\s+رسول الله|سمعت\s+النبي)\b/g,
-  /عن\s+([^،.؛:«»"]{2,40}?)\s+(?:انه|أنه|انها|أنها)\s+(?:سمع|سمعت)\s+(?:رسول الله|النبي)\b/g
- ];
- var cands=[];
- pats.forEach(function(pat){
-  var m;pat.lastIndex=0;
-  while((m=pat.exec(head))!==null){
-   if(m.index<q&&m.index<300)cands.push([m.index,m[1]]);
-  }
- });
- cands.sort(function(a,b){return a[0]-b[0];});
- for(var i=cands.length-1;i>=0;i--){
-  var c=cands[i][1];
-  if(isProphetName(c))continue;
-  var keys=narratorKeys(c);
-  for(var j=0;j<keys.length;j++)
-   if(Object.prototype.hasOwnProperty.call(map,keys[j]))return c;
- }
- return "";
 }
 var RULING_WORDS=["يجوز","يجب","يحرم","يستحب","يكره","فرض","واجب","سنة","اختلف","ذهب","الجمهور","فيه دليل","يدل على","يستفاد","فوائد","فائدة","الأحكام","حكم","شرط","ركن","يبطل","يصح","لا يصح","أجمع","إجماع","الراجح","المذهب","أهل العلم","قال مالك","قال الشافعي","قال أبو حنيفة"];
 function filterSharh(text,service){
@@ -835,6 +776,80 @@ function filterSharh(text,service){
  for(var j=0;j<out.length;j+=3)paras.push("<p>"+esc(out.slice(j,j+3).join(". "))+".</p>");
  return paras.join("");
 }
+
+/* مفردات الحديث: استخراج محافظ من كلام الشارح نفسه حيث شرح مفردة بعينها،
+   ولا تُقبل كلمة إلا إذا وردت في نص الحديث، ولا معنى مخترعاً. */
+function cleanVocabWord(w){
+ return (w||"").replace(/[()«»"“”]/g,"").replace(/\s+/g," ").trim();
+}
+function cleanVocabMeaning(m){
+ m=(m||"").replace(/\s+/g," ").trim().replace(/^[،:؛\-–—\s]+/,"");
+ var cut=m.search(/\s+(?:قوله|قال\s+بعضهم|وقال\s+غيره|وفي\s+رواية|وجه\s+الرفع|انتهى|قال\s+في|\[باب|حدثنا|أخبرنا)\b|\s+\(/);
+ if(cut>10)m=m.slice(0,cut);
+ return m.replace(/[،؛\s]+$/,"").trim();
+}
+function extractVocab(text){
+ var hadith=currentDetail.kind==="curated"?
+  currentDetail.h.texts.map(function(t){return t[1];}).join(" "):(currentDetail.u[0]||"");
+ var hay=norm(hadith);
+ function inHadith(w){
+  var nw=norm(w); if(!nw)return false;
+  if(hay.indexOf(nw)>-1)return true;
+  var bare=nw.replace(/^ال/,"");
+  return bare.length>2&&hay.indexOf(bare)>-1;
+ }
+ var out=[],seen={};
+ function add(word,meaning){
+  word=cleanVocabWord(word).replace(/^و(?=[\u0600-\u06FF]{3,})/,"");
+  meaning=cleanVocabMeaning(meaning);
+  if(/حدثنا|أخبرنا|\[باب/.test(meaning))return;
+  if(!word||word.split(" ").length>4||word.length>40)return;
+  if(!meaning||meaning.length<4||meaning.length>180)return;
+  if(!inHadith(word))return;
+  if(norm(meaning)===norm(word))return;
+  var k=norm(word); if(seen[k])return; seen[k]=true;
+  out.push([word,meaning]);
+ }
+ var t=(text||"").replace(/\s+/g," ");
+ var m;
+ var pats=[
+  /قوله[:：]?\s*[\(«"]([^\)»"]{2,40})[\)»"]\s*[،,]?\s*(?:أي|يعني|المراد به|المراد بها|معناه|معناها)[:：]?\s*([^.]{4,220})/g,
+  /[\(«"]([^\)»"]{2,40})[\)»"]\s*[،,]?\s*(?:أي|يعني|المراد به|المراد بها|معناه|معناها)[:：]?\s*([^.]{4,220})/g,
+  /(?:^|[.؛،]\s*)([\u0600-\u06FF]{2,20}(?:\s+[\u0600-\u06FF]{2,20}){0,2})\s*[:：]\s*(?:أي|يعني)\s+([^.]{4,220})/g,
+  /(?:^|[.؛،]\s*)([\u0600-\u06FF]{2,20}(?:\s+[\u0600-\u06FF]{2,20}){0,2})\s+(?:معناه|معناها|المراد به|المراد بها)\s+([^.]{4,220})/g
+ ];
+ pats.forEach(function(pat){
+  pat.lastIndex=0;
+  while((m=pat.exec(t))!==null&&out.length<12)add(m[1],m[2]);
+ });
+ var pats2=[
+  /(?:وأما|أما)\s+([\u0600-\u06FF]{2,20}(?:\s+[\u0600-\u06FF]{2,20}){0,2})\s+فمعناه\s+([^.]{4,220})/g,
+  /([\u0600-\u06FF]{2,20}(?:\s+[\u0600-\u06FF]{2,20}){0,2})\s+قال\s+[\u0600-\u06FF]+\s+معناه\s+([^.]{4,220})/g,
+  /[\(«"]([^\)»"]{2,40})[\)»"]\s+من\s+[^.]{0,60}?بمعنى\s+([^.]{4,220})/g,
+  /قوله[:：]?\s*[\(«"]([^\)»"]{2,40})[\)»"]\s+([^.]{4,160})/g,
+  /(?:فإن|إن)\s+([\u0600-\u06FF]{2,20})\s+هنا\s+([^.]{3,120})/g,
+  /(?:^|[.؛،:]\s*)([\u0600-\u06FF]{2,20})\s+(تصغير\s+[^.]{3,100})/g
+ ];
+ pats2.forEach(function(pat){
+  pat.lastIndex=0;
+  while((m=pat.exec(t))!==null&&out.length<12){
+   var w=m[1].replace(/^و(?=[\u0600-\u06FF]{3,})/,"");
+   add(w,m[2]);
+  }
+ });
+ /* صيغة: قوله: (عبارة فيها الكلمة) ، الكلمة ستون صاعاً... */
+ if(out.length<12){
+  var pat2=/قوله[:：]?\s*[\(«"]([^\)»"]{2,60})[\)»"]\s*[،,]\s*([\u0600-\u06FF]{2,20})\s+([^.]{4,160})/g;
+  while((m=pat2.exec(t))!==null&&out.length<12){
+   if(norm(m[1]).indexOf(norm(m[2]).replace(/^ال/,""))>-1)add(m[2],m[2]+" "+m[3]);
+  }
+ }
+ return out.slice(0,12);
+}
+function vocabTableHtml(rows){
+ return "<table class='vocab'><tr><th>الكلمة</th><th>معناها</th></tr>"+
+  rows.map(function(v){return "<tr><td>"+esc(v[0])+"</td><td>"+esc(v[1])+"</td></tr>";}).join("")+"</table>";
+}
 function renderSharh(service,text,btn){
  if(currentService!==service)return;
  var body=$("sharhBody"); if(!body)return;
@@ -842,154 +857,32 @@ function renderSharh(service,text,btn){
   "الحديث رقم "+fmt(parseInt(btn.getAttribute("data-num"),10))+" فيه، وطابقنا متنه برواية هذا الحديث مطابقة موثوقة":
   (btn.getAttribute("data-matched")==="1"?"رواية هذا الحديث في ":"حديث ")+
   esc(btn.getAttribute("data-book"))+" رقم "+fmt(parseInt(btn.getAttribute("data-num"),10));
+ if(service===4){
+  var rows=extractVocab(text);
+  if(!rows.length)return false;
+  body.innerHTML=vocabTableHtml(rows)+
+   "<p class='srcnote'>المصدر: "+esc(btn.getAttribute("data-title"))+" — "+
+   esc(btn.getAttribute("data-author"))+"، عند شرح "+where+
+   ". الكلمة ومعناها من كلام الشارح كما وردا، دون زيادة.</p>";
+  return true;
+ }
  body.innerHTML=filterSharh(text,service)+
   "<p class='srcnote'>المصدر: "+esc(btn.getAttribute("data-title"))+" — "+
   esc(btn.getAttribute("data-author"))+"، عند شرح "+where+
   ". مختصر من كلام الشارح في شرح الحديث، حُذفت منه الأسانيد والمكرر.</p>";
+ return true;
 }
 function summaryHtml(service){
+ if(service===4){
+  return "<p><b>مفردات الحديث</b></p>"+
+   "<p>لم يثبت في كتب الشرح المربوطة لهذا الحديث شرح مفردة بعينها يصلح للجدول، فلم نضع معنى من عندنا؛ وتظهر المفردات هنا متى ورد شرحها في كتاب شرح مربوط.</p>";
+ }
  if(service===3){
   return "<p><b>أحكام الحديث</b></p>"+
    "<p>لم يصل هذا الحديث شرح منقول من كتب الشرح المربوطة بعد مطابقة رواياته، فلا نستنبط هنا حكماً من عندنا؛ فالأحكام تؤخذ من كلام الشراح عند وصول شرح منقول لهذا الحديث.</p>";
  }
  return "<p><b>معنى الحديث</b></p>"+
   "<p>لم يصل هذا الحديث شرح منقول من كتب الشرح المربوطة بعد مطابقة رواياته، فلا ننسب هنا كلاماً لغير قائله؛ ويظهر شرحه المنقول هنا متى رُبط بكتاب شرح.</p>";
-}
-function narratorAlias(name){
- var s=norm(name).replace(/رضي الله عنه|رضي الله عنها/g,"").replace(/\s+/g," ").trim();
- s=s.replace(/ابي /g,"ابو ").replace(/ابا /g,"ابو ");
- if(s.indexOf("عايشه")===0)return "عايشه";
- if(s==="بلال بن رباح")return "بلال";
- if(s==="علي بن ابو طالب")return "علي";
- if(s==="ابو ذر الغفاري")return "ابو ذر";
- if(s==="انس")return "انس بن مالك";
- if(s==="ابو بكر الصديق")return "ابو بكر";
- if(s==="عمر الفاروق")return "عمر بن الخطاب";
- return s;
-}
-function tarajimParas(text){
- var parts=(text||"").split(". ").map(function(x){return x.replace(/\.$/,"").trim();})
-  .filter(function(x){return x.length>20;});
- if(!parts.length)return "<p>"+esc(text||"")+"</p>";
- var paras=[];
- for(var i=0;i<parts.length;i+=3)paras.push("<p>"+esc(parts.slice(i,i+3).join(". "))+".</p>");
- return paras.join("");
-}
-function narratorPaneHtml(){
- return "<div class='narrator-card' id='narratorCard' role='status'><p>جارٍ جلب ترجمة الراوي…</p></div>";
-}
-function narratorKeys(name){
- var keys=[],seen={};
- [narratorAlias(name),norm(name),name].forEach(function(k){
-  if(k&&!seen[k]){seen[k]=true;keys.push(k);}
- });
- return keys;
-}
-function findNarratorEntry(map,names){
- if(!map||typeof map!=="object")return null;
- for(var i=0;i<names.length;i++){
-  var keys=narratorKeys(names[i]);
-  for(var j=0;j<keys.length;j++)
-   if(Object.prototype.hasOwnProperty.call(map,keys[j]))return map[keys[j]];
- }
- return null;
-}
-function setNarratorHtml(html){
- var box=$("narratorCard"); if(box)box.innerHTML=html;
-}
-function renderNarratorCard(card,fallbackName){
- var refs=[];
- if(card.isaba)refs.push("الإصابة في تمييز الصحابة: "+card.isaba);
- if(card.siyar)refs.push("سير أعلام النبلاء: "+card.siyar);
- if(card.isticab)refs.push("الاستيعاب في معرفة الأصحاب: "+card.isticab);
- if(card.usd)refs.push("أسد الغابة في معرفة الصحابة: "+card.usd);
- if(card.tabaqat)refs.push("الطبقات الكبرى: "+card.tabaqat);
- if(card.wafayat)refs.push("وفيات الأعيان: "+card.wafayat);
- var rows=(Array.isArray(card.fields)?card.fields:[]).map(function(f){
-  var title=Array.isArray(f)?f[0]:f.title;
-  var text=Array.isArray(f)?f[1]:f.text;
-  var src=Array.isArray(f)?f[2]:f.source;
-  if(!title&&!text)return "";
-  return "<tr><th>"+esc(title||"")+"</th><td>"+esc(text||"")+
-   (src?"<small class='field-src'>المصدر: "+esc(src)+"</small>":"")+"</td></tr>";
- }).join("");
- setNarratorHtml("<h4 class='narrator-name'>"+esc(card.name||fallbackName||"")+"</h4>"+
-  (refs.length?"<p class='narrator-refs'>"+esc(refs.join(" · "))+"</p>":"")+
-  (rows?"<table class='narrator-fields'>"+rows+"</table>":
-   "<p>لم تُربط الترجمة بعد من كتب تراجم الصحابة المربوطة.</p>"));
-}
-function renderTarajimCard(entry,name){
- /* احتياط عند غياب ملف بطاقات الراوي: مادة tarajim القديمة بشكل بطاقة */
- var rows="";
- if(entry[1])rows+="<tr><th>من الإصابة في تمييز الصحابة</th><td>"+tarajimParas(entry[1])+
-  "<small class='field-src'>المصدر: الإصابة في تمييز الصحابة لابن حجر العسقلاني"+
-  (entry[2]?"، "+esc(entry[2]):"")+". مختصر من الترجمة.</small></td></tr>";
- if(entry[3])rows+="<tr><th>من سير أعلام النبلاء</th><td>"+tarajimParas(entry[3])+
-  "<small class='field-src'>المصدر: سير أعلام النبلاء لشمس الدين الذهبي"+
-  (entry[4]?"، "+esc(entry[4]):"")+". مختصر من الترجمة.</small></td></tr>";
- setNarratorHtml("<h4 class='narrator-name'>"+esc(name||entry[0]||"")+"</h4>"+
-  "<table class='narrator-fields'>"+rows+"</table>");
-}
-function renderNarratorMissing(name){
- if(!name||isProphetName(name)){
-  setNarratorHtml("<h4 class='narrator-name'>راوي هذه الرواية</h4>"+
-   "<p>لم يُستخرج اسم الصحابي الراوي من سند هذا الحديث بعد، فلم تُربط له ترجمة من كتب تراجم الصحابة المربوطة.</p>");
-  return;
- }
- setNarratorHtml("<h4 class='narrator-name'>"+esc(name)+"</h4>"+
-  "<p>لم تُربط الترجمة بعد من الإصابة في تمييز الصحابة وسير أعلام النبلاء.</p>");
-}
-function initNarrator(){
- var token=detailToken;
- var fresh=function(){return token===detailToken&&currentService===4;};
- var start=function(){
-  if(!fresh())return;
-  var names=[narratorName(),matchedNarrator].filter(function(n,i,a){
-   return n&&!isProphetName(n)&&a.indexOf(n)===i;});
-  loadNarratorCards().then(function(map){
-   if(!fresh())return;
-   var card=names.length?findNarratorEntry(map,names):null;
-   if(card&&typeof card==="object"&&!Array.isArray(card)&&(card.name||card.fields)){
-    renderNarratorCard(card,names[0]);return;
-   }
-   var extracted=extractCompanion(map);
-   if(extracted){
-    var ecard=findNarratorEntry(map,[extracted]);
-    if(ecard&&typeof ecard==="object"&&!Array.isArray(ecard)&&(ecard.name||ecard.fields)){
-     renderNarratorCard(ecard,extracted);return;
-    }
-   }
-   if(currentDetail.kind==="corpus"){
-    var ridx=String(parseInt(currentDetail.id.slice(2),10));
-    loadNarratorResolve().then(function(rmap){
-     if(!fresh())return;
-     var rkey=rmap&&rmap[ridx];
-     var rcard=rkey?findNarratorEntry(map,[rkey]):null;
-     if(rcard&&typeof rcard==="object"&&!Array.isArray(rcard)&&(rcard.name||rcard.fields)){
-      renderNarratorCard(rcard,rkey);return;
-     }
-     renderNarratorMissing(names[0]||"");
-    }).catch(function(){if(fresh())renderNarratorMissing(names[0]||"");});
-    return;
-   }
-   renderNarratorMissing(names[0]||"");
-  }).catch(function(){
-   if(!fresh())return;
-   loadTarajim().then(function(map){
-    if(!fresh())return;
-    var entry=findNarratorEntry(map,names);
-    if(Array.isArray(entry)&&(entry[1]||entry[3]))renderTarajimCard(entry,names[0]);
-    else renderNarratorMissing(names[0]);
-   }).catch(function(){if(fresh())renderNarratorMissing(names[0]);});
-  });
- };
- if(currentDetail.kind==="corpus"&&(!currentDetail.u[2]||isProphetName(currentDetail.u[2]))){
-  var idx=String(parseInt(currentDetail.id.slice(2),10));
-  loadMatch().then(function(map){
-   if(map[idx]&&map[idx][2])matchedNarrator=map[idx][2];
-   start();
-  }).catch(start);
- }else start();
 }
 function sharhFallback(service){
  var body=$("sharhBody"); if(!body)return;
@@ -1000,7 +893,7 @@ function sharhFallback(service){
    if(currentService!==service)return;
    var e=map[idx];
    if(e){
-    matchedNarrator=e[2]||matchedNarrator;
+    
     var occ=[{bookIdx:e[0],book:BOOKS[e[0]],num:String(e[1]),
      key:(e[0]===1?"s"+e[1]+"|"+e[1]:String(e[1]))}];
     var chips=$("sharhChips");
@@ -1043,7 +936,7 @@ function selectSharhChip(service,btn){
   if(currentService!==service)return;
   var keys=btn.getAttribute("data-key").split("|"),text=null;
   for(var ki=0;ki<keys.length;ki++)if(data[keys[ki]]){text=data[keys[ki]];break;}
-  if(text){renderSharh(service,text,btn);return;}
+  if(text&&renderSharh(service,text,btn))return;
   btn.hidden=true;
   var next=null;
   chips.querySelectorAll("button").forEach(function(b){if(!next&&!b.hidden&&b!==btn)next=b;});
@@ -1063,11 +956,41 @@ function initSharhChips(service){
  var chips=$("sharhChips"); if(!chips)return;
  var btns=chips.querySelectorAll("button");
  btns.forEach(function(b){b.onclick=function(){selectSharhChip(service,b);};});
+ if(service===4&&btns.length){aggregateVocab(btns);return;}
  if(btns.length)selectSharhChip(service,btns[0]);
  else sharhFallback(service);
 }
+/* مفردات الحديث تُجمع من كل كتب الشرح المربوطة لهذا الحديث، لا من أول كتاب فقط */
+function aggregateVocab(btns){
+ var body=$("sharhBody"); if(!body)return;
+ var jobs=[];
+ btns.forEach(function(b){
+  jobs.push(loadSharhShard(b.getAttribute("data-sharh"),b.getAttribute("data-num"))
+   .then(function(data){
+    var keys=b.getAttribute("data-key").split("|"),text=null;
+    for(var ki=0;ki<keys.length;ki++)if(data[keys[ki]]){text=data[keys[ki]];break;}
+    return {btn:b,rows:text?extractVocab(text):[]};
+   }).catch(function(){return {btn:b,rows:[]};}));
+ });
+ Promise.all(jobs).then(function(results){
+  if(currentService!==4)return;
+  var seen={},rows=[],sources=[];
+  results.forEach(function(r){
+   var used=false;
+   r.rows.forEach(function(row){
+    var k=norm(row[0]); if(seen[k])return; seen[k]=true;
+    rows.push(row); used=true;
+   });
+   if(used)sources.push(r.btn.getAttribute("data-title"));
+  });
+  if(!rows.length){sharhFallback(4);return;}
+  body.innerHTML=vocabTableHtml(rows.slice(0,12))+
+   "<p class='srcnote'>المصدر: "+esc(sources.join("، "))+
+   ". الكلمة ومعناها من كلام الشراح كما وردا، دون زيادة.</p>";
+ });
+}
 function initSharh(service){
- matchedNarrator="";matchTried=false;extraTried=false;
+ matchTried=false;extraTried=false;
  initSharhChips(service);
 }
 function curatedPane(i,h){
@@ -1076,15 +999,14 @@ function curatedPane(i,h){
  if(i===1)return "<h3>تخريج الحديث ودرجته</h3>"+
   "<p><span class='badge grade'>الدرجة: "+esc(h.grade)+"</span></p><ul class='tight'>"+
   h.takhrij.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>"+referencesHtml();
- if(i===2)return "<h3>معنى الحديث ومعنى كلماته</h3>"+sharhBoxHtml(2)+
-  "<h3 style='margin-top:20px'>معنى كلماته</h3>"+
-  "<table class='vocab'>"+h.vocab.map(function(v){return "<tr><td>"+esc(v[0])+"</td><td>"+esc(v[1])+"</td></tr>";}).join("")+"</table>"+
+ if(i===2)return "<h3>معنى الحديث</h3>"+sharhBoxHtml(2)+
   "<p class='srcnote'>معنى الحديث ملخص من كلام الشراح في: "+esc(h.explainSrc)+".</p>";
  if(i===3)return "<h3>أحكام الحديث الفقهية والتربوية والدينية</h3>"+sharhBoxHtml(3)+
   "<h3 style='margin-top:20px'>فوائد مجموعة من الشراح</h3><ul class='tight'>"+
   h.rulings.map(function(r){return "<li>"+esc(r)+"</li>";}).join("")+"</ul>"+
   "<p class='srcnote'>ملخص من فوائد الحديث في: "+esc(h.explainSrc)+".</p>";
- return "<h3>التعريف بالصحابي الراوي</h3>"+narratorPaneHtml();
+ return "<h3>مفردات الحديث</h3>"+vocabTableHtml(h.vocab)+
+  "<p class='srcnote'>الكلمة ومعناها من كلام الشراح في: "+esc(h.explainSrc)+".</p>";
 }
 function corpusPane(i,hit){
  var u=hit.u,srcs=parseSources(u),first=srcs[0]||{book:"",ref:"",grade:""};
@@ -1097,9 +1019,9 @@ function corpusPane(i,hit){
    return "<li>"+esc(s.book)+(s.ref?"، "+esc(s.ref):"")+
     (s.grade?" — <b>"+esc(s.grade)+"</b>":" — درجته غير مذكورة في النسخة الرقمية فلا نحكم عليه هنا")+"</li>";
   }).join("")+"</ul>"+referencesHtml();
- if(i===2)return "<h3>معنى الحديث وكلماته</h3>"+sharhBoxHtml(2);
+ if(i===2)return "<h3>معنى الحديث</h3>"+sharhBoxHtml(2);
  if(i===3)return "<h3>أحكام الحديث</h3>"+sharhBoxHtml(3);
- return "<h3>التعريف بالصحابي الراوي</h3>"+narratorPaneHtml();
+ return "<h3>مفردات الحديث</h3>"+sharhBoxHtml(4);
 }
 function openDetail(hit,serviceIdx){
  if(!hit)return;
@@ -1135,8 +1057,7 @@ function selectService(i){
  });
  var pane=$("servicePane");
  pane.innerHTML=currentDetail.kind==="curated"?curatedPane(i,currentDetail.h):corpusPane(i,currentDetail);
- if(i===2||i===3)initSharh(i);
- else if(i===4)initNarrator();
+ if(i===2||i===3||i===4)initSharh(i);
 }
 
 /* استعادة البحث إن أُعيد تحميل الصفحة لأي سبب، فلا ترجع للأساسية وتضيع النتائج */
