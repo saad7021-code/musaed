@@ -35,6 +35,18 @@ th{color:var(--green)}
 .searchbar input{flex:1;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);min-width:0}
 .searchbar button{border:0;border-radius:14px;padding:0 22px;background:var(--green);color:#fff;font-weight:700}
 @media(prefers-color-scheme:dark){.searchbar button{color:#0c1a13}}
+.report-frame{border:2.5px solid var(--green);border-radius:18px;padding:18px;background:var(--panel);box-shadow:var(--shadow);position:relative}
+.report-frame::before{content:'';position:absolute;inset:6px;border:1.5px solid rgba(217,180,92,.8);border-radius:13px;pointer-events:none}
+.report-frame h3{margin:4px 0;color:var(--green);font-family:Amiri,serif;font-size:1.5rem;text-align:center}
+.report-meta{text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:10px}
+.bar-row{display:grid;grid-template-columns:110px 1fr 110px;gap:8px;align-items:center;margin:6px 0;font-size:.92rem}
+.bar-track{background:var(--badge);border-radius:999px;height:18px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px}
+.rep-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.rep-btns button{flex:1;border-radius:12px;padding:11px;font-weight:700;border:1.5px solid var(--green);background:var(--panel);color:var(--green)}
+.rep-btns .primary{background:var(--green);color:#fff}
+@media print{body *{visibility:hidden}.report-frame,.report-frame *{visibility:visible}.report-frame{position:absolute;inset:0;border-color:#0b5a3c;background:#fff;color:#000;box-shadow:none}.rep-btns{display:none}}
+
 .assoc{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0;background:var(--panel);cursor:pointer;width:100%;text-align:right;color:var(--ink)}
 .assoc b{color:var(--green)}
 .badge{display:inline-block;background:var(--badge);color:var(--green);border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:600}
@@ -240,35 +252,56 @@ function repWhenRender(){
 }
 document.getElementById('repPeriod').onchange=repWhenRender; repWhenRender();
 document.getElementById('repRange').onchange=e=>document.getElementById('repOneWrap').classList.toggle('hidden',e.target.value!=='one');
+const COLORS=['#0b5a3c','#12805a','#b8862b','#2e7fb8','#8c1d3a','#5a7264','#d9b45c','#3aa17e'];
+function fmtN(v){return v.toLocaleString('en-US');}
+function renderReport(title,meta,rows,note){
+ const max=Math.max(...rows.map(r=>r.value),1);
+ const total=rows.reduce((a,r)=>a+r.value,0)||1;
+ let acc=0; const R=54,C=2*Math.PI*R;
+ const donut=rows.map((r,i)=>{const frac=r.value/total;const seg=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${COLORS[i%COLORS.length]}" stroke-width="22" stroke-dasharray="${frac*C} ${C}" stroke-dashoffset="${-acc*C}" transform="rotate(-90 70 70)"/>`;acc+=frac;return seg;}).join('');
+ const bars=rows.map((r,i)=>`<div class="bar-row"><span>${r.name}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,r.value/max*100)}%;background:${COLORS[i%COLORS.length]}"></div></div><b>${fmtN(r.value)} ${r.unit||''}</b></div>`).join('');
+ const legend=rows.map((r,i)=>`<span style="margin:0 6px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${COLORS[i%COLORS.length]}"></i> ${r.name} ${(r.value/total*100).toFixed(1)}%</span>`).join('');
+ const table=`<table><tr><th>الاسم</th><th>القيمة</th><th>النسبة</th></tr>${rows.map(r=>`<tr><td>${r.name}</td><td>${fmtN(r.value)} ${r.unit||''}</td><td>${(r.value/total*100).toFixed(1)}%</td></tr>`).join('')}</table>`;
+ document.getElementById('repOut').innerHTML=`<div class="report-frame" id="reportFrame">
+ <h3>${title}</h3><div class="report-meta">${meta}</div>${table}
+ <h4 style="color:var(--green)">البيانات الرسومية</h4>${bars}
+ <div style="text-align:center;margin-top:10px"><svg width="140" height="140" viewBox="0 0 140 140">${donut}</svg><div>${legend}</div></div>
+ <div class="src">${note}</div>
+ <div class="rep-btns"><button class="primary" id="repSave">💾 حفظ</button><button id="repPrint">🖨 طباعة</button><button id="repCancel">✖ إلغاء</button></div></div>`;
+ document.getElementById('repCancel').onclick=()=>{document.getElementById('repOut').innerHTML='';};
+ document.getElementById('repPrint').onclick=()=>window.print();
+ document.getElementById('repSave').onclick=()=>{
+   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+title+'</title><style>body{font-family:sans-serif;background:#fff;color:#123324;padding:24px}.report-frame{border:2.5px solid #0b5a3c;border-radius:18px;padding:18px}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #d5e5da;text-align:right}.bar-row{display:grid;grid-template-columns:110px 1fr 110px;gap:8px;align-items:center;margin:6px 0}.bar-track{background:#e2f0e7;border-radius:999px;height:18px}.bar-fill{height:100%;border-radius:999px}.rep-btns{display:none}</style></head><body>'+document.getElementById('reportFrame').outerHTML+'</body></html>';
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='تقرير-صندوق-الاستدامة.html';a.click();URL.revokeObjectURL(a.href);
+ };
+}
 document.getElementById('repGo').onclick=()=>{
  const period=document.getElementById('repPeriod').value, range=document.getElementById('repRange').value,
  entity=document.getElementById('repEntity').value, metric=document.getElementById('repMetric').value,
  field=document.getElementById('repField').value, out=document.getElementById('repOut');
- const needJana=m=>{out.innerHTML=`<div class="note">${m} يحتاج سحباً من جنى، ولا بيانات عندنا له بعد، فما نخترع له نتيجة. المتوفر الآن: التقرير السنوي 2026 ولقطة جنى 2026-12-27.</div>`;};
+ const meta='صندوق الاستدامة المالية · '+new Date().toLocaleDateString('ar-SA');
+ const needJana=m=>{out.innerHTML=`<div class="report-frame"><h3>تقرير صندوق الاستدامة</h3><div class="report-meta">${meta}</div><div class="note">${m} يحتاج سحباً من جنى، ولا بيانات عندنا له بعد، فما نخترع له نتيجة. المتوفر الآن: التقرير السنوي 2026 ولقطة جنى 2026-12-27.</div><div class="rep-btns"><button id="repCancel">✖ إلغاء</button></div></div>`;document.getElementById('repCancel').onclick=()=>out.innerHTML='';};
  if(range==='regions'||range==='cities')return needJana('تقرير '+(range==='regions'?'المناطق':'المدن'));
  if(field!=='all')return needJana('تقرير مجال '+(field==='build'?'مشاريع البناء':field==='buy'?'الشراء':'التشغيل'));
- if(range==='one'){const a=ASSOC.find(x=>x.name===repAssoc.value);out.innerHTML=`<div class="note"><b>${a.name}</b> — ${a.tag}. ${a.detail}</div>`;return;}
+ if(range==='one'){const a=ASSOC.find(x=>x.name===repAssoc.value);renderReport('تقرير جمعية: '+a.name,meta,[{name:a.name,value:1,unit:'جهة'}],a.tag+'. '+a.detail);return;}
  if(entity==='companies')return needJana('تقرير الجهات والشركات');
  if(metric==='defaulters'||metric==='late')return needJana('تقرير '+(metric==='defaulters'?'المتعثرين بأسمائهم':'المتأخر'));
  if(metric==='paid')return needJana('تقرير المسدد');
  if(period==='monthly'||period==='quarterly')return needJana('التقرير '+(period==='monthly'?'الشهري':'الفصلي'));
  if(entity==='gov'){
-   if(metric==='spent'){out.innerHTML='<div class="note"><b>الإسناد الحكومي — المصروف 2026:</b> إقراض 15,544,800 ريال لست جمعيات، داخل صرف المؤسسة لا محفظة خاصة. المصدر: التقرير السنوي 2026.</div>';return;}
+   if(metric==='spent'){renderReport('تقرير الإسناد الحكومي — المصروف 2026',meta,[{name:'الإسناد الحكومي',value:15544800,unit:'ريال'},{name:'بقية صرف المؤسسة',value:99000000-15544800,unit:'ريال'}],'إقراض الإسناد الحكومي لست جمعيات، داخل صرف المؤسسة لا محفظة خاصة. المصدر: التقرير السنوي 2026.');return;}
    return needJana('هذا المؤشر للإسناد الحكومي وحده');
  }
  if(period==='daily'){
    const day=(document.getElementById('repDay')||{}).value;
    if(day!=='2026-12-27')return needJana('تقرير يوم '+day);
-   out.innerHTML='<div class="note"><b>لقطة جنى 2026-12-27:</b> محفظة قائمة 244.580 مليون ريال، قروض 202 (قائمة 118 وجديدة 27)، صرف إجمالي 210.67 مليون، صرف العام 86.430 مليون، بانتظار المالية صفر.</div>';return;
+   renderReport('لقطة جنى 2026-12-27',meta,[{name:'المحفظة القائمة',value:244580000,unit:'ريال'},{name:'الصرف الإجمالي',value:210670000,unit:'ريال'},{name:'صرف هذا العام',value:86430000,unit:'ريال'}],'قروض 202 (قائمة 118 وجديدة 27)، بانتظار المالية صفر. المصدر: لوحة جنى 2026-12-27.');return;
  }
  const year=(document.getElementById('repYear')||{}).value;
  if(year&&year!=='2026')return needJana('تقرير سنة '+year);
- const M={
-  spent:'<b>المصروف 2026:</b> صرف 99,000,000 ريال، واعتمدت 33 جهة بقروض 98,343,800 ريال من 82 تقدمت و49 عُرضت. المصدر: التقرير السنوي 2026.',
-  par:'<b>المحفظة المعرضة للخطر PAR ‏2026:</b> ‏1.55% من المحفظة القائمة. المصدر: التقرير السنوي 2026.',
-  collection:'<b>التحصيل 2026:</b> ‏91.4%. المصدر: التقرير السنوي 2026.'
- };
- out.innerHTML=`<div class="note">${M[metric]||''}</div>`;
+ if(metric==='spent')renderReport('تقرير المصروف 2026',meta,[{name:'الصرف',value:99000000,unit:'ريال'},{name:'قروض المعتمدة',value:98343800,unit:'ريال'},{name:'الإسناد الحكومي',value:15544800,unit:'ريال'}],'تقدمت 82، عُرضت 49، اعتمدت 33. المصدر: التقرير السنوي 2026.');
+ else if(metric==='par')renderReport('المحفظة المعرضة للخطر PAR ‏2026',meta,[{name:'معرضة للخطر',value:1.55,unit:'%'},{name:'سليمة',value:98.45,unit:'%'}],'المصدر: التقرير السنوي 2026.');
+ else if(metric==='collection')renderReport('تقرير التحصيل 2026',meta,[{name:'محصّل',value:91.4,unit:'%'},{name:'متبقٍ',value:8.6,unit:'%'}],'المصدر: التقرير السنوي 2026.');
 };
 function pageUrl(){return location.href.split('#')[0];}
 async function copyLink(){try{await navigator.clipboard.writeText(pageUrl());document.getElementById('shareStatus').textContent='نُسخ الرابط.';}catch(e){document.getElementById('shareStatus').textContent='انسخ الرابط يدوياً: '+pageUrl();}}
