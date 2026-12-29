@@ -16,7 +16,8 @@ button,input{font:inherit}button{min-height:44px;cursor:pointer}
 .hero .orn{color:#8a6414;font-size:20px;letter-spacing:6px}
 .hero h1{margin:8px 0 2px;font-family:Amiri,serif;font-weight:700;font-size:clamp(44px,10vw,74px);line-height:1.5;color:#ffffff;text-shadow:0 1px 0 #067a76,0 2px 0 #067a76,0 3px 0 #056662,0 4px 0 #04524f,0 6px 14px rgba(4,82,79,.5)}
 .hero p{margin:2px 0 0;color:#063b38;font-size:1rem;font-weight:600}
-.searchbar{display:flex;gap:8px;margin:22px 0 6px;position:relative}
+.slabel{margin:20px 2px 0;font-weight:700;color:var(--tifd);font-size:1.05rem}
+.searchbar{display:flex;gap:8px;margin:8px 0 6px;position:relative}
 .searchbar input{flex:1;min-width:0;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font-size:1.05rem}
 .searchbar input::placeholder{color:var(--muted)}
 .searchbar button{padding:0 26px;border:0;border-radius:14px;background:var(--tifd);color:#fff;font-weight:700}
@@ -51,7 +52,10 @@ footer button{border:1.5px solid var(--line);background:var(--panel);color:var(-
   <p>اكتب اسم أي كتاب عربي إسلامي، تعرف لمن هو، ومتى أُلّف، وفي أي فن، وعن ماذا يتكلم.</p></div>
 
   <div id="homeView">
-    <div class="searchbar"><input id="q" placeholder="اكتب اسم كتاب أو مؤلف أو فن: العقيدة الواسطية، ابن كثير، التاريخ…" autocomplete="off"><button id="go">بحث</button><div class="suggest hidden" id="suggest"></div></div>
+    <div class="slabel">بحث اسم الكتاب</div>
+    <div class="searchbar"><input id="q" placeholder="اكتب اسم الكتاب: العقيدة الواسطية، البداية والنهاية، سير أعلام النبلاء…" autocomplete="off"><button id="go">بحث</button><div class="suggest hidden" id="suggest"></div></div>
+    <div class="slabel">بحث اسم المؤلف</div>
+    <div class="searchbar"><input id="qa" placeholder="اكتب اسم المؤلف: ابن القيم، الذهبي، النووي…" autocomplete="off"><button id="goA">بحث</button><div class="suggest hidden" id="suggestA"></div></div>
     <div class="chips" id="chips"></div>
     <div class="status" id="status">جارٍ تحميل فهرس الكتب…</div>
     <div class="books" id="books"></div>
@@ -71,18 +75,53 @@ footer button{border:1.5px solid var(--line);background:var(--panel);color:var(-
 
   <footer><div class="fname">أمهات الكتب</div>
   <button id="shareBtn">مشاركة</button><button id="copyBtn">نسخ الرابط</button>
-  <div id="shareStatus"></div><div>تصميم سعد محمد النفيسة</div><div>1448هـ - 2026م</div><div>نسخة 2026-12-29.11</div></footer>
+  <div id="shareStatus"></div><div>تصميم سعد محمد النفيسة</div><div>1448هـ - 2026م</div><div>نسخة 2026-12-29.13</div></footer>
 </div>
 <script>
 let META=null,DATA=[],loaded=0,view='home',curQ='',curList=[],shown=0,curBook=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+
+const HON=new Set(['الامام','امام','الحافظ','حافظ','الشيخ','شيخ','العلامه','علامه','الدكتور','دكتور','الاستاذ','استاذ','المحدث','الفقيه','المفسر','المؤرخ','القاضي','رضي','الله','عنه','عنها','رحمه','تعالى','المتوفى','المتوفي' ,'الشهير','المعروف']);
+const stripAl=w=>w.length>3&&w.startsWith('ال')?w.slice(2):w;
+function authorTokens(str){return norm(str).split(' ').filter(Boolean).map(w=>(w==='بن'||w==='بابن')?'ابن':w.replace(/^بال/,'ال')).filter(w=>!HON.has(w)&&!/^\d+$/.test(w));}
+function authorKey(str){return authorTokens(str).map(stripAl).join(' ');}
+let AUTHORS=null;
+function buildAuthors(){AUTHORS=new Map();for(const b of DATA){const a=(b[1]||'').trim();if(!a)continue;const e=AUTHORS.get(a);if(e)e.n++;else AUTHORS.set(a,{name:a,n:1,toks:authorTokens(a),key:authorKey(a)});}}
+function authorMatch(toks,terms){const set=new Set(toks.map(stripAl));return terms.every(t=>set.has(stripAl(t))||toks.some(w=>w.includes(t)));}
+function authorPhrase(toks,terms){return (' '+toks.map(stripAl).join(' ')+' ').includes(' '+terms.map(stripAl).join(' ')+' ');}
+function searchAuthor(q){
+  q=(q||'').trim();if(!q)return;curQ=q;
+  const terms=authorTokens(q);if(!terms.length)return;
+  const phrase=authorKey(q);
+  curList=DATA.filter(b=>b[1]&&authorPhrase(authorTokens(b[1]),terms));
+  if(!curList.length)curList=DATA.filter(b=>b[1]&&authorMatch(authorTokens(b[1]),terms));
+  curList.sort((x,y)=>{
+    const kx=authorKey(x[1]),ky=authorKey(y[1]);
+    const sx=(kx===phrase?0:kx.startsWith(phrase)?1:2),sy=(ky===phrase?0:ky.startsWith(phrase)?1:2);
+    if(sx!==sy)return sx-sy;
+    const cx=META.custom[x._nt]?0:1,cy=META.custom[y._nt]?0:1;if(cx!==cy)return cx-cy;
+    const vx=parseInt(x[4])||0,vy=parseInt(y[4])||0;if(vy!==vx)return vy-vx;
+    return x[0].localeCompare(y[0],'ar');
+  });
+  view='results';shown=0;
+  document.getElementById('homeView').classList.add('hidden');
+  document.getElementById('bookView').classList.add('hidden');
+  document.getElementById('resultView').classList.remove('hidden');
+  document.getElementById('suggest').classList.add('hidden');
+  document.getElementById('suggestA').classList.add('hidden');
+  document.getElementById('rtitle').textContent='كتب المؤلف: '+q;
+  document.getElementById('results').innerHTML='';
+  document.getElementById('rstatus').textContent=curList.length?('وجدنا '+curList.length.toLocaleString('ar-EG')+' كتاباً لهذا المؤلف في الفهرس، اضغط الكتاب الذي تريد تعريفه:'):'لم نجد كتباً لهذا المؤلف في الفهرس بعد، جرّب اسماً آخر أو جزءاً من الاسم.';
+  try{history.replaceState(null,'','#a='+encodeURIComponent(q));}catch(e){}
+  showMore();window.scrollTo(0,0);
+}
 function buildChips(){const top=META.cats.slice(0,24);
 document.getElementById('chips').innerHTML=top.map(t=>`<button data-t="${t}">${t}</button>`).join('');
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{document.getElementById('q').value=b.dataset.t;search(b.dataset.t,true);});}
 async function loadFile(name){
   for(let a=0;a<4;a++){try{
-    const r=await fetch('assets/'+name+'?v=2026-12-29.11');if(!r.ok)throw 0;
+    const r=await fetch('assets/'+name+'?v=2026-12-29.13');if(!r.ok)throw 0;
     const b64=(await r.text()).trim();const bin=atob(b64);const buf=new Uint8Array(bin.length);
     for(let j=0;j<bin.length;j++)buf[j]=bin.charCodeAt(j);
     const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -101,9 +140,12 @@ async function load(){
     st.textContent='جارٍ تحميل فهرس الكتب: '+DATA.length.toLocaleString('ar-EG')+' من '+META.total.toLocaleString('ar-EG')+' كتاباً…';
   }));
   await Promise.all(jobs);
-  st.textContent='الفهرس جاهز: '+DATA.length.toLocaleString('ar-EG')+' كتاباً عربياً إسلامياً في '+META.cats.length+' فناً. اكتب اسم كتاب وابحث، أو تصفح بالفنون فوق.';
+  buildAuthors();
+  st.textContent='الفهرس جاهز: '+DATA.length.toLocaleString('ar-EG')+' كتاباً عربياً إسلامياً في '+META.cats.length+' فناً. اكتب اسم كتاب في البحث الأول، أو اسم مؤلف في البحث الثاني لتظهر كتبه كلها، أو تصفح بالفنون تحت.';
   document.getElementById('books').innerHTML='<b>من أمهات الكتب عندنا:</b> العقيدة الواسطية والتدمرية والطحاوية وشروحها، البداية والنهاية، سير أعلام النبلاء، التاريخ الكبير، المستدرك على الصحيحين، الصحاح والسنن والمسانيد كلها، الموطأ، الأم، المقنع، زاد المستقنع، كتب الملل والمذاهب والتراجم والرجال والأسانيد، اللغة والنحو، التجويد، العروض، المقامات، ودواوين الشعر، والكتيبات الصغيرة في كل فن.';
-  const h=location.hash.match(/q=([^&]+)/);if(h){const q=decodeURIComponent(h[1]);document.getElementById('q').value=q;search(q);}
+  const ha=location.hash.match(/a=([^&]+)/);const h=location.hash.match(/q=([^&]+)/);
+  if(ha){const q=decodeURIComponent(ha[1]);document.getElementById('qa').value=q;searchAuthor(q);}
+  else if(h){const q=decodeURIComponent(h[1]);document.getElementById('q').value=q;search(q);}
 }
 function score(b,terms,phrase,fan){
   const nt=b._nt,na=b._na,nc=norm(META.cats[b[3]]);let s=0;
@@ -123,6 +165,7 @@ function search(q,fan){
   document.getElementById('bookView').classList.add('hidden');
   document.getElementById('resultView').classList.remove('hidden');
   document.getElementById('suggest').classList.add('hidden');
+  document.getElementById('suggestA').classList.add('hidden');
   document.getElementById('rtitle').textContent=(fan?'كتب فن: ':'نتائج البحث عن: ')+q;
   document.getElementById('results').innerHTML='';
   document.getElementById('rstatus').textContent=curList.length?('وجدنا '+curList.length.toLocaleString('ar-EG')+' كتاباً، اضغط الكتاب الذي تريد تعريفه:'):'لم نجد هذا الكتاب في الفهرس بعد، جرّب اسماً آخر أو جزءاً من الاسم أو اسم المؤلف.';
@@ -213,6 +256,24 @@ qEl.addEventListener('input',()=>{
   sg.classList.remove('hidden');
   sg.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{qEl.value=hits[i][0];sg.classList.add('hidden');search(hits[i][0]);});
 });
+
+document.getElementById('goA').onclick=()=>searchAuthor(document.getElementById('qa').value);
+const qaEl=document.getElementById('qa');
+qaEl.addEventListener('keydown',e=>{if(e.key==='Enter')searchAuthor(qaEl.value);});
+qaEl.addEventListener('input',()=>{
+  const terms=authorTokens(qaEl.value);const sg=document.getElementById('suggestA');
+  if(!terms.length||qaEl.value.trim().length<2||!AUTHORS){sg.classList.add('hidden');return;}
+  const hits=[];
+  for(const e of AUTHORS.values()){if(authorPhrase(e.toks,terms))hits.push(e);}
+  if(!hits.length)for(const e of AUTHORS.values()){if(authorMatch(e.toks,terms))hits.push(e);}
+  hits.sort((x,y)=>y.n-x.n||x.name.length-y.name.length);
+  const top=hits.slice(0,8);
+  if(!top.length){sg.classList.add('hidden');return;}
+  sg.innerHTML=top.map((e,i)=>`<button data-i="${i}">${esc(e.name)}<div class="sa">${e.n.toLocaleString('ar-EG')} كتاباً في الفهرس</div></button>`).join('');
+  sg.classList.remove('hidden');
+  sg.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{qaEl.value=top[i].name;sg.classList.add('hidden');searchAuthor(top[i].name);});
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.searchbar')){document.getElementById('suggest').classList.add('hidden');document.getElementById('suggestA').classList.add('hidden');}});
 function goHome(){view='home';document.getElementById('resultView').classList.add('hidden');document.getElementById('bookView').classList.add('hidden');document.getElementById('homeView').classList.remove('hidden');try{history.replaceState(null,'',location.pathname.split('/').pop()||'ummahat.html');}catch(e){}window.scrollTo(0,0);}
 document.getElementById('backBtn').onclick=goHome;
 document.getElementById('bookBack').onclick=()=>{view='results';document.getElementById('bookView').classList.add('hidden');document.getElementById('resultView').classList.remove('hidden');window.scrollTo(0,0);};
