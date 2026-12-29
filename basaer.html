@@ -66,13 +66,13 @@
      كتابة شفافة مندمجة مع التصميم بلا مربعات، والوسط للعنوان والبحث فقط */
   .home-inner{padding-inline:235px}
   .home-services{position:absolute;inset:0;z-index:1;pointer-events:none}
-  .home-services ul{position:absolute;top:14%;bottom:14%;width:215px;list-style:none;margin:0;padding:0;
+  .home-services ul{position:absolute;top:14%;bottom:14%;width:min(215px,21vw);max-width:100%;list-style:none;margin:0;padding:0;
     display:flex;flex-direction:column;justify-content:space-between}
   .home-services ul.side-r{right:20px;text-align:right}
   .home-services ul.side-l{left:20px;text-align:left}
   .home-services li{padding:7px 2px}
   .home-services li:last-child{border-bottom:0}
-  .home-services b{display:block;font-size:clamp(27px,3.4vw,40px);font-weight:700;color:rgba(255,255,255,.13);line-height:1.5}
+  .home-services b{display:block;max-width:100%;overflow-wrap:break-word;font-size:clamp(24px,3.2vw,40px);font-weight:700;color:rgba(255,255,255,.13);line-height:1.5}
   .home-services b::before{content:"◆";color:rgba(255,255,255,.10);font-size:12px;margin-inline-end:10px;vertical-align:6px}
   .home-services span{display:none}
   .home-services ul.side-l span{margin-inline-start:0;margin-inline-end:20px}
@@ -97,10 +97,10 @@
     .search input{font-size:16px;padding:10px 12px}
     .search input::placeholder{font-size:15px}
     .home-inner{padding-inline:84px}
-    .home-services ul{width:76px;top:12%;bottom:12%}
-    .home-services ul.side-r{right:8px}
-    .home-services ul.side-l{left:8px}
-    .home-services b{font-size:20px;line-height:1.45;color:rgba(255,255,255,.15)}
+    .home-services ul{width:82px;max-width:24vw;top:12%;bottom:12%}
+    .home-services ul.side-r{right:12px;text-align:center}
+    .home-services ul.side-l{left:12px;text-align:center}
+    .home-services b{font-size:clamp(16px,4.6vw,19px);line-height:1.5;color:rgba(255,255,255,.16);overflow-wrap:break-word}
     .home-services b::before{display:none}
     .home-services span{display:none}
     .home-services li{padding:6px 0}
@@ -253,7 +253,6 @@
         <div class="results" id="results"></div>
       </section>
       <div class="share-row">
-        <span class="share-name">بصائر الفرقان</span>
         <button class="share-btn" type="button" aria-label="مشاركة بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>مشاركة</button>
         <button class="copy-btn" type="button" aria-label="نسخ رابط بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>نسخ الرابط</button>
       </div>
