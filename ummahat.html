@@ -71,19 +71,18 @@ footer button{border:1.5px solid var(--line);background:var(--panel);color:var(-
 
   <footer><div class="fname">أمهات الكتب</div>
   <button id="shareBtn">مشاركة</button><button id="copyBtn">نسخ الرابط</button>
-  <div id="shareStatus"></div><div>تصميم سعد محمد النفيسة</div><div>1448هـ - 2026م</div><div>نسخة 2026-12-29.8</div></footer>
+  <div id="shareStatus"></div><div>تصميم سعد محمد النفيسة</div><div>1448هـ - 2026م</div><div>نسخة 2026-12-29.9</div></footer>
 </div>
 <script>
-const SHARDS=6;
-const FANS=['العقيدة','الفقه الحنبلي','الفقه الشافعي','الفقه المالكي','الفقه الحنفي','كتب السنة','شروح الحديث','علوم الحديث','التفسير','التاريخ','التراجم والطبقات','السيرة النبوية','النحو والصرف','كتب اللغة','التجويد والقراءات','العروض والقوافي','الشعر ودواوينه','الأدب','البلاغة','أصول الفقه','الرقائق والآداب والأذكار'];
-let DATA=[],loaded=0,view='home',curQ='',curList=[],shown=0,curBook=null;
+let META=null,DATA=[],loaded=0,view='home',curQ='',curList=[],shown=0,curBook=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-document.getElementById('chips').innerHTML=FANS.map(t=>`<button data-t="${t}">${t}</button>`).join('');
-document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{document.getElementById('q').value=b.dataset.t;search(b.dataset.t,true);});
-async function loadShard(i){
+function buildChips(){const top=META.cats.slice(0,24);
+document.getElementById('chips').innerHTML=top.map(t=>`<button data-t="${t}">${t}</button>`).join('');
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{document.getElementById('q').value=b.dataset.t;search(b.dataset.t,true);});}
+async function loadFile(name){
   for(let a=0;a<4;a++){try{
-    const r=await fetch('assets/ummahat-'+i+'.json.gz.b64');if(!r.ok)throw 0;
+    const r=await fetch('assets/'+name+'?v=2026-12-29.9');if(!r.ok)throw 0;
     const b64=(await r.text()).trim();const bin=atob(b64);const buf=new Uint8Array(bin.length);
     for(let j=0;j<bin.length;j++)buf[j]=bin.charCodeAt(j);
     const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -93,25 +92,31 @@ async function loadShard(i){
 }
 async function load(){
   const st=document.getElementById('status');
-  for(let i=0;i<SHARDS;i++){const d=await loadShard(i);if(d){DATA=DATA.concat(d);loaded++;}
-    st.textContent='جارٍ تحميل فهرس الكتب ('+loaded+' من '+SHARDS+')…';}
-  const cats=new Set(DATA.map(b=>b.c));
-  st.textContent=DATA.length?('الفهرس جاهز: '+DATA.length.toLocaleString('ar-EG')+' كتاباً عربياً إسلامياً في '+cats.size+' فناً. اكتب اسم كتاب وابحث، أو تصفح بالفنون فوق.'):'تعذّر تحميل الفهرس، تحقق من الاتصال ثم حدّث الصفحة.';
-  document.getElementById('books').innerHTML='<b>من أمهات الكتب عندنا:</b> العقيدة الواسطية والتدمرية والطحاوية وشروحها، البداية والنهاية، سير أعلام النبلاء، التاريخ الكبير، المستدرك على الصحيحين، الصحاح والسنن كلها، الموطأ، الأم، المقنع، زاد المستقنع، كتب التراجم والرجال والأسانيد، اللغة والنحو، التجويد، العروض، المقامات، ودواوين الشعر.';
+  META=await loadFile('ummahat-meta.json.gz.b64');
+  if(!META){st.textContent='تعذّر تحميل فهرس الكتب، تحقق من الاتصال ثم حدّث الصفحة.';return;}
+  buildChips();
+  const jobs=[];
+  for(let i=0;i<META.shards;i++)jobs.push(loadFile('ummahat-'+i+'.json.gz.b64').then(d=>{
+    if(d){for(const r of d){r._nt=norm(r[0]);r._na=norm(r[1]);DATA.push(r);}loaded++;}
+    st.textContent='جارٍ تحميل فهرس الكتب: '+DATA.length.toLocaleString('ar-EG')+' من '+META.total.toLocaleString('ar-EG')+' كتاباً…';
+  }));
+  await Promise.all(jobs);
+  st.textContent='الفهرس جاهز: '+DATA.length.toLocaleString('ar-EG')+' كتاباً عربياً إسلامياً في '+META.cats.length+' فناً. اكتب اسم كتاب وابحث، أو تصفح بالفنون فوق.';
+  document.getElementById('books').innerHTML='<b>من أمهات الكتب عندنا:</b> العقيدة الواسطية والتدمرية والطحاوية وشروحها، البداية والنهاية، سير أعلام النبلاء، التاريخ الكبير، المستدرك على الصحيحين، الصحاح والسنن والمسانيد كلها، الموطأ، الأم، المقنع، زاد المستقنع، كتب الملل والمذاهب والتراجم والرجال والأسانيد، اللغة والنحو، التجويد، العروض، المقامات، ودواوين الشعر، والكتيبات الصغيرة في كل فن.';
   const h=location.hash.match(/q=([^&]+)/);if(h){const q=decodeURIComponent(h[1]);document.getElementById('q').value=q;search(q);}
 }
 function score(b,terms,phrase,fan){
-  const nt=norm(b.t),na=norm(b.a),nc=norm(b.c);let s=0;
-  if(fan){return nc===phrase?10:-1;}
+  const nt=b._nt,na=b._na,nc=norm(META.cats[b[3]]);let s=0;
+  if(fan){return META.cats[b[3]]===curQ?10:-1;}
   if(nt===phrase)s+=200;else if(nt.startsWith(phrase))s+=120;else if(nt.includes(phrase))s+=80;
-  if(na.includes(phrase))s+=40;if(nc===phrase)s+=30;
+  if(na&&na.includes(phrase))s+=40;if(nc===phrase)s+=30;
   let m=0;for(const w of terms){if(nt.split(' ').includes(w)){s+=25;m++;}else if(nt.includes(w)){s+=10;m++;}else if(na.includes(w)||nc.includes(w)){s+=6;m++;}}
   if(!m&&s<30)return -1;
-  if(b.v)s+=3;s+=Math.max(0,30-nt.length/4);return s;
+  if(b[4])s+=3;if(/[؀-ۿ]/.test(b[1]))s+=15;if(b[2])s+=5;s+=Math.max(0,30-nt.length/4);return s;
 }
 function search(q,fan){
   q=(q||'').trim();if(!q)return;curQ=q;
-  const phrase=norm(q),terms=phrase.split(' ').filter(Boolean);
+  const phrase=norm(q),terms=phrase.split(' ').filter(w=>w.length>2&&!['في','من','على','إلى','عن','ما','لا'].includes(w));
   curList=DATA.map(b=>[score(b,terms,phrase,fan),b]).filter(x=>x[0]>=0).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
   view='results';shown=0;
   document.getElementById('homeView').classList.add('hidden');
@@ -126,7 +131,7 @@ function search(q,fan){
 }
 function showMore(){
   const box=document.getElementById('results');const slice=curList.slice(shown,shown+20);
-  box.innerHTML+=slice.map((b,i)=>`<button class="card" data-i="${shown+i}"><p class="bt">${esc(b.t)}</p><p class="ba">${esc(b.a)}${b.y?' (ت '+esc(b.y)+'هـ)':''}</p><span class="kind">${esc(b.c)}</span>${b.v?` <span class="kind">${esc(b.v)} مجلداً</span>`:''}</button>`).join('');
+  box.innerHTML+=slice.map((b,i)=>`<button class="card" data-i="${shown+i}"><p class="bt">${esc(b[0])}</p><p class="ba">${esc(b[1])}${b[2]?' (ت '+esc(b[2])+'هـ)':''}</p><span class="kind">${esc(META.cats[b[3]])}</span>${b[4]?` <span class="kind">${esc(b[4])} مجلداً</span>`:''}</button>`).join('');
   box.querySelectorAll('button.card').forEach(el=>el.onclick=()=>openBook(curList[+el.dataset.i]));
   shown+=slice.length;
   const mb=document.getElementById('moreBtn');
@@ -137,16 +142,18 @@ function openBook(b){
   curBook=b;view='book';
   document.getElementById('resultView').classList.add('hidden');
   document.getElementById('bookView').classList.remove('hidden');
-  const era=b.y?('توفي المؤلف سنة '+esc(b.y)+'هـ، فالكتاب من كتب القرن '+Math.ceil(+b.y/100)+' الهجري.'):'';
+  const y=parseInt(b[2]);const era=(y&&y<1500)?('توفي المؤلف سنة '+esc(b[2])+'هـ، فالكتاب من كتب القرن '+Math.ceil(y/100)+' الهجري.'):'';
+  const cu=META.custom[b._nt];
+  const summary=(cu&&cu.s)?cu.s:META.templates[b[3]];
   document.getElementById('bookCard').innerHTML=`<div class="card">
-    <p class="bt">${esc(b.t)}</p>
-    <div class="field"><b>المؤلف:</b><p>${esc(b.a)}${b.y?' (ت '+esc(b.y)+'هـ)':''}</p></div>
+    <p class="bt">${esc(b[0])}</p>
+    <div class="field"><b>المؤلف:</b><p>${esc(b[1]||'غير مذكور في بيانات المصدر')}${b[2]?' (ت '+esc(b[2])+'هـ)':''}</p></div>
     ${era?`<div class="field"><b>العصر:</b><p>${era}</p></div>`:''}
-    <div class="field"><b>الفن:</b><p>${esc(b.c)}</p></div>
-    ${b.r?`<div class="field"><b>سبب التأليف:</b><p>${esc(b.r)}</p></div>`:''}
-    <div class="field"><b>ملخص الكتاب:</b><p>${esc(b.s)}</p></div>
-    ${(b.v||b.p)?`<div class="field"><b>المجلدات والصفحات:</b><p>${b.v?esc(b.v)+' مجلداً':''}${b.v&&b.p?'، ':''}${b.p?esc(b.p)+' صفحة':''}${b.e?' — الطبعة: '+esc(b.e):''}</p></div>`:''}
-    <div class="field"><b>المصدر:</b><p>بيانات ${esc(b.src)} الوصفية.</p></div>
+    <div class="field"><b>الفن:</b><p>${esc(META.cats[b[3]])}</p></div>
+    ${(cu&&cu.r)?`<div class="field"><b>سبب التأليف:</b><p>${esc(cu.r)}</p></div>`:''}
+    <div class="field"><b>ملخص الكتاب:</b><p>${esc(summary)}</p></div>
+    ${(b[4]||b[5])?`<div class="field"><b>المجلدات والصفحات:</b><p>${b[4]?esc(b[4])+' مجلداً':''}${b[4]&&b[5]?'، ':''}${b[5]?esc(b[5])+' صفحة':''}${b[6]?' — الطبعة: '+esc(b[6]):''}</p></div>`:''}
+    <div class="field"><b>المصدر:</b><p>بيانات ${esc(META.srcs[b[7]])} الوصفية.</p></div>
   </div>`;
   window.scrollTo(0,0);
 }
@@ -157,11 +164,11 @@ qEl.addEventListener('keydown',e=>{if(e.key==='Enter')search(qEl.value);});
 qEl.addEventListener('input',()=>{
   const v=norm(qEl.value);const sg=document.getElementById('suggest');
   if(v.length<2||!DATA.length){sg.classList.add('hidden');return;}
-  const hits=DATA.filter(b=>norm(b.t).includes(v)).slice(0,8);
+  const hits=[];for(const b of DATA){if(b._nt.includes(v)){hits.push(b);if(hits.length>=8)break;}}
   if(!hits.length){sg.classList.add('hidden');return;}
-  sg.innerHTML=hits.map((b,i)=>`<button data-i="${i}">${esc(b.t)}<div class="sa">${esc(b.a)} · ${esc(b.c)}</div></button>`).join('');
+  sg.innerHTML=hits.map((b,i)=>`<button data-i="${i}">${esc(b[0])}<div class="sa">${esc(b[1])} · ${esc(META.cats[b[3]])}</div></button>`).join('');
   sg.classList.remove('hidden');
-  sg.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{qEl.value=hits[i].t;sg.classList.add('hidden');search(hits[i].t);});
+  sg.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{qEl.value=hits[i][0];sg.classList.add('hidden');search(hits[i][0]);});
 });
 function goHome(){view='home';document.getElementById('resultView').classList.add('hidden');document.getElementById('bookView').classList.add('hidden');document.getElementById('homeView').classList.remove('hidden');try{history.replaceState(null,'',location.pathname.split('/').pop()||'ummahat.html');}catch(e){}window.scrollTo(0,0);}
 document.getElementById('backBtn').onclick=goHome;
