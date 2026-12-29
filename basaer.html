@@ -290,7 +290,8 @@ var READERS=[
  {ed:"ar.minshawimujawwad",br:64,name:"محمد صديق المنشاوي — مجوّد"},
  {ed:"ar.muhammadayyoub",br:128,name:"محمد أيوب"},
  {ed:"ar.saoodshuraym",br:64,name:"سعود الشريم"},
- {ed:"ar.alafasy",br:128,name:"مشاري راشد العفاسي"}];
+ {ed:"ar.alafasy",br:128,name:"مشاري راشد العفاسي"},
+ {everyayah:"Ghamadi_40kbps",name:"سعد الغامدي"}];
 var $=function(id){return document.getElementById(id)};
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function arNum(n){return String(n).replace(/\d/g,function(d){return"٠١٢٣٤٥٦٧٨٩"[d]})}
@@ -652,7 +653,7 @@ var SERVICES=[
    '<button class="more-btn" id="tafsirMore" type="button" hidden>عرض التفسير كاملاً</button>'+
    '<div class="src" id="tafsirSrc"></div>'},
  {t:"التلاوة",body:'<div class="pick" id="readerPick"></div><audio id="player" controls preload="none"></audio><p class="svc-status" id="playerStatus" role="status"></p>'+
-   '<div class="src">المصدر: تسجيلات القراء من AlQuran Cloud / Islamic Network، وتُشغَّل تلاوة الآية المختارة وحدها.</div>'},
+   '<div class="src">المصدر: تسجيلات القراء من AlQuran Cloud / Islamic Network، وتلاوة سعد الغامدي من EveryAyah، وتُشغَّل تلاوة الآية المختارة وحدها.</div>'},
  {t:"التجويد",body:'<div id="tajweed"></div>'+
    '<div class="src">المصدر: استخراج آلي من حروف الآية بنص مجمع الملك فهد وفق قواعد التجويد المشهورة في رواية حفص، وهو للتنبيه والمراجعة، ويُرجع في الإتقان إلى شيخ متقن.</div>'},
  {t:"البلاغة والإعجاز",body:'<div class="body-text" id="balagha"></div><p class="book-title" id="balaghaBookTitle"></p>'+
@@ -739,13 +740,18 @@ function playReader(i){
   var r=READERS[i],player=$("player"),triedFallback=false;
   $("playerStatus").textContent="جارٍ تشغيل تلاوة "+r.name+" للآية المختارة…";
   player.onerror=function(){
-    if(!triedFallback&&r.br!==64){triedFallback=true;
+    if(!triedFallback&&r.br&&r.br!==64){triedFallback=true;
       player.src="https://cdn.islamic.network/quran/audio/64/"+r.ed+"/"+state.id+".mp3";
       player.play().catch(function(){});return}
     $("playerStatus").textContent="تعذر تشغيل تلاوة "+r.name+" لهذه الآية الآن، تحقق من الاتصال ثم اختر القارئ مرة أخرى.";
   };
   player.onplaying=function(){$("playerStatus").textContent="يُتلى الآن بصوت "+r.name+" — سورة "+surah(state.s)[1]+" الآية "+arNum(state.a)+"."};
-  player.src="https://cdn.islamic.network/quran/audio/"+r.br+"/"+r.ed+"/"+state.id+".mp3";
+  if(r.everyayah){
+    var pad=function(n){return ("00"+n).slice(-3)};
+    player.src="https://everyayah.com/data/"+r.everyayah+"/"+pad(state.s)+pad(state.a)+".mp3";
+  }else{
+    player.src="https://cdn.islamic.network/quran/audio/"+r.br+"/"+r.ed+"/"+state.id+".mp3";
+  }
   player.play().catch(function(){});
 }
 /* ---- ٣ أحكام التجويد: استخراج آلي من حروف الآية ---- */
