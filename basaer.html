@@ -31,7 +31,7 @@
   input{touch-action:manipulation}
   .wrap{max-width:1240px;margin:0 auto;padding:14px 14px 34px}
 
-  /* ===== الصفحة الأولى: عنوان وبحث والخدمات السبع فقط، والقرآن في الخلفية ===== */
+  /* ===== الصفحة الأولى: عنوان وبحث والخدمات الست فقط، والقرآن في الخلفية ===== */
   .home{position:relative;overflow:hidden;border-radius:22px;color:#f5efdb;text-align:center;
     min-height:calc(100svh - 28px);
     display:flex;flex-direction:column;justify-content:center;
@@ -61,6 +61,18 @@
   .search button{flex:none;min-height:60px;padding:0 34px;border-radius:14px;border:2px solid var(--gold2);
     background:linear-gradient(180deg,#d9b45e,#b98a2e);color:#2c2105;font-weight:700;font-size:19px}
   .status{max-width:860px;margin:10px auto 0;color:#ffe9a8;font-size:15.5px;min-height:27px}
+  /* خدمات الموقع الست في الواجهة الأساسية: كتابة شفافة مندمجة مع التصميم،
+     ثلاثة على اليمين وثلاثة على اليسار، بلا مربعات، ليعرف الزائر ماذا يقدم الموقع */
+  .home-services{max-width:860px;margin:6px auto 0;text-align:right}
+  .home-services h2{margin:0 0 4px;text-align:center;font-family:"Amiri Quran",serif;font-weight:400;
+    font-size:21px;color:rgba(227,196,124,.85)}
+  .home-services .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:34px}
+  .home-services ul{list-style:none;margin:0;padding:0}
+  .home-services li{padding:7px 2px;border-bottom:1px solid rgba(227,196,124,.16)}
+  .home-services li:last-child{border-bottom:0}
+  .home-services b{display:block;font-size:18.5px;font-weight:700;color:rgba(253,246,221,.92);line-height:1.55}
+  .home-services b::before{content:"◆";color:rgba(227,196,124,.75);font-size:10px;margin-inline-end:8px;vertical-align:2px}
+  .home-services span{display:block;font-size:14px;color:rgba(245,239,219,.66);line-height:1.65;margin-inline-start:20px}
   /* نتائج البحث داخل الصفحة نفسها، لا ورقة منبثقة تنغلق بأي لمسة */
   .results-box{max-width:860px;margin:16px auto 0;background:var(--panel);color:var(--ink);
     border:2px solid var(--gold2);border-radius:18px;padding:16px;text-align:right}
@@ -78,9 +90,13 @@
     .search button{padding:0 20px}
     .search input{font-size:16px;padding:10px 12px}
     .search input::placeholder{font-size:15px}
+    .home-services .cols{column-gap:18px}
+    .home-services b{font-size:16.5px}
+    .home-services span{font-size:13px;margin-inline-start:17px}
+    .home-services li{padding:6px 0}
   }
   .home .sign{margin-top:20px;font-family:"Amiri Quran",serif;font-size:21px;color:#e3c47c}
-  /* ===== الخدمات السبع تحت الآية، والآية قدام المستخدم ===== */
+  /* ===== الخدمات الست تحت الآية، والآية قدام المستخدم ===== */
   .verse-services{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
   .verse-services button{flex:1 1 200px;min-height:66px;border-radius:16px;
     border:1.5px solid var(--gold2);background:var(--panel);color:var(--green);
@@ -93,7 +109,6 @@
   @media (max-width:640px){
     .verse-services{gap:9px}
     .verse-services button{flex:1 1 42%;min-height:58px;font-size:18px}
-    .verse-services button:last-child{flex-basis:88%}
   }
   .svc-hint{margin:14px 0 0;text-align:center;color:var(--muted);font-size:16px}
   .svc-hint[hidden]{display:none}
@@ -169,11 +184,6 @@
   .meta-grid div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
   .meta-grid small{display:block;color:var(--muted);font-size:13px}
   .meta-grid strong{font-size:17px;color:var(--green)}
-  .sim{display:grid;gap:8px}
-  .sim button{text-align:right;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;line-height:1.9}
-  .sim .ref{color:var(--green);font-weight:700}
-  .sim .q{font-family:"Amiri Quran",serif;font-size:20px}
-  .sim .shared{display:block;font-size:13.5px;color:var(--muted)}
   .body-text{font-size:17.5px;line-height:2.05}
   .body-text p{margin:0 0 12px}
   footer{margin-top:30px;text-align:center;color:var(--muted);font-size:14px;line-height:2}
@@ -213,6 +223,21 @@
         <button id="searchBtn" type="button">بحث</button>
       </div>
       <p class="status" id="status" role="status"></p>
+      <div class="home-services" aria-label="خدمات بصائر الفرقان">
+        <h2>خدمات الآية</h2>
+        <div class="cols">
+          <ul>
+            <li><b>التفسير</b><span>من ستة كتب تختار منها</span></li>
+            <li><b>تلاوة الآية</b><span>بأصوات ثمانية قراء</span></li>
+            <li><b>أحكام التجويد</b><span>مستخرجة من حروف الآية</span></li>
+          </ul>
+          <ul>
+            <li><b>البلاغة والإعجاز</b><span>بيان الآية ووجوه إعجازها</span></li>
+            <li><b>الأحكام الشرعية</b><span>ما تدل عليه الآية من أحكام</span></li>
+            <li><b>سبب النزول</b><span>متى نزلت وأين نزلت</span></li>
+          </ul>
+        </div>
+      </div>
       <section class="results-box" id="resultsBox" hidden aria-labelledby="resultsTitle">
         <h2 id="resultsTitle"></h2>
         <div class="results" id="results"></div>
@@ -227,7 +252,7 @@
     </div>
   </section>
 
-  <!-- صفحة الآية: الآية أولاً قدام المستخدم، والخدمات السبع تحتها، ومادة الخدمة تحت الخدمات -->
+  <!-- صفحة الآية: الآية أولاً قدام المستخدم، والخدمات الست تحتها، ومادة الخدمة تحت الخدمات -->
   <main class="service-view" id="serviceView" hidden>
     <div class="svc-bar">
       <button class="back-btn" id="backBtn" type="button" aria-label="رجوع إلى الصفحة الأساسية"><span class="arrow" aria-hidden="true">→</span> رجوع للصفحة الأساسية</button>
@@ -245,7 +270,7 @@
         <button id="nextAyah" type="button">الآية التالية</button>
       </div>
     </section>
-    <nav class="verse-services" id="verseServices" aria-label="الخدمات السبع"></nav>
+    <nav class="verse-services" id="verseServices" aria-label="الخدمات الست"></nav>
     <p class="svc-hint" id="svcHint">اختر خدمة من الخدمات أعلاه، فتظهر مادتها هنا تحت الآية.</p>
     <div class="services" id="services"></div>
     <details class="mushaf-box" id="mushafBox">
@@ -257,7 +282,7 @@
       <p class="src-note">صفحة المصحف ملوّنة ومرتّبة، ونصّها حرفياً من مصحف مجمع الملك فهد لطباعة المصحف الشريف برواية حفص عن عاصم بالرسم العثماني (نص QPC Hafs)، ولا يُعرض أي نص مصحف آخر. علامات الوقف بالأحمر، والآية المختارة مظللة بالأخضر، واضغط أي آية في الصفحة لاختيارها.</p>
     </details>
     <footer>
-      <div>المصادر: نص الآيات من مصحف مجمع الملك فهد لطباعة المصحف الشريف فقط (رواية حفص، الرسم العثماني) عبر Quran.com، والبحث يشمل آيات القرآن كلها ٦٢٣٦ آية. خدمة التفسير من الكتب الستة فقط: التفسير الميسر لنخبة من العلماء، والسعدي، وابن كثير، والطبري، والقرطبي، والبغوي، منقولة عبر Quran.com كما هي. والبلاغة والأحكام الشرعية وسبب النزول: خلاصات موثقة لخمس وأربعين آية مشهورة فيما ثبت لها من بلاغة أو أحكام أو سبب نزول، بمصادرها المذكورة في كل خدمة، ولكل آية من آيات القرآن كلام الكتب الستة كلها نفسه في بيانها وأحكامها وما روي في سبب نزولها، تختار كتابه في كل خدمة، دون كلام من عندنا. التلاوات من AlQuran Cloud / Islamic Network، وأحكام التجويد مستخرجة آلياً من حروف الآية، والمتشابهات تشابه لفظي محسوب من نص المصحف نفسه.</div>
+      <div>المصادر: نص الآيات من مصحف مجمع الملك فهد لطباعة المصحف الشريف فقط (رواية حفص، الرسم العثماني) عبر Quran.com، والبحث يشمل آيات القرآن كلها ٦٢٣٦ آية. خدمة التفسير من الكتب الستة فقط: التفسير الميسر لنخبة من العلماء، والسعدي، وابن كثير، والطبري، والقرطبي، والبغوي، منقولة عبر Quran.com كما هي. والبلاغة والأحكام الشرعية وسبب النزول: خلاصات موثقة لخمس وأربعين آية مشهورة فيما ثبت لها من بلاغة أو أحكام أو سبب نزول، بمصادرها المذكورة في كل خدمة، ولكل آية من آيات القرآن كلام الكتب الستة كلها نفسه في بيانها وأحكامها وما روي في سبب نزولها، تختار كتابه في كل خدمة، دون كلام من عندنا. التلاوات من AlQuran Cloud / Islamic Network، وأحكام التجويد مستخرجة آلياً من حروف الآية.</div>
       <div class="share-row">
         <span class="share-name">بصائر الفرقان</span>
         <button class="share-btn" type="button" aria-label="مشاركة بصائر الفرقان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>مشاركة</button>
@@ -479,7 +504,7 @@ function loadVerse(s,a){
       if(!$("serviceView").hidden)$("retryBtn").hidden=false;
       return false});
 }
-/* النص الكامل (نص المجمع نفسه) للبحث والمتشابهات، يُجلب عند الحاجة فقط */
+/* النص الكامل (نص المجمع نفسه) للبحث، يُجلب عند الحاجة فقط */
 var allVerses=null,allPromise=null;
 function loadAll(){
   if(allVerses)return Promise.resolve(allVerses);
@@ -548,8 +573,7 @@ function openService(i){
   if(i===0&&!tafsirLoaded)loadTafsir(curTafsir);
   if(i===3)loadBookText("balagha");
   if(i===4)loadBookText("ahkam");
-  if(i===5&&simFor!==state.s+":"+state.a)loadSim();
-  if(i===6)loadBookText("asbab");
+  if(i===5)loadBookText("asbab");
   saveState();
   scrollLocal(document.querySelectorAll(".svc")[i]);
 }
@@ -578,7 +602,7 @@ function enterVerse(s,a,knownText){
   var wait='<span class="loading">جارٍ جلب مادة هذه الآية من مرجعها…</span>';
   $("tafsirText").innerHTML=wait;$("tajweed").innerHTML=wait;
   $("balagha").innerHTML=wait;$("ahkam").innerHTML=wait;
-  $("asbab").innerHTML=wait;$("asbabMeta").innerHTML="";$("sim").innerHTML=wait;
+  $("asbab").innerHTML=wait;$("asbabMeta").innerHTML="";
   ["balaghaBook","ahkamBook","asbabBook"].forEach(function(id){$(id).innerHTML=wait});
   var pl=$("player");pl.pause();pl.removeAttribute("src");$("playerStatus").textContent="";
   Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
@@ -652,15 +676,15 @@ function doSearch(raw){
   }).catch(function(){if(token===searchToken)
     status("تعذر البحث الآن لعدم الاتصال بمصدر النص، والصفحة باقية كما هي، أعد المحاولة.")});
 }
-/* ============ الخدمات السبع ============ */
+/* ============ الخدمات الست ============ */
 var SERVICES=[
  {t:"التفسير",body:'<div class="pick" id="tafsirPick"></div><p class="book-title" id="tafsirTitle"></p>'+
    '<div class="tafsir-text" id="tafsirText"><span class="loading">اختر كتاباً لعرض تفسير هذه الآية فقط.</span></div>'+
    '<button class="more-btn" id="tafsirMore" type="button" hidden>عرض التفسير كاملاً</button>'+
    '<div class="src" id="tafsirSrc"></div>'},
- {t:"التلاوة",body:'<div class="pick" id="readerPick"></div><audio id="player" controls preload="none"></audio><p class="svc-status" id="playerStatus" role="status"></p>'+
+ {t:"تلاوة الآية",body:'<div class="pick" id="readerPick"></div><audio id="player" controls preload="none"></audio><p class="svc-status" id="playerStatus" role="status"></p>'+
    '<div class="src">المصدر: تسجيلات القراء من AlQuran Cloud / Islamic Network، وتلاوتا سعد الغامدي وياسر الدوسري من EveryAyah، وتلاوة ماجد الزامل من مصحفه المرتل في mp3quran، وتُشغَّل الآية المختارة وحدها ببيانات توقيت آيات مطابقة لنفس التسجيل.</div>'},
- {t:"التجويد",body:'<div id="tajweed"></div>'+
+ {t:"أحكام التجويد",body:'<div id="tajweed"></div>'+
    '<div class="src">المصدر: استخراج آلي من حروف الآية بنص مجمع الملك فهد وفق قواعد التجويد المشهورة في رواية حفص، وهو للتنبيه والمراجعة، ويُرجع في الإتقان إلى شيخ متقن.</div>'},
  {t:"البلاغة والإعجاز",body:'<div class="body-text" id="balagha"></div><p class="book-title" id="balaghaBookTitle"></p>'+
    '<div class="pick" id="balaghaPick"></div><div class="tafsir-text" id="balaghaBook"></div>'+
@@ -670,8 +694,6 @@ var SERVICES=[
    '<div class="pick" id="ahkamPick"></div><div class="tafsir-text" id="ahkamBook"></div>'+
    '<button class="more-btn" id="ahkamMore" type="button" hidden>عرض كلام الكتاب كاملاً</button>'+
    '<div class="src" id="ahkamSrc"></div>'},
- {t:"المتشابهات",body:'<div id="sim"><button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button></div>'+
-   '<div class="src">المصدر: تشابه لفظي محسوب من نص المصحف نفسه (نص مجمع الملك فهد) بمقارنة ألفاظ الآية بسائر الآيات، وليس نقلاً عن كتاب بعينه في المتشابهات.</div>'},
  {t:"سبب النزول",body:'<div class="meta-grid" id="asbabMeta"></div><div class="body-text" id="asbab"></div>'+
    '<p class="book-title" id="asbabBookTitle"></p><div class="pick" id="asbabPick"></div>'+
    '<div class="tafsir-text" id="asbabBook"></div>'+
@@ -679,7 +701,7 @@ var SERVICES=[
    '<div class="src" id="asbabSrc"></div>'}
 ];
 function buildServices(){
-  /* أزرار الخدمات السبع تحت الآية، والآية قدام المستخدم */
+  /* أزرار الخدمات الست تحت الآية، والآية قدام المستخدم */
   $("verseServices").innerHTML=SERVICES.map(function(s,i){
     return '<button type="button" data-i="'+i+'"><span class="num">'+arNum(i+1)+"</span>"+s.t+"</button>"}).join("");
   Array.prototype.forEach.call($("verseServices").querySelectorAll("button"),function(b){
@@ -700,7 +722,6 @@ function buildServices(){
     b.addEventListener("click",function(){
       Array.prototype.forEach.call($("readerPick").querySelectorAll("button"),function(x){x.classList.remove("on")});
       b.classList.add("on");playReader(+b.getAttribute("data-i"))})});
-  $("simBtn").addEventListener("click",loadSim);
   ["balagha","ahkam","asbab"].forEach(function(kind){
     $(kind+"Pick").innerHTML=BOOK_KINDS[kind].books.map(function(bi,j){
       return '<button type="button" data-j="'+j+'"'+(j===0?' class="on"':"")+">"+TAFSIRS[bi].name+"</button>"}).join("");
@@ -861,7 +882,7 @@ function renderTajweed(){
       "<small>"+esc(r.note)+"</small></div></div>"}).join("")
     :'<div class="note">لم يظهر في الآية حكم من الأحكام المستخرجة آلياً.</div>';
 }
-/* ---- ٤ و٥ و٧: خلاصة موثقة لآيات مشهورة، وكلام الكتب الستة نفسه لكل آية من ٦٢٣٦ ---- */
+/* ---- ٤ و٥ و٦: خلاصة موثقة لآيات مشهورة، وكلام الكتب الستة نفسه لكل آية من ٦٢٣٦ ---- */
 /* لا كتب غير الستة التي سماها صاحب الموقع: الميسر والسعدي وابن كثير والطبري والقرطبي والبغوي */
 var BOOK_KINDS={
  balagha:{books:[3,5,2,4,1,0],title:"من كلام المفسرين الستة في بيان الآية وبلاغتها، اختر الكتاب:"},
@@ -900,54 +921,18 @@ function renderCurated(){
   $("asbabSrc").textContent=(c&&c.asbab?"مصدر الخلاصة: "+c.src+". ":"")+
     "مكان نزول السورة وترتيبه من بيانات Quran.com، وفي مكان نزول بعض السور خلاف معروف بين العلماء. "+bookNote;
 }
-/* ---- ٦ المتشابهات: تشابه لفظي محسوب من نص المصحف ---- */
-var STOP={"الله":1,"الذي":1,"التي":1,"من":1,"في":1,"ما":1,"لا":1,"ان":1,"على":1,"الى":1,"هو":1,"هي":1,"كان":1,"يكون":1,"لهم":1,"به":1,"بها":1,"عليه":1,"عليهم":1,"ذلك":1,"هذا":1,"مع":1,"عن":1,"لم":1,"لن":1,"قد":1,"لقد":1,"كل":1,"بعد":1,"عند":1};
-function wordSet(n){var s={};n.split(" ").forEach(function(w){if(w.length>2&&!STOP[w])s[w]=1});return s}
-var simFor=null;
-function loadSim(){
-  simFor=state.s+":"+state.a;
-  var mineKey=simFor;
-  var box=$("sim");box.innerHTML='<span class="loading">جارٍ مقارنة ألفاظ الآية بسائر آيات المصحف…</span>';
-  loadAll().then(function(vs){
-    if(simFor!==mineKey)return;
-    var mine=wordSet(norm(state.text)),df={};
-    var sets=vs.map(function(v){var s=wordSet(v.n);
-      Object.keys(s).forEach(function(w){df[w]=(df[w]||0)+1});return s});
-    var scored=[];
-    vs.forEach(function(v,i){
-      if(v.key===state.s+":"+state.a)return;
-      var shared=Object.keys(mine).filter(function(w){return sets[i][w]});
-      if(shared.length<2)return;
-      var score=shared.reduce(function(t,w){return t+Math.log(6236/df[w])},0);
-      scored.push({v:v,shared:shared,score:score});
-    });
-    scored.sort(function(x,y){return y.score-x.score});
-    var top=scored.slice(0,8);
-    if(!top.length){box.innerHTML='<div class="note">لا توجد آية أخرى تشارك هذه الآية لفظين مؤثرين فأكثر بحسب هذا الحساب.</div>';return}
-    box.innerHTML='<div class="sim">'+top.map(function(r){var p=r.v.key.split(":");
-      return '<button type="button" data-s="'+p[0]+'" data-a="'+p[1]+'"><span class="ref">سورة '+
-        esc(surah(+p[0])[1])+" — الآية "+arNum(+p[1])+'</span><br><span class="q">'+colorWaqf(r.v.text)+
-        '</span><span class="shared">الألفاظ المشتركة: '+esc(r.shared.join("، "))+"</span></button>"}).join("")+"</div>";
-    Array.prototype.forEach.call(box.querySelectorAll("button"),function(b,j){
-      b.addEventListener("click",function(){
-        enterVerse(+b.getAttribute("data-s"),+b.getAttribute("data-a"),top[j].v.text)})});
-  }).catch(function(){box.innerHTML='<div class="note">تعذر جلب نص المصحف للمقارنة الآن، تحقق من الاتصال ثم أعد المحاولة.</div>'});
-}
 /* ============ تحديث الخدمات عند تغير الآية والتهيئة ============ */
 function refreshServices(){
-  tafsirLoaded=false;simFor=null;
+  tafsirLoaded=false;
   var player=$("player");if(player){player.pause();player.removeAttribute("src")}
   if($("playerStatus"))$("playerStatus").textContent="";
   Array.prototype.forEach.call(document.querySelectorAll("#readerPick button"),function(x){x.classList.remove("on")});
-  $("sim").innerHTML='<button class="more-btn" id="simBtn" type="button">ابحث عن الآيات المشابهة لهذه الآية لفظاً</button>';
-  $("simBtn").addEventListener("click",loadSim);
   $("svcHint").hidden=(currentService>=0);
   renderTajweed();renderCurated();
   if(currentService===0)loadTafsir(curTafsir);
   if(currentService===3)loadBookText("balagha");
   if(currentService===4)loadBookText("ahkam");
-  if(currentService===5)loadSim();
-  if(currentService===6)loadBookText("asbab");
+  if(currentService===5)loadBookText("asbab");
 }
 (function init(){
   buildServices();renderHead();refreshServices();
@@ -969,13 +954,13 @@ function refreshServices(){
   var qm=location.hash.match(/^#q=(.+)$/);
   var ps=(!hm&&!qm)?parentState():null;
   if(hm&&+hm[1]>=1&&+hm[1]<=114&&+hm[2]>=1&&+hm[2]<=surah(+hm[1])[2]){
-    if(hm[3]!==undefined)pendingService=Math.min(6,+hm[3]);
+    if(hm[3]!==undefined)pendingService=Math.min(5,+hm[3]);
     enterVerse(+hm[1],+hm[2]);
   }else if(qm){
     try{$("q").value=decodeURIComponent(qm[1]);doSearch($("q").value)}catch(e){}
   }else if(ps&&ps.view==="verse"&&ps.s>=1&&ps.s<=114&&ps.a>=1&&ps.a<=surah(ps.s)[2]){
     if(ps.q)$("q").value=ps.q;
-    if(ps.service>=0)pendingService=Math.min(6,ps.service);
+    if(ps.service>=0)pendingService=Math.min(5,ps.service);
     enterVerse(ps.s,ps.a,ps.text||"");
   }else if(ps&&ps.q){
     $("q").value=ps.q;
@@ -1012,7 +997,7 @@ function refreshServices(){
   }
   function sharePage(){
     var data={title:"بصائر الفرقان",
-      text:"بصائر الفرقان: ابحث عن الآية واختر خدمتها، التفسير والتلاوة والتجويد والبلاغة والأحكام الشرعية والمتشابهات وسبب النزول.",
+      text:"بصائر الفرقان: ابحث عن الآية واختر خدمتها، التفسير وتلاوة الآية وأحكام التجويد والبلاغة والإعجاز والأحكام الشرعية وسبب النزول.",
       url:pageLink()};
     if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
       navigator.share(data).then(function(){setStatus("")}).catch(function(err){
