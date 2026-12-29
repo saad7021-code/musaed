@@ -54,7 +54,7 @@
     /* الفارسي الـ3D الذهبي البارز باعتماد أبو خالد 2026-12-27 (عينة رقم ثلاثة) لا المسطح */
   .home h1{margin:0 0 6px;padding:6px 8px 2px;line-height:1}
 .home h1 img{display:block;width:min(680px,94%);height:auto;margin:0 auto}
-  .search{display:flex;gap:10px;max-width:860px;margin:0 auto}
+  .search{display:flex;gap:10px;width:min(680px,100%);margin:0 auto}
   .search input{flex:1;min-width:0;min-height:60px;border-radius:14px;border:2px solid var(--gold2);
     background:#fffdf4;color:#1c2b23;padding:10px 18px;font-size:19px;text-align:right}
   .search input::placeholder{color:#8a8d7a}
@@ -64,17 +64,17 @@
   /* خدمات الموقع الست على أقصى طرفي الصفحة الأساسية كما رسم أبو خالد 2026-12-29:
      ثلاثة على أقصى اليمين وثلاثة على أقصى اليسار، ممتدة عمودياً بجانب العنوان والبحث،
      كتابة شفافة مندمجة مع التصميم بلا مربعات، والوسط للعنوان والبحث فقط */
-  .home-inner{padding-inline:185px}
+  .home-inner{padding-inline:235px}
   .home-services{position:absolute;inset:0;z-index:1;pointer-events:none}
-  .home-services ul{position:absolute;top:16%;bottom:16%;width:165px;list-style:none;margin:0;padding:0;
+  .home-services ul{position:absolute;top:14%;bottom:14%;width:215px;list-style:none;margin:0;padding:0;
     display:flex;flex-direction:column;justify-content:space-between}
   .home-services ul.side-r{right:20px;text-align:right}
   .home-services ul.side-l{left:20px;text-align:left}
-  .home-services li{padding:7px 2px;border-bottom:1px solid rgba(227,196,124,.16)}
+  .home-services li{padding:7px 2px}
   .home-services li:last-child{border-bottom:0}
-  .home-services b{display:block;font-size:18.5px;font-weight:700;color:rgba(253,246,221,.92);line-height:1.55}
-  .home-services b::before{content:"◆";color:rgba(227,196,124,.75);font-size:10px;margin-inline-end:8px;vertical-align:2px}
-  .home-services span{display:block;font-size:14px;color:rgba(245,239,219,.66);line-height:1.65;margin-inline-start:20px}
+  .home-services b{display:block;font-size:clamp(27px,3.4vw,40px);font-weight:700;color:rgba(255,255,255,.13);line-height:1.5}
+  .home-services b::before{content:"◆";color:rgba(255,255,255,.10);font-size:12px;margin-inline-end:10px;vertical-align:6px}
+  .home-services span{display:none}
   .home-services ul.side-l span{margin-inline-start:0;margin-inline-end:20px}
   /* عند ظهور نتائج البحث يبقى الوسط لها وحدها */
   .home:has(.results-box:not([hidden])) .home-services{display:none}
@@ -96,11 +96,11 @@
     .search button{padding:0 20px}
     .search input{font-size:16px;padding:10px 12px}
     .search input::placeholder{font-size:15px}
-    .home-inner{padding-inline:72px}
-    .home-services ul{width:62px;top:14%;bottom:14%}
+    .home-inner{padding-inline:84px}
+    .home-services ul{width:76px;top:12%;bottom:12%}
     .home-services ul.side-r{right:8px}
     .home-services ul.side-l{left:8px}
-    .home-services b{font-size:13px;line-height:1.5}
+    .home-services b{font-size:20px;line-height:1.45;color:rgba(255,255,255,.15)}
     .home-services b::before{display:none}
     .home-services span{display:none}
     .home-services li{padding:6px 0}
