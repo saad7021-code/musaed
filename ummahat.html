@@ -71,7 +71,7 @@ footer button{border:1.5px solid var(--line);background:var(--panel);color:var(-
 
   <footer><div class="fname">أمهات الكتب</div>
   <button id="shareBtn">مشاركة</button><button id="copyBtn">نسخ الرابط</button>
-  <div id="shareStatus"></div><div>تصميم سعد محمد النفيسة</div><div>1448هـ - 2026م</div><div>نسخة 2026-12-29.10</div></footer>
+  <div id="shareStatus"></div><div>تصميم سعد محمد النفيسة</div><div>1448هـ - 2026م</div><div>نسخة 2026-12-29.11</div></footer>
 </div>
 <script>
 let META=null,DATA=[],loaded=0,view='home',curQ='',curList=[],shown=0,curBook=null;
@@ -82,7 +82,7 @@ document.getElementById('chips').innerHTML=top.map(t=>`<button data-t="${t}">${t
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{document.getElementById('q').value=b.dataset.t;search(b.dataset.t,true);});}
 async function loadFile(name){
   for(let a=0;a<4;a++){try{
-    const r=await fetch('assets/'+name+'?v=2026-12-29.10');if(!r.ok)throw 0;
+    const r=await fetch('assets/'+name+'?v=2026-12-29.11');if(!r.ok)throw 0;
     const b64=(await r.text()).trim();const bin=atob(b64);const buf=new Uint8Array(bin.length);
     for(let j=0;j<bin.length;j++)buf[j]=bin.charCodeAt(j);
     const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -138,6 +138,48 @@ function showMore(){
   if(shown<curList.length){mb.classList.remove('hidden');mb.textContent='عرض المزيد من الكتب ('+(curList.length-shown).toLocaleString('ar-EG')+' باقياً)';}
   else mb.classList.add('hidden');
 }
+
+function genFeature(b){
+  const cat=META.cats[b[3]],t=b[0],nt=b._nt,vol=parseInt(b[4])||0,pages=parseInt(b[5])||0;
+  let h=0;for(const c of nt)h=(h*31+c.charCodeAt(0))>>>0;
+  const pick=a=>a[h%a.length];
+  const size = vol>=10||pages>=3000 ? 'big' : vol>=4||pages>=1000 ? 'mid' : (vol===1|| (pages&&pages<=200)) ? 'small' : '';
+  const parts=[];
+  if(/^(شرح|حاشيه|تعليق)/.test(nt)||nt.includes(' شرح '))parts.push(pick([
+    'ميزته أنه شرح يقرّب متناً قبله، يفك عبارته ويبين مراد مؤلفه، فمن قرأ الأصل احتاج إليه لضبط المعنى.',
+    'يتميز بكونه شرحاً خادماً لمتن سابق، يجمع بيان الألفاظ وتوجيه المسائل في موضع واحد.']));
+  else if(/مختصر|تلخيص|منتخب|مهذب|وجيز/.test(nt))parts.push(pick([
+    'ميزته الاختصار وسرعة الانتفاع، جمع مسائل بابه في حجم صغير يصلح للحفظ والمراجعة السريعة.',
+    'يتميز بأنه مختصر محرر، يقرّب أصول بابه لمن لا يتسع وقته للمطولات.']));
+  else if(/^ديوان/.test(nt))parts.push(pick([
+    'ميزته أنه ديوان يجمع شعر صاحبه في موضع واحد، فهو مرجع لدراسة أسلوبه وأغراضه وعصره.',
+    'يتميز بجمع قصائد صاحبه مرتبة، وينفع في معرفة لغته وبيئته وأحداث زمانه.']));
+  else if(/فتاوى|فتاوي/.test(nt))parts.push(pick([
+    'ميزته أنه فتاوى واقعة بأعيانها، ترى فيها تطبيق العلم على نوازل الناس وأسئلتهم.',
+    'يتميز بجمع أجوبة عن مسائل واقعية، فهو شاهد على فقه عصره وحاجات أهله.']));
+  else if(/رساله|رسائل/.test(nt))parts.push(pick([
+    'ميزته أنه رسالة مركزة في مسألة بعينها، يقرأ في جلسة ويعطي خلاصة بابه دون تشعب.',
+    'يتميز بتركيزه على موضوع واحد محدد، فهو سريع القراءة واضح المقصد.']));
+  else if(size==='big')parts.push(pick([
+    'ميزته التفصيل والاستيعاب، فهو من المطولات التي تجمع مادة بابه وترجع إليها البحوث عند الحاجة إلى التفاصيل.',
+    'يتميز بسعة مادته وكثرة تفاصيله، فهو مرجع موسع في '+cat+' لا يغني عنه مختصر.']));
+  else if(size==='mid')parts.push(pick([
+    'ميزته توسط حجمه بين الاختصار والتطويل، جمع أصول بابه بتفصيل يكفي الطالب ويرجع إليه الباحث.',
+    'يتميز بأنه متوسط الحجم، فيه من التفصيل ما يغني عن المختصرات ومن الاختصار ما يسهل الرجوع إليه.']));
+  else if(size==='small')parts.push(pick([
+    'ميزته صغر حجمه وسرعة قراءته، يصلح مدخلاً إلى بابه وللمراجعة والحفظ.',
+    'يتميز بأنه كتيب خفيف، يقدم خلاصة موضوعه في وقت قصير.']));
+  else parts.push(pick([
+    'ميزته أنه من كتب '+cat+' المصنفة في بابها، يرجع إليه طالب هذا الفن في معرفة مسائله وأقوال أهله.',
+    'يتميز باختصاصه بفن '+cat+'، فهو من مراجعه التي تجمع مادة الباب في موضع واحد.',
+    'ميزته خدمته لفن '+cat+'، إذ يعرض مسائله بمنهج مؤلفه وينفع الباحث في تتبع أقوال أهل الفن.']));
+  const y=parseInt(b[2]);
+  if(y&&y<1500&&y<=600)parts.push(pick([
+    'وهو من كتب المتقدمين، فقيمته في قرب عهد مؤلفه من مصادر الفن الأولى.',
+    'وتقدم عصر مؤلفه يجعله شاهداً مبكراً على حال هذا الفن ومسائله.']));
+  else if(y&&y>=1200&&y<1500)parts.push('وهو من كتب المتأخرين التي جمعت ما استقر عليه أهل الفن بعد تحرير مسائله.');
+  return parts.join(' ');
+}
 function openBook(b){
   curBook=b;view='book';
   document.getElementById('resultView').classList.add('hidden');
@@ -154,6 +196,7 @@ function openBook(b){
     <div class="field"><b>ملخص الكتاب:</b><p>${esc(summary)}</p></div>
     ${(b[4]||b[5])?`<div class="field"><b>المجلدات والصفحات:</b><p>${b[4]?esc(b[4])+' مجلداً':''}${b[4]&&b[5]?'، ':''}${b[5]?esc(b[5])+' صفحة':''}${b[6]?' — الطبعة: '+esc(b[6]):''}</p></div>`:''}
     <div class="field"><b>المصدر:</b><p>بيانات ${esc(META.srcs[b[7]])} الوصفية.</p></div>
+    <div class="field"><b>ميزة الكتاب:</b><p>${esc((cu&&cu.m)?cu.m:genFeature(b))}</p></div>
   </div>`;
   window.scrollTo(0,0);
 }
