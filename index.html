@@ -368,6 +368,7 @@ const PRESETS = [
   {key:'huda', name:'الهدي النبوي', icon:'📜', color:'#f3ecd6', kind:'huda'},
   {key:'tarajim', name:'التراجم والسير', icon:'👤', color:'#dbe8f5', kind:'tarajim'},
   {key:'aqwal', name:'الأقوال المأثورة', icon:'✒️', color:'#f6e3ea', kind:'aqwal'},
+  {key:'ummahat', name:'أمهات الكتب', icon:'📚', color:'#d9f4f1', kind:'ummahat'},
   {key:'fund', name:'صندوق الاستدامة', icon:'📊', color:'#dff0e6', kind:'fund'},
   {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5', kind:'appt'},
   {key:'email', name:'إيميلي', icon:'📧', color:'#e4e1f3'},
@@ -397,7 +398,7 @@ const PRESETS = [
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true},
   {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true}
 ];
-const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs','basaer','huda','tarajim','aqwal','fund'];
+const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs','basaer','huda','tarajim','aqwal','ummahat','fund'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
 const COLORS = ['#dbe8f5','#e4e1f3','#f6e6d8','#e1efe4','#f3ecd6','#f3dedd','#d9ecf0','#e6e3dc','#f1e0ea','#ece6f5','#dcecea','#efe7da'];
@@ -1231,6 +1232,17 @@ async function afterAuth(u){
       data.v19 = true; save();
       setTimeout(()=>toast('📊 صندوق الاستدامة','أضفنا مربع «صندوق الاستدامة» بعد «الأقوال المأثورة»: لوحة المتابعة والجمعيات والسداد والتقارير.'), 1800);
     }
+    if(!data.v20){ /* أمهات الكتب: مربع بعد الأقوال المأثورة، تعريف بالكتب العربية الإسلامية */
+      let ummahatBoxes = data.boxes.filter(b=>b.preset==='ummahat' || b.name==='أمهات الكتب');
+      if(!ummahatBoxes.length) ummahatBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='ummahat'))];
+      ummahatBoxes.forEach(b=>{ b.name='أمهات الكتب'; b.kind='ummahat'; b.preset=b.preset||'ummahat'; b.hidden=false; });
+      const rest = data.boxes.filter(b=>!(b.preset==='ummahat' || b.name==='أمهات الكتب'));
+      const at = rest.findIndex(b=>b.preset==='aqwal' || b.name==='الأقوال المأثورة');
+      rest.splice(at>=0?at+1:0, 0, ...ummahatBoxes);
+      data.boxes = rest;
+      data.v20 = true; save();
+      setTimeout(()=>toast('📚 أمهات الكتب','أضفنا مربع «أمهات الكتب» بعد «الأقوال المأثورة»: اكتب اسم أي كتاب تعرف مؤلفه وفنه وملخصه.'), 1800);
+    }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
       sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
@@ -1250,7 +1262,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['basaer','huda','tarajim','aqwal','fund','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
+  const chosen = new Set(view.chosen || ['basaer','huda','tarajim','aqwal','ummahat','fund','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -1409,7 +1421,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-29.7';
+const APP_VERSION = '2026-12-29.8';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -2424,6 +2436,7 @@ function boxTile(b, index=0, total=1){
   if(k==='huda'){ meta = '📜 ابحث بكلمة في الحديث: نصه وتخريجه ومعناه وأحكامه والتعريف براويه'; nx=''; }
   if(k==='tarajim'){ meta = '👤 اكتب اسم الصحابي: نسبه وإسلامه وغزواته وأقواله ووفاته'; nx=''; }
   if(k==='aqwal'){ meta = '✒️ اكتب كلمة: عشرة أقوال مأثورة مرتبة بمصادرها، واحفظها صورة'; nx=''; }
+  if(k==='ummahat'){ meta = '📚 اكتب اسم كتاب: مؤلفه وفنه وسبب تأليفه وملخصه ومجلداته'; nx=''; }
   if(k==='fund'){ meta = '📊 لوحة المتابعة والجمعيات والسداد والتقارير'; nx=''; }
   if(k==='walk'){ const lg=b.extra?.log||{}; const td=lg[todayStr()]; const last=Object.keys(lg).sort().pop(); meta = `اليوم: ${num(td||0)} / ${num(b.extra?.goal||10000)} خطوة`; }
   if(k==='book' && b.extra?.title){ meta = `📖 ${esc(b.extra.title)} · ص ${esc(b.extra.page||0)}${b.extra.total?' / '+esc(b.extra.total):''}`; }
@@ -2648,7 +2661,7 @@ function renderBox(){
   const tasks = sortTasks(data.tasks.filter(t=>t.boxId===b.id));
   const pending = tasks.filter(t=>!t.done).length;
   const noTasks = NO_TASK_KINDS.includes(k);
-  const hideIO = k==='basaer' || k==='huda' || k==='tarajim' || k==='aqwal' || k==='fund'; /* بصائر الفرقان والهدي النبوي صفحتا قراءة وبحث: بلا استيراد وتصدير، ويبقيان في بقية المربعات */
+  const hideIO = k==='basaer' || k==='huda' || k==='tarajim' || k==='aqwal' || k==='ummahat' || k==='fund'; /* بصائر الفرقان والهدي النبوي صفحتا قراءة وبحث: بلا استيراد وتصدير، ويبقيان في بقية المربعات */
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
     <div class="top"><button class="icon-btn" id="back" aria-label="رجوع">→</button><div class="grow"></div><span class="save-dot" id="saveDot"></span><button class="icon-btn" id="bMore" aria-label="خيارات">⋯</button></div>
@@ -3253,37 +3266,44 @@ function specialPanel(b){
   }
   if(k==='basaer') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="basaer.html?v=2026-12-29.7" style="text-decoration:none">فتح بصائر الفرقان في نفس التبويب</a>
+        <a class="btn small" href="basaer.html?v=2026-12-29.8" style="text-decoration:none">فتح بصائر الفرقان في نفس التبويب</a>
       </div>
-      <iframe src="basaer.html?v=2026-12-29.7" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="basaer.html?v=2026-12-29.8" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «بصائر الفرقان» داخل مساعد: ابحث عن آية أو سورة وافتح خدماتها الست.</div>
     </div>`;
   if(k==='huda') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="huda.html?v=2026-12-29.7" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
+        <a class="btn small" href="huda.html?v=2026-12-29.8" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
       </div>
-      <iframe src="huda.html?v=2026-12-29.7" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="huda.html?v=2026-12-29.8" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «الهدي النبوي» داخل مساعد: ابحث بكلمة في الحديث وافتح خدماته الخمس.</div>
     </div>`;
   if(k==='tarajim') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="tarajim.html?v=2026-12-29.7" style="text-decoration:none">فتح التراجم والسير في نفس التبويب</a>
+        <a class="btn small" href="tarajim.html?v=2026-12-29.8" style="text-decoration:none">فتح التراجم والسير في نفس التبويب</a>
       </div>
-      <iframe src="tarajim.html?v=2026-12-29.7" title="التراجم والسير" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="tarajim.html?v=2026-12-29.8" title="التراجم والسير" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «التراجم والسير» داخل مساعد: اكتب اسم الصحابي واقرأ سيرته مرتبة فوق بعض.</div>
     </div>`;
   if(k==='aqwal') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="aqwal.html?v=2026-12-29.7" style="text-decoration:none">فتح الأقوال المأثورة في نفس التبويب</a>
+        <a class="btn small" href="aqwal.html?v=2026-12-29.8" style="text-decoration:none">فتح الأقوال المأثورة في نفس التبويب</a>
       </div>
-      <iframe src="aqwal.html?v=2026-12-29.7" title="الأقوال المأثورة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="aqwal.html?v=2026-12-29.8" title="الأقوال المأثورة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «الأقوال المأثورة» داخل مساعد: اكتب كلمة أو موضوعاً تخرج لك عشرة أقوال مرتبة بمصدر كل قول، واحفظها صورة من زر الحفظ.</div>
+    </div>`;
+  if(k==='ummahat') return `<div class="panel" style="padding:10px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
+        <a class="btn small" href="ummahat.html?v=2026-12-29.8" style="text-decoration:none">فتح أمهات الكتب في نفس التبويب</a>
+      </div>
+      <iframe src="ummahat.html?v=2026-12-29.8" title="أمهات الكتب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <div class="small-note">صفحة «أمهات الكتب» داخل مساعد: اكتب اسم أي كتاب عربي إسلامي تعرف مؤلفه وعصره وفنه وملخصه ومجلداته، أو تصفح بالفنون.</div>
     </div>`;
   if(k==='fund') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="fund.html?v=2026-12-29.7" style="text-decoration:none">فتح صندوق الاستدامة في نفس التبويب</a>
+        <a class="btn small" href="fund.html?v=2026-12-29.8" style="text-decoration:none">فتح صندوق الاستدامة في نفس التبويب</a>
       </div>
-      <iframe src="fund.html?v=2026-12-29.7" title="صندوق الاستدامة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="fund.html?v=2026-12-29.8" title="صندوق الاستدامة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «صندوق الاستدامة» داخل مساعد: لوحة المتابعة والجمعيات والسداد والتقارير، وكل رقم بمصدره وتاريخه.</div>
     </div>`;
   if(k==='follow') return followPanel(b);
@@ -3949,7 +3969,7 @@ function tick(){
   if(!$('#modal-root').innerHTML && !listening && !frameBusy && !document.activeElement?.matches('input,textarea,select')){
     const y = window.scrollY;
     if(view.name==='home'){ renderHome(); window.scrollTo(0,y); }
-    else if(view.name==='box' && curKind!=='basaer' && curKind!=='huda' && curKind!=='tarajim' && curKind!=='aqwal' && curKind!=='fund'){ const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.plan); renderBox(); document.querySelectorAll('details.plan').forEach(d=>{ d.open = open.includes(d.dataset.plan); }); window.scrollTo(0,y); }
+    else if(view.name==='box' && curKind!=='basaer' && curKind!=='huda' && curKind!=='tarajim' && curKind!=='aqwal' && curKind!=='ummahat' && curKind!=='fund'){ const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.plan); renderBox(); document.querySelectorAll('details.plan').forEach(d=>{ d.open = open.includes(d.dataset.plan); }); window.scrollTo(0,y); }
   }
   processAsk();
 }
