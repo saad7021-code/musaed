@@ -126,7 +126,7 @@ function confetti(){const cols=['#e74c3c','#f39c12','#2ecc71','#3498db','#e84393
 function showHome(){
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
- $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٥ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
+ $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٧ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
@@ -155,14 +155,14 @@ function next(){
  $('prog').style.width=(idx/qs.length*100)+'%';
  $('scorePill').textContent='⭐ '+score;$('totalPill').textContent='⭐ '+score;
  $('opts').innerHTML=optionsFor(q).map(o=>`<button class="opt" onclick="answer(this)">${o}</button>`).join('');
- left=5;tick();clearInterval(timer);let lastSec=5;
+ left=7;tick();clearInterval(timer);let lastSec=7;
  const t0=Date.now();
- timer=setInterval(()=>{const el=(Date.now()-t0)/1000;left=Math.max(0,5-el);tick();
+ timer=setInterval(()=>{const el=(Date.now()-t0)/1000;left=Math.max(0,7-el);tick();
   const sec=Math.ceil(left);
   if(sec<lastSec&&sec>0){lastSec=sec;tickSound(sec<=2)}
   if(left<=0){clearInterval(timer);timeout()}},100);
 }
-function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/5*100)+'%'}
+function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/7*100)+'%'}
 function mark(correctBtn){
  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===qs[idx].a)b.classList.add('good')});
 }
