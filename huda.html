@@ -179,6 +179,8 @@ body,button,input{touch-action:manipulation}
 #resultsList .card:active{border-color:var(--gold);background:var(--panel2)}
 .hint{max-width:680px;margin-inline:auto;line-height:1.9}
 </style>
+<link rel="manifest" href="manifest-huda.webmanifest">
+<meta name="theme-color" content="#8a6d3b">
 </head>
 <body>
 <div class="wrap">
@@ -1248,5 +1250,6 @@ function selectService(i){
  if(copyBtn)copyBtn.addEventListener("click",copyLink);
 })();
 </script>
+<script>(function(){if('serviceWorker' in navigator){navigator.serviceWorker.register('offline-sw.js',{scope:'./huda.html'}).then(function(r){r.update();}).catch(function(){});}var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var b=document.createElement('button');b.textContent='⬇ تثبيت على الجهاز';b.style.cssText='position:fixed;bottom:16px;inset-inline-start:16px;z-index:99999;font:inherit;font-weight:800;background:#8a6d3b;color:#fff;border:2px solid #e8c96a;border-radius:999px;padding:12px 22px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer';b.onclick=function(){b.remove();if(dp){dp.prompt();dp=null;}};document.body.appendChild(b);});})();</script>
 </body>
 </html>

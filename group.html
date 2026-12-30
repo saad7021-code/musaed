@@ -36,7 +36,20 @@ h1 .g{color:var(--gold2)}
 footer{text-align:center;margin-top:20px;color:#cfe9d8;line-height:2}
 footer .sig{font-size:1.12rem;font-weight:800;color:#fff}
 footer .yr{color:var(--gold2);font-weight:700}
+.dl{display:inline-block;margin-top:12px;margin-inline-start:8px;background:#fff;color:var(--c,#14532d);border:2px solid var(--c,#14532d);font:inherit;font-weight:800;border-radius:999px;padding:6px 16px;font-size:.92rem;cursor:pointer}
+.dl:disabled{opacity:.6;cursor:default}
+.card .go{text-decoration:none}
+.dlall{background:rgba(255,255,255,.12);border:1px solid rgba(232,201,106,.65);border-radius:20px;padding:18px;margin:22px 0 4px;text-align:center}
+.dlall button{font:inherit;font-weight:800;font-size:1.08rem;border:0;border-radius:999px;padding:14px 34px;cursor:pointer;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2c00;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.dlall button:disabled{opacity:.65}
+.dlall p{color:#d9f2e3;line-height:1.9;margin-top:10px;font-size:.98rem}
+.bar{height:14px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden;margin:14px auto 4px;max-width:520px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--gold2);transition:width .3s}
+#dlmsg{color:#ffe9a8;font-weight:700;min-height:1.6em;margin-top:6px}
+
 </style>
+<link rel="manifest" href="manifest-group.webmanifest">
+<meta name="theme-color" content="#14532d">
 </head>
 <body>
 <div class="wrap">
@@ -45,48 +58,56 @@ footer .yr{color:var(--gold2);font-weight:700}
   <h1>مجموعة <span class="g">سعد النفيسة</span> التقنية</h1>
   <p class="sub">ثمانية برامج في مكان واحد: قرآن وحديث وتراجم وأقوال مأثورة وكتب ومسابقة تفاعلية وقصص أيام العرب وتطبيق للأسرة. اضغط أي برنامج وابدأ.</p>
 </header>
+<section class="dlall">
+  <button id="dlAll" type="button">⬇ تحميل الكل على الجهاز</button>
+  <div class="bar" id="dlbar"><i id="dlfill"></i></div>
+  <div id="dlmsg" role="status"></div>
+  <p>حمّل البرامج على جهازك فتفتح وتشتغل دون نت، وتظهر بشكل تطبيق صفحة كاملة إذا ثبّتها على الشاشة الرئيسية. الحجم الكلي نحو 75 ميجا، فيفضّل الواي فاي. وإذا حدّثنا برنامجاً وطوّرناه يتحدث المحفوظ في جهازك وحده بالخلفية متى فتحته بالنت، دون تحميل من جديد.</p>
+  <p>بصراحة: تلاوة بصائر الفرقان الصوتية تحتاج نت، و«أسرتي الجميلة» بياناتها حية فتحميلها واجهة فقط وبياناتها تحتاج نت.</p>
+</section>
+
 
 <main class="grid">
-  <a class="card" style="--c:#1b7a43" href="https://saad7021-code.github.io/musaed/basaer.html">
+  <div class="card" style="--c:#1b7a43">
     <div class="ic">🕌</div><h2>بصائر الفرقان</h2>
     <p>ابحث عن آية: تفسيرها من ستة كتب، وتلاوتها، وتجويدها، وبلاغتها، وأحكامها، وسبب نزولها.</p>
-    <span class="go">افتح البرنامج ‹</span>
-  </a>
-  <a class="card" style="--c:#8a6d3b" href="https://saad7021-code.github.io/musaed/huda.html">
+    <a class="go" href="https://saad7021-code.github.io/musaed/basaer.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="basaer">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#8a6d3b">
     <div class="ic">📜</div><h2>الهدي النبوي</h2>
     <p>ابحث بكلمة في الحديث: نصه وتخريجه ومعناه وأحكامه ومفرداته من كتب الشروح.</p>
-    <span class="go">افتح البرنامج ‹</span>
-  </a>
-  <a class="card" style="--c:#2563a8" href="https://saad7021-code.github.io/musaed/tarajim.html">
+    <a class="go" href="https://saad7021-code.github.io/musaed/huda.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="huda">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#2563a8">
     <div class="ic">👤</div><h2>التراجم والسير</h2>
     <p>اكتب اسم الصحابي أو كنيته: نسبه وإسلامه ومواقفه وأقواله وما قيل عنه ووفاته.</p>
-    <span class="go">افتح البرنامج ‹</span>
-  </a>
-  <a class="card" style="--c:#7b1e3b" href="https://saad7021-code.github.io/musaed/aqwal.html">
+    <a class="go" href="https://saad7021-code.github.io/musaed/tarajim.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="tarajim">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#7b1e3b">
     <div class="ic">✒️</div><h2>الأقوال المأثورة</h2>
     <p>اكتب كلمة أو معنى تخرج لك عشرة أقوال مصممة بمصادرها، واحفظها صورة وشاركها.</p>
-    <span class="go">افتح البرنامج ‹</span>
-  </a>
-  <a class="card" style="--c:#0a8f8a" href="https://saad7021-code.github.io/musaed/ummahat.html">
+    <a class="go" href="https://saad7021-code.github.io/musaed/aqwal.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="aqwal">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#0a8f8a">
     <div class="ic">📚</div><h2>أمهات الكتب</h2>
     <p>اكتب اسم كتاب أو مؤلف: تعريف بالكتاب وفنه وسبب تأليفه وملخصه وميزته.</p>
-    <span class="go">افتح البرنامج ‹</span>
-  </a>
-  <a class="card" style="--c:#2e9e5b" href="https://saad7021-code.github.io/musaed/maak.html">
+    <a class="go" href="https://saad7021-code.github.io/musaed/ummahat.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="ummahat">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#2e9e5b">
     <div class="ic">🎮</div><h2>مسابقة «معك أينما كنت»</h2>
     <p>مسابقات وألغاز واستراحات من كتاب سعد النفيسة: مراحل وحروف ونقاط وتحدي ست ثوانٍ.</p>
-    <span class="go">العب الآن ‹</span>
-  </a>
-  <a class="card" style="--c:#8a5a2b" href="https://saad7021-code.github.io/musaed/ayyam.html">
+    <a class="go" href="https://saad7021-code.github.io/musaed/maak.html">العب الآن ‹</a><button class="dl" type="button" data-prog="maak">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#8a5a2b">
     <div class="ic">⚔️</div><h2>أيام العرب</h2>
     <p>الجزء الأول: خمسون قصة من كتاب «أيام العرب في الجاهلية» بمربعات بعناوينها وبحث بالعنوان.</p>
-    <span class="go">اقرأ واسمع ‹</span>
-  </a>
-  <a class="card" style="--c:#e07b39" href="https://saad7021-code.github.io/usraty/#new">
+    <a class="go" href="https://saad7021-code.github.io/musaed/ayyam.html">اقرأ واسمع ‹</a><button class="dl" type="button" data-prog="ayyam">⬇ تحميل على الجهاز</button>
+  </div>
+  <div class="card" style="--c:#e07b39">
     <div class="ic">👨‍👩‍👧</div><h2>أسرتي الجميلة</h2>
     <p>تطبيق الأسرة: مسارات يومية للأبناء بنقاط ومؤشرات ملونة ومسابقات تشجعهم كل يوم.</p>
-    <span class="go">ابدأ مع أسرتك ‹</span>
-  </a>
+    <a class="go" href="https://saad7021-code.github.io/usraty/#new">ابدأ مع أسرتك ‹</a><button class="dl" type="button" data-prog="usraty">⬇ تحميل على الجهاز</button>
+  </div>
 </main>
 
 <div class="share">
@@ -113,6 +134,51 @@ async function copy(){
   catch(e){ msg.textContent = URL_; }
 }
 document.getElementById('copyBtn').onclick = copy;
+</script>
+
+<script>
+(function(){
+  var msg=document.getElementById('dlmsg'),fill=document.getElementById('dlfill'),bar=document.getElementById('dlbar');
+  var pages=['group.html','basaer.html','huda.html','tarajim.html','aqwal.html','ummahat.html','maak.html','ayyam.html'];
+  var installPrompt=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;});
+  if(!('serviceWorker' in navigator)){msg.textContent='متصفح هذا الجهاز لا يدعم التحميل دون نت.';return;}
+  function registerAll(){
+    return Promise.all(pages.map(function(p){
+      return navigator.serviceWorker.register('offline-sw.js',{scope:'./'+p}).then(function(r){r.update();return r;});
+    }));
+  }
+  var regsPromise=registerAll().catch(function(){return [];});
+  function download(prog,btn){
+    if(prog==='usraty'){msg.textContent='«أسرتي الجميلة» بياناتها حية: افتحها بالنت، وتحميلها واجهة فقط وبياناتها تحتاج نت.';return;}
+    var old=btn.textContent;btn.disabled=true;bar.style.display='block';fill.style.width='0';
+    msg.textContent='جارٍ التحميل على جهازك… خلّ الصفحة مفتوحة حتى يكتمل.';
+    regsPromise.then(function(regs){
+      return navigator.serviceWorker.ready.then(function(){
+        var reg=regs[0];var sw=reg&&(reg.active||reg.waiting||reg.installing);
+        if(!sw)throw 0;
+        var ch=new MessageChannel();
+        ch.port1.onmessage=function(e){
+          var d=e.data||{};var pct=d.total?Math.round(d.done*100/d.total):100;
+          if(d.type==='precache-progress'){fill.style.width=pct+'%';btn.textContent='جارٍ التحميل… '+pct+'٪';}
+          if(d.type==='precache-done'){
+            fill.style.width='100%';btn.disabled=false;
+            if(d.failed){btn.textContent=old;msg.textContent='حُفظ أغلبها، بقي '+d.failed+' ملفاً — اضغط التحميل مرة ثانية للإكمال.';}
+            else{btn.textContent='✓ محفوظ على الجهاز';msg.textContent='✓ تم، يفتح دون نت. ولتثبيته بشكل تطبيق افتح البرنامج واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية». وإذا حدّثناه يتحدث المحفوظ وحده متى فتحته بالنت.';}
+          }
+        };
+        sw.postMessage({type:'precache',program:prog},[ch.port2]);
+      });
+    }).catch(function(){btn.disabled=false;btn.textContent=old;msg.textContent='تعذّر التحميل الآن، تأكد من النت واضغط مرة ثانية.';});
+  }
+  document.getElementById('dlAll').onclick=function(){
+    download('all',this);
+    if(installPrompt){installPrompt.prompt();installPrompt=null;}
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.dl'),function(b){
+    b.onclick=function(){download(b.getAttribute('data-prog'),b);};
+  });
+})();
 </script>
 </body>
 </html>

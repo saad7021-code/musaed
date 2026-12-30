@@ -219,6 +219,8 @@
   .loading{color:var(--muted)}
   .verse-text .loading{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:19px}
 </style>
+<link rel="manifest" href="manifest-basaer.webmanifest">
+<meta name="theme-color" content="#1b7a43">
 </head>
 <body>
 <div class="wrap">
@@ -1021,5 +1023,6 @@ function refreshServices(){
     b.addEventListener("click",copyLink)});
 })();
 </script>
+<script>(function(){if('serviceWorker' in navigator){navigator.serviceWorker.register('offline-sw.js',{scope:'./basaer.html'}).then(function(r){r.update();}).catch(function(){});}var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var b=document.createElement('button');b.textContent='⬇ تثبيت على الجهاز';b.style.cssText='position:fixed;bottom:16px;inset-inline-start:16px;z-index:99999;font:inherit;font-weight:800;background:#1b7a43;color:#fff;border:2px solid #e8c96a;border-radius:999px;padding:12px 22px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer';b.onclick=function(){b.remove();if(dp){dp.prompt();dp=null;}};document.body.appendChild(b);});})();</script>
 </body>
 </html>

@@ -39,7 +39,9 @@ footer button{border:1.5px solid var(--line);background:var(--panel);color:var(-
 .navrow{display:flex;gap:10px;margin:16px 0}
 .navrow button{flex:1;border:1.5px solid var(--line);background:var(--panel);color:var(--brown);border-radius:12px;padding:0 10px;font-weight:700}
 .navrow button:disabled{opacity:.4;cursor:default}
-</style></head><body>
+</style><link rel="manifest" href="manifest-ayyam.webmanifest">
+<meta name="theme-color" content="#8a5a2b">
+</head><body>
 <div class="wrap">
   <div class="hero"><div class="orn">✦ ✦ ✦</div><h1>أيام العرب</h1>
   <p>الجزء الأول: خمسون قصة من كتاب «أيام العرب في الجاهلية»، بمربعات بعناوينها: اضغط العنوان تقرأ القصة كاملة.</p></div>
@@ -100,4 +102,5 @@ window.addEventListener('popstate',()=>{ const id=location.hash.slice(1); const 
 const startId=location.hash.slice(1); const si=STORIES.findIndex(s=>s.id===startId); if(si>=0) openStory(si,false);
 $('#shareBtn').onclick=async()=>{ const url=location.href; if(navigator.share){try{await navigator.share({title:'أيام العرب',url})}catch(e){}} else { await navigator.clipboard.writeText(url); alert('نُسخ الرابط'); } };
 $('#copyBtn').onclick=async()=>{ await navigator.clipboard.writeText(location.href); alert('نُسخ الرابط'); };
-</script></body></html>
+</script><script>(function(){if('serviceWorker' in navigator){navigator.serviceWorker.register('offline-sw.js',{scope:'./ayyam.html'}).then(function(r){r.update();}).catch(function(){});}var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var b=document.createElement('button');b.textContent='⬇ تثبيت على الجهاز';b.style.cssText='position:fixed;bottom:16px;inset-inline-start:16px;z-index:99999;font:inherit;font-weight:800;background:#8a5a2b;color:#fff;border:2px solid #e8c96a;border-radius:999px;padding:12px 22px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer';b.onclick=function(){b.remove();if(dp){dp.prompt();dp=null;}};document.body.appendChild(b);});})();</script>
+</body></html>
