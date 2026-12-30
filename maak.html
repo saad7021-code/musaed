@@ -97,7 +97,7 @@ let letterState=Array(28).fill(null),letterIdx=0,letterQ=0,letterRight=0;
 let unlocked=Math.min(DATA.stages.length-1,+(localStorage.getItem('maakUnlocked')||0));
 const LETTERS=['ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
 function yellowCount(){return letterState.filter(x=>x==='yellow').length}
-function advanceLetter(ok){if(ok)letterRight++;letterQ++;if(letterQ<3){idx=letterIdx*3+letterQ;return}if(letterRight>=2){letterState[letterIdx]='yellow';letterIdx++;if(letterIdx>=28){idx=qs.length;return}}else{letterState[letterIdx]='red';bigMsg('🔴 أعد حرف '+LETTERS[letterIdx],'bad');$('msg').textContent='ما نجحت في حرف '+LETTERS[letterIdx]+'، تعيد أسئلته ثانية حتى تجاوب صح'}letterQ=0;letterRight=0;idx=letterIdx*3}
+function advanceLetter(ok){if(ok)letterRight++;letterQ++;if(letterQ<3){idx=letterIdx*3+letterQ;return}if(letterRight===3){letterState[letterIdx]='yellow';letterIdx++;if(letterIdx>=28){idx=qs.length;return}}else{letterState[letterIdx]='red';bigMsg('🔴 أعد حرف '+LETTERS[letterIdx],'bad');$('msg').textContent='ما نجحت في حرف '+LETTERS[letterIdx]+'، تعيد أسئلته ثانية حتى تجاوبها كلها صح'}letterQ=0;letterRight=0;idx=letterIdx*3}
 function drawLetters(){
  const R=$('lettersR'),L=$('lettersL');
  if(stage!==0){R.classList.add('hidden');L.classList.add('hidden');return}
@@ -126,7 +126,7 @@ function confetti(){const cols=['#e74c3c','#f39c12','#2ecc71','#3498db','#e84393
 function showHome(){
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
- $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٥ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة</small></div>'+
+ $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٥ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
