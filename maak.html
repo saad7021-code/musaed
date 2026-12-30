@@ -59,17 +59,17 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:19;pointer-events:none;animation:fall 1.7s ease-in forwards}
 .shake{animation:shake .45s}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
-.gameflex{display:flex;gap:8px;align-items:flex-start}
+.gameflex{display:flex;gap:5px;align-items:flex-start}
 .maincol{flex:1;min-width:0}
-.letters{display:flex;flex-direction:column;gap:3px;width:36px;flex:0 0 36px;position:sticky;top:6px;background:rgba(255,255,255,.18);border-radius:18px;padding:6px 3px}
-.letters .lt{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:auto;font-weight:900;font-size:16px;line-height:1;border-radius:50%;background:rgba(255,255,255,.4);color:#0b5d3b;transition:.3s}
+.letters{display:flex;flex-direction:column;gap:3px;width:42px;flex:0 0 42px;position:sticky;top:6px;background:rgba(255,255,255,.18);border-radius:18px;padding:6px 3px}
+.letters .lt{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:auto;font-weight:900;font-size:19px;line-height:1;border-radius:50%;background:rgba(255,255,255,.4);color:#0b5d3b;transition:.3s}
 .letters .lt.yellow{background:#ffd21f;color:#7a5200;box-shadow:0 0 14px 4px rgba(255,210,31,.9)}
 .letters .lt.red{background:#e74c3c;color:#fff;box-shadow:0 0 10px 3px rgba(231,76,60,.7)}
-.letters .lt.cur{background:#0b5d3b;color:#ffe9a8;font-size:21px;transform:scale(1.28);box-shadow:0 0 0 3px #ffe9a8,0 0 22px 8px rgba(255,233,168,.95);animation:glow .45s infinite alternate;z-index:2}
+.letters .lt.cur{background:#0b5d3b;color:#ffe9a8;font-size:24px;transform:scale(1.22);box-shadow:0 0 0 3px #ffe9a8,0 0 22px 8px rgba(255,233,168,.95);animation:glow .45s infinite alternate;z-index:2}
 @keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.65)}}
 .stage.locked{opacity:.55;cursor:not-allowed}
 .stage .doneMark{color:#12805c;font-weight:900}
-@media(max-width:380px){.letters{width:32px;flex-basis:32px}.letters .lt{width:26px;height:26px;font-size:14px}.letters .lt.cur{font-size:18px}.q{font-size:20px}.opt{font-size:17px;padding:12px}}
+@media(max-width:380px){.letters{width:37px;flex-basis:37px;padding:6px 2px}.letters .lt{width:32px;height:32px;font-size:17px}.letters .lt.cur{font-size:21px}.q{font-size:20px}.opt{font-size:17px;padding:12px}}
 #muteBtn{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 </style></head><body><div class="wrap">
 <div class="top"><a href="index.html">‹ رجوع لمساعد</a><span><button id="muteBtn" onclick="toggleMute()">🔊 الصوت</button> <span class="pill" id="totalPill">⭐ 0</span></span></div>
