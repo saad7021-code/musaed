@@ -1290,6 +1290,14 @@ async function afterAuth(u){
       data.v24 = true; save();
       setTimeout(()=>toast('🧰 مجموعة سعد النفيسة التقنية','برامجك العامة صارت داخل «مجموعة سعد النفيسة التقنية» وحدها، وشلنا مربعاتها من مساعد حتى لا تكثر مربعاته.'), 1800);
     }
+    if(!data.v25){ /* صندوق الاستدامة: اللوحة الأصلية من Claude ملف خاص في Drive، لا صفحة عامة */
+      let fBoxes = data.boxes.filter(b=>b.preset==='fund' || b.name==='صندوق الاستدامة');
+      if(!fBoxes.length) fBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='fund'))];
+      fBoxes.forEach(b=>{ b.name='صندوق الاستدامة'; b.kind='fund'; b.preset=b.preset||'fund'; b.hidden=false; });
+      data.boxes = [...data.boxes.filter(b=>!(b.preset==='fund' || b.name==='صندوق الاستدامة')), ...fBoxes];
+      data.v25 = true; save();
+      setTimeout(()=>toast('📊 صندوق الاستدامة','صار مربع «صندوق الاستدامة» يفتح لوحتك الأصلية من ملفك الخاص في Drive بعد دخولك، وحذفنا الصفحة القديمة الناقصة.'), 1800);
+    }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
       sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
@@ -1468,7 +1476,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-30.23';
+const APP_VERSION = '2026-12-30.24';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -1778,6 +1786,47 @@ function drivePanel(b){
           ${/^(audio|video)\//.test(f.mimeType)?'<button class="btn small" data-play>▶ تشغيل</button>':''}<button class="btn small ghost" data-dl>⬇️ تحميل</button><button class="btn small ghost" data-share>📤 إرسال / مشاركة</button></div></div>`}`; }).join('')}
     <div class="small-note">${all?`${fileCount(all)} ملف${all.length>fileCount(all)?` في ${all.length-fileCount(all)+1} مجلد`:''} · `:''}🔄 آخر تحديث: <b>${driveLast(b)}</b>${st.loading?' · جارٍ التحديث…':''} · يتحدث تلقائياً كل 5 دقائق · ${dv.private?'🔒 أوراق خاصة: لا تظهر أسماؤها خارج هذا المربع. ':''}الملفات تبقى في Drive الخاص بك ولا تُنشر ولا تُغيَّر صلاحياتها. · <button class="link" id="dChange" style="font-size:.78rem;padding:0">تغيير المجلد</button></div>
   </div>`;
+}
+
+/* صندوق الاستدامة: اللوحة الأصلية ملف خاص في Drive حسابه، تُجلب بعد دخوله فقط ولا تُنشر */
+const FUND_FILE_NAME = 'لوحة-صندوق-الاستدامة-الأصلية-من-Claude-2026-12-30.html';
+const fundState = {};
+function fundPanel(b){
+  const st = fundState[b.id] || {};
+  if(!driveOn()) return `<div class="panel"><h2 style="margin:0">📊 صندوق الاستدامة</h2>
+    <div class="warn info" style="margin-top:10px">لوحتك الأصلية ملف خاص في Drive حسابك، لا تُنشر للناس. اربط حساب Google مرة واحدة لتفتح هنا بعد دخولك.</div>
+    <button class="btn block" id="fundConnect" style="margin-top:10px">🔗 ربط Google Drive</button></div>`;
+  return `<div class="panel" style="padding:10px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px;align-items:center">
+      <button class="btn small" id="fundOpen">${st.loading?'⏳ جارٍ فتح اللوحة…':'📊 فتح لوحة صندوق الاستدامة'}</button>
+      ${st.url?'<button class="btn small ghost" id="fundFull">فتح في تبويب كامل</button>':''}
+      <span class="chip box-chip">🔒 ملف خاص في Drive · بعد دخولك فقط</span>
+    </div>
+    ${st.error?`<div class="warn red">⚠️ ${esc(st.error)}</div>`:''}
+    ${st.url?`<iframe src="${st.url}" title="صندوق الاستدامة" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>`
+      :`<div class="empty">اضغط «فتح لوحة صندوق الاستدامة» فيُجلب ملفها الخاص من Drive حسابك ويُعرض هنا. اللوحة غير منشورة على الإنترنت.</div>`}
+    <div class="small-note">لوحة المتابعة والمحفظة والجمعيات والسداد والتقارير من ملفك الأصلي الخاص، والتحديث اليومي من جنى عند همام.</div>
+  </div>`;
+}
+function bindFund(b){
+  const c = $('#fundConnect'); if(c) c.onclick = ()=>openDriveConnect(b);
+  const full = $('#fundFull'); if(full) full.onclick = ()=>{ const st=fundState[b.id]; if(st?.url) window.open(st.url,'_blank'); };
+  const btn = $('#fundOpen'); if(!btn) return;
+  btn.onclick = async ()=>{
+    const st = fundState[b.id] = fundState[b.id] || {};
+    if(st.loading) return; st.loading = true; st.error = ''; renderBox();
+    try{
+      await loadGis(); await gToken([SC_DRIVE]);
+      const q = `name='${qStr(FUND_FILE_NAME)}' and trashed=false`;
+      const found = (await gdApi(`files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('files(id,name,mimeType,size,modifiedTime)')}&pageSize=10&supportsAllDrives=true&includeItemsFromAllDrives=true`)).files || [];
+      if(!found.length) throw {error:'notfound'};
+      const f = found.sort((a,c)=>(c.modifiedTime||'').localeCompare(a.modifiedTime||''))[0];
+      const x = await driveBlob(f);
+      if(st.url) URL.revokeObjectURL(st.url);
+      st.url = URL.createObjectURL(new Blob([x.blob], {type:'text/html;charset=utf-8'}));
+    }catch(e){ st.error = e?.error==='notfound' ? 'ما لقيت ملف اللوحة الخاص في Drive. تأكد أنك داخل بحسابك الشخصي نفسه.' : driveErr(e); }
+    st.loading = false; renderBox();
+  };
 }
 function bindDrive(b){
   const dv = b.extra?.drive; if(!dv) return; const st = driveState[b.id] = driveState[b.id] || {q:'', sort:'date'};
@@ -3316,67 +3365,61 @@ function specialPanel(b){
   }
   if(k==='basaer') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="basaer.html?v=2026-12-30.23" style="text-decoration:none">فتح بصائر الفرقان في نفس التبويب</a>
+        <a class="btn small" href="basaer.html?v=2026-12-30.24" style="text-decoration:none">فتح بصائر الفرقان في نفس التبويب</a>
       </div>
-      <iframe src="basaer.html?v=2026-12-30.23" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="basaer.html?v=2026-12-30.24" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «بصائر الفرقان» داخل مساعد: ابحث عن آية أو سورة وافتح خدماتها الست.</div>
     </div>`;
   if(k==='huda') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="huda.html?v=2026-12-30.23" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
+        <a class="btn small" href="huda.html?v=2026-12-30.24" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
       </div>
-      <iframe src="huda.html?v=2026-12-30.23" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="huda.html?v=2026-12-30.24" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «الهدي النبوي» داخل مساعد: ابحث بكلمة في الحديث وافتح خدماته الخمس.</div>
     </div>`;
   if(k==='tarajim') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="tarajim.html?v=2026-12-30.23" style="text-decoration:none">فتح التراجم والسير في نفس التبويب</a>
+        <a class="btn small" href="tarajim.html?v=2026-12-30.24" style="text-decoration:none">فتح التراجم والسير في نفس التبويب</a>
       </div>
-      <iframe src="tarajim.html?v=2026-12-30.23" title="التراجم والسير" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="tarajim.html?v=2026-12-30.24" title="التراجم والسير" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «التراجم والسير» داخل مساعد: اكتب اسم الصحابي واقرأ سيرته مرتبة فوق بعض.</div>
     </div>`;
   if(k==='aqwal') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="aqwal.html?v=2026-12-30.23" style="text-decoration:none">فتح الأقوال المأثورة في نفس التبويب</a>
+        <a class="btn small" href="aqwal.html?v=2026-12-30.24" style="text-decoration:none">فتح الأقوال المأثورة في نفس التبويب</a>
       </div>
-      <iframe src="aqwal.html?v=2026-12-30.23" title="الأقوال المأثورة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="aqwal.html?v=2026-12-30.24" title="الأقوال المأثورة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «الأقوال المأثورة» داخل مساعد: اكتب كلمة أو موضوعاً تخرج لك عشرة أقوال مرتبة بمصدر كل قول، واحفظها صورة من زر الحفظ.</div>
     </div>`;
   if(k==='ummahat') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="ummahat.html?v=2026-12-30.23" style="text-decoration:none">فتح أمهات الكتب في نفس التبويب</a>
+        <a class="btn small" href="ummahat.html?v=2026-12-30.24" style="text-decoration:none">فتح أمهات الكتب في نفس التبويب</a>
       </div>
-      <iframe src="ummahat.html?v=2026-12-30.23" title="أمهات الكتب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="ummahat.html?v=2026-12-30.24" title="أمهات الكتب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «أمهات الكتب» داخل مساعد: اكتب اسم أي كتاب عربي إسلامي تعرف مؤلفه وعصره وفنه وملخصه ومجلداته، أو تصفح بالفنون.</div>
     </div>`;
   if(k==='ayyam') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="ayyam.html?v=2026-12-30.23" style="text-decoration:none">فتح أيام العرب في نفس التبويب</a>
+        <a class="btn small" href="ayyam.html?v=2026-12-30.24" style="text-decoration:none">فتح أيام العرب في نفس التبويب</a>
       </div>
-      <iframe src="ayyam.html?v=2026-12-30.23" title="أيام العرب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="ayyam.html?v=2026-12-30.24" title="أيام العرب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «أيام العرب» داخل مساعد: كل قصة يومية محفوظة في مربع بعنوانها، اضغط العنوان تقرأ القصة كاملة وتسمعها صوتاً.</div>
     </div>`;
   if(k==='maak') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="maak.html?v=2026-12-30.23" style="text-decoration:none">فتح اللعبة في نفس التبويب</a>
+        <a class="btn small" href="maak.html?v=2026-12-30.24" style="text-decoration:none">فتح اللعبة في نفس التبويب</a>
       </div>
-      <iframe src="maak.html?v=2026-12-30.23" title="معك أينما كنت" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="maak.html?v=2026-12-30.24" title="معك أينما كنت" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">لعبة «معك أينما كنت» داخل مساعد: مراحل من كتابك، كل سؤال ٦ ثوانٍ، الصحيحة ورد ونقطة ودرجة، وبين المراحل استراحات.</div>
     </div>`;
   if(k==='techgroup') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="group.html?v=2026-12-30.23" style="text-decoration:none">فتح المجموعة في نفس التبويب</a>
+        <a class="btn small" href="group.html?v=2026-12-30.24" style="text-decoration:none">فتح المجموعة في نفس التبويب</a>
       </div>
-      <iframe src="group.html?v=2026-12-30.23" title="مجموعة سعد النفيسة التقنية" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="group.html?v=2026-12-30.24" title="مجموعة سعد النفيسة التقنية" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «مجموعة سعد النفيسة التقنية» العامة: برامجك السبعة فقط، فيها زر مشاركة ونسخ رابط ترسله للحالة وللناس، ولا خصوصيات فيها.</div>
     </div>`;
-  if(k==='fund') return `<div class="panel" style="padding:10px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="fund.html?v=2026-12-30.23" style="text-decoration:none">فتح صندوق الاستدامة في نفس التبويب</a>
-      </div>
-      <iframe src="fund.html?v=2026-12-30.23" title="صندوق الاستدامة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
-      <div class="small-note">صفحة «صندوق الاستدامة» داخل مساعد: لوحة المتابعة والجمعيات والسداد والتقارير، وكل رقم بمصدره وتاريخه.</div>
-    </div>`;
+  if(k==='fund') return fundPanel(b);
   if(k==='follow') return followPanel(b);
   if(k==='sites') return sitesPanel(b);
   if(k==='traffic') return trafficPanel(b);
@@ -3854,6 +3897,7 @@ function bindSpecial(b){
       x.items.unshift({id:uid(), name, cat:$('#fCat').value, url, note:$('#fNote').value.trim(), created:Date.now()}); save(); renderBox(); };
     document.querySelectorAll('[data-fdel]').forEach(bt=>bt.onclick=()=>{ x.items=x.items.filter(i=>i.id!==bt.dataset.fdel); save(); renderBox(); });
   }
+  if(k==='fund') bindFund(b);
   if(k==='sites') bindSites(b);
   if(k==='traffic') bindTraffic(b);
   if(k==='books'){ bindDrive(b); bindBooks(b); }
