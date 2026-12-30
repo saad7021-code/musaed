@@ -15,13 +15,15 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 #timer.low{color:#c0392b;animation:pulse .5s infinite alternate}@keyframes pulse{to{transform:scale(1.12)}}
 .bar{height:12px;background:rgba(255,255,255,.35);border-radius:8px;overflow:hidden;margin:8px 0 14px}
 .bar i{display:block;height:100%;background:#ffd94d;transition:width .4s}
-.stairs{display:flex;align-items:flex-end;gap:3px;height:64px;margin:6px 2px 14px}
-.stairs i{flex:1;background:rgba(255,255,255,.45);border-radius:4px 4px 0 0;position:relative}
-.stairs i.on{background:#ffd94d}
-.stairs i span{position:absolute;top:-40px;right:50%;transform:translateX(50%);font-size:20px}
-.boy{display:inline-block;position:relative;font-size:34px;line-height:1;animation:boybob .6s ease-in-out infinite alternate;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
-.boy .face{position:absolute;top:-16px;right:-22px;font-size:26px;animation:boybob .45s ease-in-out infinite alternate}
-@keyframes boybob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.stairs{display:flex;align-items:flex-end;gap:4px;height:196px;margin:2px 2px 16px;padding:64px 6px 0;position:relative;z-index:3;overflow:visible;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:18px}
+.stairs i{flex:1;min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.35));border:2px solid rgba(255,255,255,.85);border-bottom:5px solid rgba(0,0,0,.22);border-radius:7px 7px 0 0;position:relative;font-style:normal}
+.stairs i::after{content:attr(data-n);position:absolute;bottom:2px;right:50%;transform:translateX(50%);font-size:12px;font-weight:900;color:rgba(0,0,0,.45)}
+.stairs i.on{background:linear-gradient(180deg,#ffe97a,#ffc61a);border-color:#fff2b0}
+.stairs i.cur{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 18px 5px rgba(255,217,77,.95)}
+.stairs .boy{position:absolute;bottom:calc(100% - 6px);right:50%;transform:translateX(50%);font-size:58px;line-height:1;z-index:6;animation:boybob .55s ease-in-out infinite alternate;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4));pointer-events:none}
+.stairs .boy .face{position:absolute;top:-30px;right:-34px;font-size:42px;line-height:1;animation:boybob .45s ease-in-out infinite alternate}
+@keyframes boybob{from{transform:translateX(50%) translateY(0)}to{transform:translateX(50%) translateY(-9px)}}
+@media(max-width:480px){.stairs{height:178px;padding-top:58px;gap:3px}.stairs .boy{font-size:50px}.stairs .boy .face{font-size:36px;top:-26px;right:-29px}}
 .q{font-size:24px;font-weight:800;line-height:1.7;text-align:center;margin:8px 0 4px}
 .sec{text-align:center;color:#789;font-weight:700;margin-bottom:12px}
 .opts{display:grid;gap:10px}
@@ -52,11 +54,12 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .bigmsg span{font-size:56px;font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.45);animation:pop 1.5s ease forwards;text-align:center;padding:0 16px}
 .bigmsg.bad span{color:#ffb3ab}.bigmsg.time span{color:#ffe08a}
 @keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(1)}80%{opacity:1}100%{transform:scale(1.05) translateY(-30px);opacity:0}}
-.lamps{display:flex;gap:14px;justify-content:center;margin:4px 0 8px}
-.lamp{width:26px;height:26px;border-radius:50%;background:#cfd8d3;box-shadow:inset 0 -3px 6px rgba(0,0,0,.2);transition:.2s}
-.lamp.g.on{background:#2ecc71;box-shadow:0 0 22px 8px rgba(46,204,113,.75)}
-.lamp.o.on{background:#f39c12;box-shadow:0 0 22px 8px rgba(243,156,18,.75)}
-.lamp.r.on{background:#e74c3c;box-shadow:0 0 22px 8px rgba(231,76,60,.75)}
+.lamps{display:flex;gap:20px;justify-content:center;align-items:center;margin:6px 0 10px;padding:8px;background:rgba(0,0,0,.18);border-radius:999px}
+.lamp{width:38px;height:38px;flex:0 0 38px;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3);transition:.2s}
+.lamp.g{background:rgba(46,204,113,.45)}.lamp.o{background:rgba(243,156,18,.45)}.lamp.r{background:rgba(231,76,60,.45)}
+.lamp.g.on{background:#2ecc71;transform:scale(1.18);box-shadow:0 0 28px 12px rgba(46,204,113,.9)}
+.lamp.o.on{background:#f39c12;transform:scale(1.18);box-shadow:0 0 28px 12px rgba(243,156,18,.9)}
+.lamp.r.on{background:#e74c3c;transform:scale(1.18);box-shadow:0 0 28px 12px rgba(231,76,60,.9)}
 .card.slideup{animation:slideup .55s ease}
 @keyframes slideup{from{transform:translateY(46px);opacity:0}to{transform:translateY(0);opacity:1}}
 .confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:19;pointer-events:none;animation:fall 1.7s ease-in forwards}
@@ -148,7 +151,8 @@ function start(i){
 }
 function drawStairs(){
  const n=10,on=Math.min(n,step);
- $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}" style="height:${18+i*5}px">${i===on-1||(on===0&&i===0)?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
+ const cur=on===0?0:on-1;
+ $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i data-n="${i+1}" class="${i<on?'on':''}${i===cur?' cur':''}" style="height:${24+i*10}px">${i===cur?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
  $('stepPill').textContent='درجة '+step;
 }
 function optionsFor(q){
