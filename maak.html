@@ -190,11 +190,13 @@ function rest(){
  const stars=pct>=.8?'⭐⭐⭐':pct>=.5?'⭐⭐':pct>=.4?'⭐':'💪';
  if(passed){fanfare();confetti()}
  const b=DATA.breaks[stage%DATA.breaks.length];
- $('rest').innerHTML=`<div class="stars">${stars}</div><h2 style="text-align:center">${passed?'🎉 مبروك! تجاوزت المرحلة':'💪 ما عليك، قرّبت!'}</h2><p style="text-align:center">${stage===0?(passed?`أحسنت! حروفك الصفراء ${yc} من ٢٨، خلّصت الحروف كلها صفراء`:`حروفك الصفراء ${yc} من ٢٨، ولازم تخلّص الحروف كلها صفراء عشان تنتقل، فأعد المرحلة ثانية مرة`):(passed?'أحسنت، صعدت وتجاوزت بنجاح':'درجتك ما وصلت حد التجاوز (٤٠٪ من نقاط المرحلة)، أعدها وبتتجاوزها بإذن الله')}</p><h3 style="text-align:center">استراحة 🌿</h3>
+ const kinds=['شعر','فائدة','فائدة','فائدة','فائدة','فائدة','فائدة','فائدة','فائدة','فائدة','فائدة','فائدة'];
+ const kind=kinds[stage%DATA.breaks.length];
+ $('rest').innerHTML=`<div class="stars">${stars}</div><h2 style="text-align:center">${passed?'🎉 مبروك! تجاوزت المرحلة':'💪 ما عليك، قرّبت!'}</h2><p style="text-align:center">${stage===0?(passed?`أحسنت! حروفك الصفراء ${yc} من ٢٨، خلّصت الحروف كلها صفراء`:`حروفك الصفراء ${yc} من ٢٨، ولازم تخلّص الحروف كلها صفراء عشان تنتقل، فأعد المرحلة ثانية مرة`):(passed?'أحسنت، صعدت وتجاوزت بنجاح':'درجتك ما وصلت حد التجاوز (٤٠٪ من نقاط المرحلة)، أعدها وبتتجاوزها بإذن الله')}</p><h3 style="text-align:center">استراحة 🌿</h3><p style="text-align:center;margin:2px 0 8px"><span style="background:#e8f6ee;border:1px solid #bfe3cf;border-radius:999px;padding:2px 14px;font-weight:700">${kind}</span></p>
  <p style="text-align:center;font-size:19px">خلصت ${DATA.stages[stage].title}<br>نقاط المرحلة: <b>${stageScore}</b> • مجموعك: <b>⭐ ${score}</b> • درجتك: <b>${step}</b></p>
  <div style="background:#f4faf6;border-radius:16px;padding:14px;line-height:1.9"><b>${b.title}</b><br>${b.text}</div>
- ${passed&&stage+1<DATA.stages.length?`<button class="btn" onclick="start(${stage+1})">انتقل للمرحلة اللي بعدها ‹</button>`:''}<button class="btn alt" onclick="start(${stage})">أعد هذه المرحلة</button>
- <button class="btn alt" onclick="showHome()">كل المراحل</button>`;
+ ${passed&&stage+1<DATA.stages.length?`<button class="btn" onclick="start(${stage+1})">انتقل للمرحلة القادمة: ${DATA.stages[stage+1].title} ‹</button>`:''}<button class="btn alt" onclick="start(${stage})">أعد هذه المرحلة</button>
+ <p style="text-align:center;color:#667">الصفحة ثابتة، خذ راحتك في الاستراحة ولن تنتقل إلا بضغطك الزر</p><button class="btn alt" onclick="showHome()">كل المراحل</button>`;
  roses();
 }
 function shareGame(){const u=location.href;if(navigator.share)navigator.share({title:'معك أينما كنت — اللعبة',url:u});else copyLink()}
