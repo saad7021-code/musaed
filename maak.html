@@ -73,9 +73,10 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 @media(max-width:380px){.letters{width:37px;flex-basis:37px;padding:6px 2px}.letters .lt{width:32px;height:32px;font-size:17px}.letters .lt.cur{font-size:21px}.q{font-size:20px}.opt{font-size:17px;padding:12px}}
 #muteBtn{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 
-body::before{content:"أ ب ت ث ج ١ ٢ ٣ ✓ ⏳ ؟ ★ ح خ د ٤ ٥ ✓ ر ز س ٦ ٧ ⏳ ش ص ض ٨ ٩ ✓ ط ظ ع ١٠ غ ف ق ✓ ك ل م ⏳ ن هـ و ي ★";position:fixed;inset:-10% -20%;font-size:30px;font-weight:900;letter-spacing:38px;line-height:2.6;color:rgba(255,255,255,.045);pointer-events:none;z-index:0;animation:drift 26s linear infinite alternate;white-space:pre-wrap;word-break:break-all}
-body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradient(115deg,transparent 0 90px,rgba(255,255,255,.025) 90px 93px,transparent 93px 190px);pointer-events:none;z-index:0}
-@keyframes drift{from{transform:translateY(-14px) rotate(-1deg)}to{transform:translateY(20px) rotate(1deg)}}
+body::before{content:"أ ب ت ث ج ١ ٢ ٣ ✓ ⏳ ؟ ★ ح خ د ٤ ٥ ✓ ر ز س ٦ ٧ ⏳ ش ص ض ٨ ٩ ✓ ط ظ ع ١٠ غ ف ق ✓ ك ل م ⏳ ن هـ و ي ★";position:fixed;inset:-10% -20%;font-size:30px;font-weight:900;letter-spacing:38px;line-height:2.6;color:rgba(255,255,255,.13);pointer-events:none;z-index:0;animation:drift 18s linear infinite alternate;white-space:pre-wrap;word-break:break-all}
+body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradient(115deg,transparent 0 90px,rgba(255,255,255,.07) 90px 94px,transparent 94px 190px);pointer-events:none;z-index:0;animation:lines 14s linear infinite alternate}
+@keyframes lines{from{background-position:0 0}to{background-position:190px 0}}
+@keyframes drift{from{transform:translate(-18px,-26px) rotate(-1.5deg)}to{transform:translate(18px,30px) rotate(1.5deg)}}
 .wrap{position:relative;z-index:1}
 </style></head><body><div class="wrap">
 <div class="top"><a href="index.html">‹ رجوع لمساعد</a><span><button id="muteBtn" onclick="toggleMute()">🔊 الصوت</button> <span class="pill" id="totalPill">⭐ 0</span></span></div>
@@ -84,7 +85,7 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 <div id="game" class="hidden"><div class="gameflex">
  <aside class="letters hidden" id="lettersR" aria-label="الحروف من الألف"></aside>
  <div class="maincol">
- <div class="hud"><span class="pill" id="scorePill">⭐ 0</span><span class="pill" id="timer">5</span><span class="pill" id="stepPill">درجة 0</span></div>
+ <div class="hud"><span class="pill" id="scorePill">⭐ 0</span><span class="pill" id="timer">6</span><span class="pill" id="stepPill">درجة 0</span></div>
  <div class="tbar"><i id="tprog" style="width:100%"></i></div><div class="lamps"><span class="lamp g" id="lampG"></span><span class="lamp o" id="lampO"></span><span class="lamp r" id="lampR"></span></div><div class="bar"><i id="prog" style="width:0%"></i></div>
  <div class="stairs" id="stairs"></div>
  <div class="card" id="qcard"><div class="sec" id="sec"></div><div class="q" id="q"></div><div class="opts" id="opts"></div><div class="msg" id="msg"></div></div>
@@ -131,7 +132,7 @@ function confetti(){const cols=['#e74c3c','#f39c12','#2ecc71','#3498db','#e84393
 function showHome(){setStageColor(0);
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
- $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٧ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
+ $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٦ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
@@ -161,14 +162,14 @@ function next(){
  $('prog').style.width=(idx/qs.length*100)+'%';
  $('scorePill').textContent='⭐ '+score;$('totalPill').textContent='⭐ '+score;
  $('opts').innerHTML=optionsFor(q).map(o=>`<button class="opt" onclick="answer(this)">${o}</button>`).join('');
- left=7;tick();clearInterval(timer);let lastSec=7;
+ left=6;tick();clearInterval(timer);let lastSec=6;
  const t0=Date.now();
- timer=setInterval(()=>{const el=(Date.now()-t0)/1000;left=Math.max(0,7-el);tick();
+ timer=setInterval(()=>{const el=(Date.now()-t0)/1000;left=Math.max(0,6-el);tick();
   const sec=Math.ceil(left);
   if(sec<lastSec&&sec>0){lastSec=sec;tickSound(sec<=2)}
   if(left<=0){clearInterval(timer);timeout()}},100);
 }
-function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/7*100)+'%'}
+function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/6*100)+'%'}
 function mark(correctBtn){
  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===qs[idx].a)b.classList.add('good')});
 }
