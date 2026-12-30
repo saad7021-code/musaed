@@ -23,7 +23,7 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .stairs .boy{position:absolute;bottom:calc(100% - 6px);right:50%;transform:translateX(50%);font-size:58px;line-height:1;z-index:6;animation:boybob .55s ease-in-out infinite alternate;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4));pointer-events:none}
 .stairs .boy .face{position:absolute;top:-30px;right:-34px;font-size:42px;line-height:1;animation:boybob .45s ease-in-out infinite alternate}
 @keyframes boybob{from{transform:translateX(50%) translateY(0)}to{transform:translateX(50%) translateY(-9px)}}
-@media(max-width:480px){.stairs{height:178px;padding-top:58px;gap:3px}.stairs .boy{font-size:50px}.stairs .boy .face{font-size:36px;top:-26px;right:-29px}}
+@media(max-width:480px){.stairs{height:178px;padding-top:58px;gap:2px}.stairs i::after{font-size:9px}.stairs .boy{font-size:50px}.stairs .boy .face{font-size:36px;top:-26px;right:-29px}}
 .q{font-size:24px;font-weight:800;line-height:1.7;text-align:center;margin:8px 0 4px}
 .sec{text-align:center;color:#789;font-weight:700;margin-bottom:12px}
 .opts{display:grid;gap:10px}
@@ -138,7 +138,7 @@ function confetti(){const cols=['#e74c3c','#f39c12','#2ecc71','#3498db','#e84393
 function showHome(){setStageColor(0);
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
- $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٦ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
+ $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٦ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف، والسلم ١٤ درجة كل حرفين في درجة حتى الياء</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
@@ -150,10 +150,10 @@ function start(i){
  drawStairs();drawLetters();next();
 }
 function drawStairs(){
- const n=10,on=Math.min(n,step);
+ const n=14,on=stage===0?Math.floor(yellowCount()/2):Math.min(n,step);
  const cur=on===0?0:on-1;
- $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i data-n="${i+1}" class="${i<on?'on':''}${i===cur?' cur':''}" style="height:${24+i*10}px">${i===cur?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
- $('stepPill').textContent='درجة '+step;
+ $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i data-n="${i+1}" class="${i<on?'on':''}${i===cur?' cur':''}" style="height:${18+i*7}px">${i===cur?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
+ $('stepPill').textContent=stage===0?('درجة '+on+' من 14'):('درجة '+step);
 }
 function optionsFor(q){
  if(q.opts)return shuffle(q.opts);
@@ -183,7 +183,7 @@ function roses(){for(let i=0;i<26;i++){const r=document.createElement('div');r.c
 function answer(btn){
  if(locked)return;locked=true;clearInterval(timer);
  const ok=btn.textContent===qs[idx].a;mark(btn);
- if(ok){boyFace='😄';score++;stageScore++;step++;roses();confetti();goodSound();lamps('good');bigMsg('🎉 مبروك!');$('msg').textContent='أحسنت! 🌹 نقطة ودرجة لفوق';}
+ if(ok){boyFace='😄';score++;stageScore++;step++;roses();confetti();goodSound();lamps('good');bigMsg('🎉 مبروك!');$('msg').textContent=stage===0?'أحسنت! 🌹 نقطة، وكل حرفين تصعد درجة':'أحسنت! 🌹 نقطة ودرجة لفوق';}
  else{boyFace='😢';btn.classList.add('bad');score=Math.max(0,score-1);stageScore--;step=Math.max(0,step-1);badSound();lamps('bad');bigMsg('❌ أخطيت','bad');$('qcard').classList.add('shake');$('msg').textContent='الإجابة الصحيحة: '+qs[idx].a+' — خسرت نقطة';}
  save();if(stage===0)advanceLetter(ok);else idx++;drawStairs();drawLetters();setTimeout(next,1900);
 }
