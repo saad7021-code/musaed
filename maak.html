@@ -19,6 +19,7 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .stairs i{flex:1;min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.35));border:2px solid rgba(255,255,255,.85);border-bottom:5px solid rgba(0,0,0,.22);border-radius:7px 7px 0 0;position:relative;font-style:normal}
 .stairs i::after{content:attr(data-n);position:absolute;bottom:2px;right:50%;transform:translateX(50%);font-size:12px;font-weight:900;color:rgba(0,0,0,.45)}
 .stairs i.on{background:linear-gradient(180deg,#ffe97a,#ffc61a);border-color:#fff2b0}
+.stairs i.half{background:linear-gradient(to left,#ffd21f 50%,rgba(255,255,255,.55) 50%);border-color:#fff2b0}
 .stairs i.cur{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 18px 5px rgba(255,217,77,.95)}
 .stairs .boy{position:absolute;bottom:calc(100% - 6px);right:50%;transform:translateX(50%);font-size:58px;line-height:1;z-index:6;animation:boybob .55s ease-in-out infinite alternate;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4));pointer-events:none}
 .stairs .boy .face{position:absolute;top:-30px;right:-34px;font-size:42px;line-height:1;animation:boybob .45s ease-in-out infinite alternate}
@@ -138,7 +139,7 @@ function confetti(){const cols=['#e74c3c','#f39c12','#2ecc71','#3498db','#e84393
 function showHome(){setStageColor(0);
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
- $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٦ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف، والسلم ١٤ درجة كل حرفين في درجة حتى الياء</small></div>'+
+ $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٦ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف، والسلم ١٤ درجة: نصف الدرجة بحرف وكمالها بالحرف اللي بعده حتى الياء</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
@@ -150,9 +151,9 @@ function start(i){
  drawStairs();drawLetters();next();
 }
 function drawStairs(){
- const n=14,on=stage===0?Math.floor(yellowCount()/2):Math.min(n,step);
+ const n=14,yc=stage===0?yellowCount():0,on=stage===0?Math.floor(yc/2):Math.min(n,step);
  const cur=on===0?0:on-1;
- $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i data-n="${i+1}" class="${i<on?'on':''}${i===cur?' cur':''}" style="height:${18+i*7}px">${i===cur?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
+ $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i data-n="${i+1}" class="${i<on?'on':(stage===0&&yc===i*2+1?'half':'')}${i===cur?' cur':''}" style="height:${18+i*7}px">${i===cur?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
  $('stepPill').textContent=stage===0?('درجة '+on+' من 14'):('درجة '+step);
 }
 function optionsFor(q){
