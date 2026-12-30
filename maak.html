@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>معك أينما كنت — اللعبة</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,#0b5d3b,#12805c 55%,#e9f7ee);min-height:100vh;color:#123}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,var(--bg1,#0b5d3b),var(--bg2,#12805c) 55%,#e9f7ee);transition:background .6s;min-height:100vh;color:#123}
 .wrap{max-width:640px;margin:auto;padding:14px 14px 30px}
 .top{display:flex;justify-content:space-between;align-items:center;color:#fff}
 .top a{color:#fff;text-decoration:none;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:20px;font-weight:700}
@@ -72,6 +72,11 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .stage .doneMark{color:#12805c;font-weight:900}
 @media(max-width:380px){.letters{width:37px;flex-basis:37px;padding:6px 2px}.letters .lt{width:32px;height:32px;font-size:17px}.letters .lt.cur{font-size:21px}.q{font-size:20px}.opt{font-size:17px;padding:12px}}
 #muteBtn{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+
+body::before{content:"أ ب ت ث ج ١ ٢ ٣ ✓ ⏳ ؟ ★ ح خ د ٤ ٥ ✓ ر ز س ٦ ٧ ⏳ ش ص ض ٨ ٩ ✓ ط ظ ع ١٠ غ ف ق ✓ ك ل م ⏳ ن هـ و ي ★";position:fixed;inset:-10% -20%;font-size:30px;font-weight:900;letter-spacing:38px;line-height:2.6;color:rgba(255,255,255,.10);pointer-events:none;z-index:0;animation:drift 26s linear infinite alternate;white-space:pre-wrap;word-break:break-all}
+body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradient(115deg,transparent 0 90px,rgba(255,255,255,.05) 90px 93px,transparent 93px 190px);pointer-events:none;z-index:0}
+@keyframes drift{from{transform:translateY(-14px) rotate(-1deg)}to{transform:translateY(20px) rotate(1deg)}}
+.wrap{position:relative;z-index:1}
 </style></head><body><div class="wrap">
 <div class="top"><a href="index.html">‹ رجوع لمساعد</a><span><button id="muteBtn" onclick="toggleMute()">🔊 الصوت</button> <span class="pill" id="totalPill">⭐ 0</span></span></div>
 <h1>معك أينما كنت</h1><p class="sub">مسابقات وألغاز واستراحات من كتاب سعد النفيسة</p>
@@ -123,15 +128,16 @@ function updMute(){$('muteBtn').textContent=muted?'🔇 كتم':'🔊 الصوت
 function bigMsg(txt,cls){const b=$('bigmsg');b.className='bigmsg '+(cls||'');b.querySelector('span').textContent=txt;const sp=b.querySelector('span');sp.style.animation='none';void sp.offsetWidth;sp.style.animation='';setTimeout(()=>b.classList.add('hidden'),1550)}
 function lamps(kind){const seq=kind==='good'?['lampG','lampO','lampG','lampO']:kind==='bad'?['lampR','lampO','lampR']:['lampO','lampR','lampO'];seq.forEach((id,i)=>setTimeout(()=>{document.querySelectorAll('.lamp').forEach(l=>l.classList.remove('on'));$(id).classList.add('on')},i*260));setTimeout(()=>document.querySelectorAll('.lamp').forEach(l=>l.classList.remove('on')),seq.length*260+500)}
 function confetti(){const cols=['#e74c3c','#f39c12','#2ecc71','#3498db','#e84393','#ffd94d'];for(let i=0;i<70;i++){const c=document.createElement('div');c.className='confetti';c.style.background=cols[i%6];c.style.right=Math.random()*98+'vw';c.style.animationDelay=(Math.random()*.45)+'s';c.style.transform='rotate('+(Math.random()*360)+'deg)';document.body.appendChild(c);setTimeout(()=>c.remove(),2400)}}
-function showHome(){
+function showHome(){setStageColor(0);
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
  $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٧ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
+function setStageColor(i){const c=[['#0b5d3b','#12805c'],['#9a4a08','#e07b1f'],['#0d4a7a','#1f7fc1'],['#5a3a1a','#8a5a2b'],['#8a6a45','#c49a68']][i]||['#0b5d3b','#12805c'];document.body.style.setProperty('--bg1',c[0]);document.body.style.setProperty('--bg2',c[1])}
 function start(i){
- if(i>unlocked)return;
+ if(i>unlocked)return;setStageColor(i);
  stage=i;idx=0;step=0;stageScore=0;letterState=Array(28).fill(null);letterIdx=0;letterQ=0;letterRight=0;qs=i===0?[...DATA.stages[i].qs]:shuffle(DATA.stages[i].qs);
  $('home').classList.add('hidden');$('rest').classList.add('hidden');$('game').classList.remove('hidden');
  drawStairs();drawLetters();next();
