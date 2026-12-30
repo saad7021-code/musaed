@@ -1445,7 +1445,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2026-12-30.3';
+const APP_VERSION = '2026-12-30.4';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -3292,58 +3292,58 @@ function specialPanel(b){
   }
   if(k==='basaer') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="basaer.html?v=2026-12-30.3" style="text-decoration:none">فتح بصائر الفرقان في نفس التبويب</a>
+        <a class="btn small" href="basaer.html?v=2026-12-30.4" style="text-decoration:none">فتح بصائر الفرقان في نفس التبويب</a>
       </div>
-      <iframe src="basaer.html?v=2026-12-30.3" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="basaer.html?v=2026-12-30.4" title="بصائر الفرقان" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «بصائر الفرقان» داخل مساعد: ابحث عن آية أو سورة وافتح خدماتها الست.</div>
     </div>`;
   if(k==='huda') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="huda.html?v=2026-12-30.3" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
+        <a class="btn small" href="huda.html?v=2026-12-30.4" style="text-decoration:none">فتح الهدي النبوي في نفس التبويب</a>
       </div>
-      <iframe src="huda.html?v=2026-12-30.3" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="huda.html?v=2026-12-30.4" title="الهدي النبوي" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «الهدي النبوي» داخل مساعد: ابحث بكلمة في الحديث وافتح خدماته الخمس.</div>
     </div>`;
   if(k==='tarajim') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="tarajim.html?v=2026-12-30.3" style="text-decoration:none">فتح التراجم والسير في نفس التبويب</a>
+        <a class="btn small" href="tarajim.html?v=2026-12-30.4" style="text-decoration:none">فتح التراجم والسير في نفس التبويب</a>
       </div>
-      <iframe src="tarajim.html?v=2026-12-30.3" title="التراجم والسير" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="tarajim.html?v=2026-12-30.4" title="التراجم والسير" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «التراجم والسير» داخل مساعد: اكتب اسم الصحابي واقرأ سيرته مرتبة فوق بعض.</div>
     </div>`;
   if(k==='aqwal') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="aqwal.html?v=2026-12-30.3" style="text-decoration:none">فتح الأقوال المأثورة في نفس التبويب</a>
+        <a class="btn small" href="aqwal.html?v=2026-12-30.4" style="text-decoration:none">فتح الأقوال المأثورة في نفس التبويب</a>
       </div>
-      <iframe src="aqwal.html?v=2026-12-30.3" title="الأقوال المأثورة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="aqwal.html?v=2026-12-30.4" title="الأقوال المأثورة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «الأقوال المأثورة» داخل مساعد: اكتب كلمة أو موضوعاً تخرج لك عشرة أقوال مرتبة بمصدر كل قول، واحفظها صورة من زر الحفظ.</div>
     </div>`;
   if(k==='ummahat') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="ummahat.html?v=2026-12-30.3" style="text-decoration:none">فتح أمهات الكتب في نفس التبويب</a>
+        <a class="btn small" href="ummahat.html?v=2026-12-30.4" style="text-decoration:none">فتح أمهات الكتب في نفس التبويب</a>
       </div>
-      <iframe src="ummahat.html?v=2026-12-30.3" title="أمهات الكتب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="ummahat.html?v=2026-12-30.4" title="أمهات الكتب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «أمهات الكتب» داخل مساعد: اكتب اسم أي كتاب عربي إسلامي تعرف مؤلفه وعصره وفنه وملخصه ومجلداته، أو تصفح بالفنون.</div>
     </div>`;
   if(k==='ayyam') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="ayyam.html?v=2026-12-30.3" style="text-decoration:none">فتح أيام العرب في نفس التبويب</a>
+        <a class="btn small" href="ayyam.html?v=2026-12-30.4" style="text-decoration:none">فتح أيام العرب في نفس التبويب</a>
       </div>
-      <iframe src="ayyam.html?v=2026-12-30.3" title="أيام العرب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="ayyam.html?v=2026-12-30.4" title="أيام العرب" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «أيام العرب» داخل مساعد: كل قصة يومية محفوظة في مربع بعنوانها، اضغط العنوان تقرأ القصة كاملة وتسمعها صوتاً.</div>
     </div>`;
   if(k==='maak') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="maak.html?v=2026-12-30.3" style="text-decoration:none">فتح اللعبة في نفس التبويب</a>
+        <a class="btn small" href="maak.html?v=2026-12-30.4" style="text-decoration:none">فتح اللعبة في نفس التبويب</a>
       </div>
-      <iframe src="maak.html?v=2026-12-30.3" title="معك أينما كنت" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="maak.html?v=2026-12-30.4" title="معك أينما كنت" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">لعبة «معك أينما كنت» داخل مساعد: مراحل من كتابك، كل سؤال ٥ ثوانٍ، الصحيحة ورد ونقطة ودرجة، وبين المراحل استراحات.</div>
     </div>`;
   if(k==='fund') return `<div class="panel" style="padding:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
-        <a class="btn small" href="fund.html?v=2026-12-30.3" style="text-decoration:none">فتح صندوق الاستدامة في نفس التبويب</a>
+        <a class="btn small" href="fund.html?v=2026-12-30.4" style="text-decoration:none">فتح صندوق الاستدامة في نفس التبويب</a>
       </div>
-      <iframe src="fund.html?v=2026-12-30.3" title="صندوق الاستدامة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <iframe src="fund.html?v=2026-12-30.4" title="صندوق الاستدامة" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
       <div class="small-note">صفحة «صندوق الاستدامة» داخل مساعد: لوحة المتابعة والجمعيات والسداد والتقارير، وكل رقم بمصدره وتاريخه.</div>
     </div>`;
   if(k==='follow') return followPanel(b);
