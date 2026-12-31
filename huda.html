@@ -623,6 +623,10 @@ function updateStatus(){
   $("moreBtn").textContent="عرض المزيد من الأحاديث ("+fmt(hits.length-shownCount)+" باقية)";
 }
 
+function isProphetName(n){
+ var t=String(n||"").replace(/[ً-ٰٟ]/g,"").replace(/ﷺ/g,"صلى الله عليه وسلم").trim();
+ return /^(النبي|رسول الله|محمد)(\s+صلى الله عليه وسلم)?$/.test(t);
+}
 function matnOnly(text,narrator){
  var t=(text||"").replace(/&quot;/g,'"').replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
  var tails=["_________","= وانظر","قال أبو عيسى","قال أبو داود","وفي الباب","هذا حديث حسن","هذا حديث صحيح","ذكره في","رواه البخاري","رواه مسلم","أخرجه البخاري","أخرجه مسلم","قلت:","انظر ما سيأتي","وقد أوقفه بعضهم","وقال علي بن حجر في حديثه","قال محمد بن إسماعيل","قال أبو عبد الله"];
@@ -693,7 +697,7 @@ function renderMore(count){
  var added=0,html="";
  for(var i=0;i<hits.length&&added<count;i++){
   if(shownIds[hits[i].id])continue;
-  try{var ch=cardHtml(hits[i]);}catch(e){shownIds[hits[i].id]=true;continue;}
+  try{var ch=cardHtml(hits[i]);}catch(e){var ch="<button type='button' class='card' data-hit='"+hits[i].id+"'><h3>حديث</h3><p class='matn'>اضغط لعرض نص الحديث وخدماته.</p></button>";}
   shownIds[hits[i].id]=true;shownCount++;added++;
   html+=ch;
  }
@@ -813,7 +817,7 @@ function hitOccs(){
 function chipsHtml(occs,matched){
  var html="";
  occs.forEach(function(o){
-  (SHARHS[o.bookIdx]||[]).forEach(function(sh){
+  (SHARHS[o.bookIdx]||[]).filter(function(sh){return sh.id!=="mashariq"||parseInt(o.num,10)<=263;}).forEach(function(sh){
    html+="<button type='button' aria-selected='false' data-sharh='"+sh.id+
     "' data-title='"+esc(sh.title)+"' data-author='"+esc(sh.author)+
     "' data-book='"+esc(o.book)+"' data-num='"+o.num+"' data-key='"+o.key+
@@ -1106,7 +1110,16 @@ function dictVocabRows(text,dict){
  return rows;
 }
 function dictVocabHtml(text){
- return "<p>جارٍ جلب مفردات الحديث من موسوعة الأحاديث النبوية…</p>";
+ setTimeout(function(){
+  var box=document.getElementById("dictVocabBox");if(!box)return;
+  loadEncVocab().then(function(dict){
+   var rows=dictVocabRows(text,dict).filter(function(r){return r[0]&&r[0]!=="لا توجد"&&r[1];});
+   box.innerHTML=rows.length?vocabTableHtml(rows.slice(0,12))+
+    "<p class='srcnote'>الكلمة ومعناها من مفردات موسوعة الأحاديث النبوية كما وردا.</p>"
+    :"<p>لم تثبت لهذا الحديث مفردات مشروحة في موسوعة الأحاديث النبوية، فلا نضع شرحاً من عندنا.</p>";
+  }).catch(function(){box.innerHTML="<p>تعذر جلب مفردات الحديث الآن، تحقق من الاتصال ثم افتح الخدمة مرة أخرى.</p>";});
+ },0);
+ return "<div id='dictVocabBox'><p>جارٍ جلب مفردات الحديث من موسوعة الأحاديث النبوية…</p></div>";
 }
 function encFallback(service){
  var body=$("sharhBody"); if(!body)return false;
@@ -1133,7 +1146,7 @@ function curatedPane(i,h){
  if(i===1)return "<h3>تخريج الحديث ودرجته</h3>"+
   "<p><span class='badge grade'>الدرجة: "+esc(h.grade)+"</span></p><ul class='tight'>"+
   h.takhrij.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>"+referencesHtml();
- if(i===2)return "<h3>معنى الحديث</h3>"+sharhBoxHtml(2)+
+ if(i===2)return "<h3>معنى الحديث</h3>"+(h.meaning?"<p>"+esc(h.meaning)+"</p>":"")+sharhBoxHtml(2)+
   "<p class='srcnote'>معنى الحديث ملخص من كلام الشراح في: "+esc(h.explainSrc)+".</p>";
  if(i===3)return "<h3>أحكام الحديث الفقهية والتربوية والدينية</h3>"+sharhBoxHtml(3)+
   "<h3 style='margin-top:20px'>فوائد مجموعة من الشراح</h3><ul class='tight'>"+
