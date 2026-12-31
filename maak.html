@@ -224,7 +224,7 @@ function next(){
  clearInterval(timer);
  if(stage===1){renderCircles(q);return}
  if(stage===2){renderDrag(q);startTimer(20);return}
- if(stage===4){renderPics(q);startTimer(6);return}
+ if(stage===4){renderPics(q);startTimer(8);return}
  $('opts').innerHTML=optionsFor(q).map(o=>`<button class="opt" onclick="answer(this)">${o}</button>`).join('');
  startTimer(6);
 }
