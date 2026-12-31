@@ -71,11 +71,41 @@ const BOOKS=["عيون الأخبار", "المستطرف في كل فن مست�
 let DATA=[],loaded=0,view='home',curQ='',curList=[],shown=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const SYN={'علو الهمه':['الهمه','همه'],'الهمه':['الهمه'],'الاخلاق':['الاخلاق','الخلق'],'القياده':['القياده','القائد','الاماره','السلطان','الملك'],'الامل':['الامل','الرجاء'],'الصبر':['الصبر','اصبر'],'الحلم':['الحلم'],'العلم':['العلم'],'الصلاه':['الصلاه'],'الايمان':['الايمان']};
+const SYN={'علو الهمه':['الهمه','همه'],'الهمه':['الهمه'],'الاخلاق':['الاخلاق','الخلق'],'القياده':['القياده','القائد','الاماره','السلطان','الملك'],'الامل':['الامل','الرجاء'],'الصبر':['الصبر','اصبر'],'الحلم':['الحلم'],'العلم':['العلم'],'الصلاه':['الصلاه'],'الايمان':['الايمان'],'النيه':['النيه','نيات','النيات'],'الاخلاص':['الاخلاص','مخلص'],'سلام':['السلام'],'السلام':['السلام']};
 
 const HADITH_RX=/^\s*(وقال|قال)\s+((رسول الله|النبي)|صلى الله عليه وسلم)|^.{0,160}?عن\s+(النبي|رسول الله)[^.]{0,60}?(قال|يقول)|^.{0,160}?أن\s+(رسول الله|النبي)[^.]{0,60}?(قال|يقول)|^.{0,160}?سمعت\s+(رسول الله|النبي)[^.]{0,60}?(قال|يقول)|^.{0,120}?كان\s+(رسول الله|النبي)[^.]{0,60}?(قال|يقول)/;
 const isHadith=it=>it.k==='حديث'||HADITH_RX.test(String(it.t).replace(/ﷺ/g,'صلى الله عليه وسلم').replace(/[ً-ٰٟ]/g,''));
 const kindOf=it=>isHadith(it)?'حديث':it.k;
+/* الصحيحة أولاً: رتبة الحديث من تخريجه في مصدره، المتفق عليه ثم الصحيحان ثم الصحيح ثم الحسن، والضعيف آخراً */
+function authRank(it){
+  const s=String(it.s||'');const tail=s.slice(-140);
+  if(/حديث ضعيف|إسناده ضعيف|ضعيف جداً|موضوع/.test(tail))return -60;
+  if(tail.includes('متفق عليه')||/رواه (البخاري ومسلم|الشيخان)/.test(tail))return 60;
+  if(/رواه (البخاري|مسلم)/.test(tail))return 52;
+  if(s.startsWith('موسوعة الأحاديث النبوية')&&s.includes('صحيح البخاري')&&s.includes('صحيح مسلم'))return 46;
+  if(/حديث صحيح|صحيح لغيره|إسناده صحيح/.test(tail))return 40;
+  if(/حديث حسن|حسن لغيره|إسناده حسن/.test(tail))return 26;
+  if(s.startsWith('موسوعة الأحاديث النبوية'))return 16;
+  if(s.startsWith('الأدب المفرد'))return 10;
+  return 0;
+}
+/* كل عشرة: تبدأ بثلاثة إلى خمسة أحاديث بالكثير (الصحيحة أولاً) ثم أقوال السلف والعلماء، ولا تزيد الأحاديث على خمسة ما دامت توجد أقوال */
+function arrange(list){
+  const had=list.filter(isHadith).sort((a,b)=>(b._s+2*authRank(b))-(a._s+2*authRank(a)));
+  const say=list.filter(it=>!isHadith(it));
+  const out=[];let hi=0,si=0;
+  while(hi<had.length||si<say.length){
+    const batch=[];
+    const takeH=Math.min(5,had.length-hi,10);
+    for(let i=0;i<takeH;i++)batch.push(had[hi++]);
+    while(batch.length<10&&si<say.length)batch.push(say[si++]);
+    while(batch.length<10&&hi<had.length)batch.push(had[hi++]);
+    out.push(...batch);
+  }
+  return out;
+}
+const cleanTxt=it=>String(it.t).replace(/^قال\s*\*\s*/,'');
+const showPrefix=it=>isHadith(it)&&!/^\s*(وقال|قال)\s+(رسول الله|النبي)/.test(it.t);
 const TOPICS=['الصلاة','العلم','الحلم','الصبر','الإيمان','علو الهمة','الأخلاق','الأمل','القيادة','الإخلاص','الصدق','التواضع','الكرم','الزهد','التقوى','الشكر','الوفاء','العدل'];
 document.getElementById('chips').innerHTML=TOPICS.map(t=>`<button data-t="${t}">${t}</button>`).join('');
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{document.getElementById('q').value=b.dataset.t;search(b.dataset.t);});
@@ -98,7 +128,7 @@ async function load(){
   const h=location.hash.match(/q=([^&]+)/);if(h){const q=decodeURIComponent(h[1]);document.getElementById('q').value=q;search(q);}
 }
 function score(item,terms,phrase){
-  const t=item.n;let s=0;
+  const t=item.n.replace(/عليهما السلام|عليهم السلام|عليه السلام/g,'');let s=0;
   if(phrase&&t.includes(phrase))s+=50;
   let matched=0;for(const w of terms){if(t.split(' ').some(x=>x===w||x==='ال'+w||x===w.replace(/^ال/,''))){s+=20;matched++;}else if(t.includes(w)){s+=6;matched++;}}if(!matched)return -1;
   if(item.k==='آية')s+=30;else if(isHadith(item))s+=25;else if(item.k==='شعر')s+=2;
@@ -109,20 +139,20 @@ function search(q){
   q=(q||'').trim();if(!q)return;curQ=q;
   const nq=norm(q);const terms=(SYN[nq]||nq.split(' ').filter(Boolean)).map(norm);
   const seen=new Set();curList=[];
-  for(const it of DATA){const s=score(it,terms,nq);if(s<0)continue;const key=it.n.slice(0,80);if(seen.has(key))continue;seen.add(key);curList.push([s,it]);}
-  curList.sort((a,b)=>b[0]-a[0]);curList=curList.map(x=>x[1]);
+  for(const it of DATA){const s=score(it,terms,nq);if(s<0)continue;const key=it.n.slice(0,80);if(seen.has(key))continue;seen.add(key);it._s=s;curList.push(it);}
+  curList.sort((a,b)=>b._s-a._s);curList=arrange(curList);
   view='results';shown=0;
   document.getElementById('homeView').classList.add('hidden');
   document.getElementById('resultView').classList.remove('hidden');
   document.getElementById('rtitle').textContent='أقوال في: '+q;
   document.getElementById('results').innerHTML='';
-  document.getElementById('rstatus').textContent=curList.length?('وجدنا '+curList.length.toLocaleString('ar-EG')+' قولاً، وهذه عشرة منها مرتبة: آية وحديث إن وجدا، ثم أقوال السلف والحكم والشعر.'):'لم نجد أقوالاً بهذه الكلمة في الكتب المربوطة، جرّب كلمة أخرى.';
+  document.getElementById('rstatus').textContent=curList.length?('وجدنا '+curList.length.toLocaleString('ar-EG')+' قولاً، وهذه عشرة منها مرتبة: تبدأ بثلاثة إلى خمسة أحاديث بالكثير، الصحيحة أولاً، ثم أقوال السلف والعلماء.'):'لم نجد أقوالاً بهذه الكلمة في الكتب المربوطة، جرّب كلمة أخرى.';
   try{history.replaceState(null,'','#q='+encodeURIComponent(q));}catch(e){}
   showMore();window.scrollTo(0,0);
 }
 function showMore(){
   const box=document.getElementById('results');const slice=curList.slice(shown,shown+10);
-  box.innerHTML+=slice.map((it,i)=>{const h=isHadith(it);return `<div class="card"><div class="num">${shown+i+1}</div><span class="kind">${esc(kindOf(it))}</span>${h?'<p class="hadith-prefix">قال رسول الله ﷺ:</p>':''}<p class="txt">${esc(it.t)}</p><p class="src">المصدر: ${esc(it.s)}</p></div>`;}).join('');
+  box.innerHTML+=slice.map((it,i)=>`<div class="card"><div class="num">${shown+i+1}</div><span class="kind">${esc(kindOf(it))}</span>${showPrefix(it)?'<p class="hadith-prefix">قال رسول الله ﷺ:</p>':''}<p class="txt">${esc(cleanTxt(it))}</p><p class="src">المصدر: ${esc(it.s)}</p></div>`).join('');
   shown+=slice.length;
   const mb=document.getElementById('moreBtn');
   if(shown<curList.length){mb.classList.remove('hidden');mb.textContent='إضافة أقوال: عشرة جديدة ('+(curList.length-shown).toLocaleString('ar-EG')+' باقية)';}
@@ -142,7 +172,7 @@ async function saveImage(){
   try{const saved=JSON.parse(localStorage.getItem('aqwal-saved')||'[]');saved.push({q:curQ,at:Date.now(),items:items.map(i=>({t:i.t,s:i.s,k:kindOf(i)}))});localStorage.setItem('aqwal-saved',JSON.stringify(saved));}catch(e){}
   const W=1080,pad=70;const cv=document.createElement('canvas');const ctx=cv.getContext('2d');
   ctx.font='44px Amiri, serif';
-  const blocks=items.map((it,i)=>({it,lines:wrap(ctx,(isHadith(it)?'قال رسول الله ﷺ: ':'')+it.t,W-pad*2-90)}));
+  const blocks=items.map((it,i)=>({it,lines:wrap(ctx,(showPrefix(it)?'قال رسول الله ﷺ: ':'')+cleanTxt(it),W-pad*2-90)}));
   const H=300+blocks.reduce((a,b)=>a+b.lines.length*72+120,0)+150;
   cv.width=W;cv.height=H;const c=cv.getContext('2d');
   c.fillStyle='#fdf8f3';c.fillRect(0,0,W,H);
