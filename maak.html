@@ -73,6 +73,7 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .letters .lt{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:auto;font-weight:900;font-size:19px;line-height:1;border-radius:50%;background:rgba(255,255,255,.4);color:#0b5d3b;transition:.3s}
 .letters .lt.yellow{background:#ffd21f;color:#7a5200;box-shadow:0 0 14px 4px rgba(255,210,31,.9)}
 .letters .lt.cur.red{background:#e74c3c;color:#fff}
+.letters .lt.half{background:#f5a623;color:#fff;box-shadow:0 0 10px 3px rgba(245,166,35,.7)}
 .letters .lt.red{background:#e74c3c;color:#fff;box-shadow:0 0 10px 3px rgba(231,76,60,.7)}
 .letters .lt.cur{background:#0b5d3b;color:#ffe9a8;font-size:24px;transform:scale(1.22);box-shadow:0 0 0 3px #ffe9a8,0 0 22px 8px rgba(255,233,168,.95);animation:glow .45s infinite alternate;z-index:2}
 @keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.65)}}
@@ -86,6 +87,24 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 @keyframes lines{from{background-position:0 0}to{background-position:190px 0}}
 @keyframes drift{from{transform:translate(-18px,-26px) rotate(-1.5deg)}to{transform:translate(18px,30px) rotate(1.5deg)}}
 .wrap{position:relative;z-index:1}
+
+/* دوائر المرحلة الثانية المغطاة */
+.circles{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:8px 0}
+.circle{width:148px;height:148px;border-radius:50%;font-size:17px;line-height:1.45;padding:16px;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 35% 30%,#fff,#ffe9c9 70%,#f5cf8f);border:3px solid #e8a33d;box-shadow:0 8px 18px rgba(0,0,0,.18);transition:transform .45s}
+.circle.covered{color:transparent;background:radial-gradient(circle at 35% 30%,#ffb74d,#e07b1f 75%);position:relative}
+.circle.covered::after{content:'؟';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.35)}
+.circles.spin .circle{transform:rotateY(360deg) scale(.92)}
+@media(max-width:480px){.circle{width:128px;height:128px;font-size:15px}}
+/* سحب حروف المرحلة الثالثة */
+.tiles{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:6px 0 14px;min-height:58px}
+.tile{width:54px;height:54px;border-radius:14px;background:linear-gradient(180deg,#4db6e2,#1f7fc1);color:#fff;font-size:27px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 5px 0 #155a8a,0 8px 14px rgba(0,0,0,.22)}
+.tile.used{visibility:hidden}
+.tile.dragging{position:fixed;z-index:50;pointer-events:none;transform:scale(1.15) rotate(-4deg);box-shadow:0 14px 26px rgba(0,0,0,.35)}
+.slots{display:flex;gap:8px;justify-content:center;margin:10px 0 4px;direction:rtl}
+.slot{width:54px;height:58px;border-radius:14px;border:3px dashed #9db8c9;background:#f2f8fb;font-size:27px;font-weight:900;color:#0d4a7a;display:flex;align-items:center;justify-content:center}
+.slot.filled{border-style:solid;border-color:#1f7fc1;background:#e3f2fb;cursor:pointer}
+.slot.over{border-color:#f39c12;background:#fff3d6;transform:scale(1.08)}
+.draghint{text-align:center;color:#567;font-weight:700;margin-top:8px}
 </style><link rel="manifest" href="manifest-maak.webmanifest">
 <meta name="theme-color" content="#2e9e5b">
 </head><body><div class="wrap">
@@ -114,7 +133,7 @@ let letterState=Array(28).fill(null),letterIdx=0,letterQ=0,letterRight=0;
 let unlocked=Math.min(DATA.stages.length-1,+(localStorage.getItem('maakUnlocked')||0));
 const LETTERS=['ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
 function yellowCount(){return letterState.filter(x=>x==='yellow').length}
-function advanceLetter(ok){if(ok)letterRight++;letterQ++;if(letterQ<3){idx=letterIdx*3+letterQ;return}if(letterRight===3){letterState[letterIdx]='yellow';letterIdx++;if(letterIdx>=28){idx=qs.length;return}}else{letterState[letterIdx]='red';bigMsg('🔴 أعد حرف '+LETTERS[letterIdx],'bad');$('msg').textContent='ما نجحت في حرف '+LETTERS[letterIdx]+'، تعيد أسئلته ثانية حتى تجاوبها كلها صح'}letterQ=0;letterRight=0;idx=letterIdx*3}
+function advanceLetter(ok){if(ok)letterRight++;letterQ++;if(letterQ<3){idx=letterIdx*3+letterQ;return}letterState[letterIdx]=letterRight===3?'yellow':(letterRight>0?'half':'red');letterIdx++;letterQ=0;letterRight=0;idx=letterIdx>=28?qs.length:letterIdx*3}
 function drawLetters(){
  const R=$('lettersR'),L=$('lettersL');
  if(stage!==0){R.classList.add('hidden');L.classList.add('hidden');return}
@@ -151,7 +170,7 @@ function stopStageClock(){clearInterval(stageTimer);stageTimer=null;if(stageStar
 function showHome(){clearInterval(stageTimer);stageTimer=null;setStageColor(0);
  $('game').classList.add('hidden');$('rest').classList.add('hidden');$('home').classList.remove('hidden');
  $('totalPill').textContent='⭐ '+score;
- $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">كل سؤال ٦ ثوانٍ: الصحيحة نقطة وورد ودرجة، والخطأ أو التأخر خسارة نقطة<br>في مرحلة الحروف: جاوب أسئلة الحرف الثلاثة كلها صح عشان يصير أصفر وتنتقل للي بعده، وأي خطأ يصير أحمر وتعيد الحرف، والسلم ١٤ درجة: نصف الدرجة بحرف وكمالها بالحرف اللي بعده حتى الياء</small></div>'+
+ $('home').innerHTML='<div style="text-align:center;font-weight:800;font-size:19px">اختر مرحلة واصعد الدرجات 🌹<br><small style="color:#567">الصحيحة نقطة وورد ودرجة، والخطأ يمشي بك للي بعده بلا نقطة ولا إعادة — اسرع واجمع أكثر النقاط<br>المرحلة الأولى مع الحروف: كل حرف ثلاثة أسئلة وتمشي للي بعده على طول، والسلم ١٤ درجة كل حرفين درجة<br>الثانية دوائر مغطاة تدور وتختار، والثالثة اسحب الحروف ورتّب الكلمة</small></div>'+
  DATA.stages.map((s,i)=>{const lk=i>unlocked;return `<button class="stage${lk?' locked':''}" ${lk?'disabled':''} onclick="start(${i})"><span class="ic">${lk?'🔒':s.icon}</span><span><b>${s.title}${i<unlocked?' <span class="doneMark">✓</span>':''}</b><small>${lk?'أكمل المرحلة اللي قبلها عشان تفتح':s.sub}</small></span><span class="n">${s.qs.length} سؤالاً</span></button>`}).join('')+
  '<button class="btn alt" onclick="if(confirm(\'تصفير النقاط والتقدم والبدء من المرحلة الأولى؟\')){score=0;unlocked=0;localStorage.setItem(\'maakScore\',0);localStorage.setItem(\'maakUnlocked\',0);showHome()}">تصفير نقاطي وتقدمي</button>';
 }
@@ -163,7 +182,7 @@ function start(i){
  startStageClock();drawStairs();drawLetters();next();
 }
 function drawStairs(){
- const n=14,yc=stage===0?yellowCount():0,on=stage===0?Math.floor(yc/2):Math.min(n,step);
+ const n=14,yc=stage===0?letterState.filter(x=>x).length:0,on=stage===0?Math.floor(yc/2):Math.min(n,step);
  const cur=on===0?0:on-1;
  $('stairs').innerHTML=Array.from({length:n},(_,i)=>`<i data-n="${i+1}" class="${i<on?'on':(stage===0&&yc===i*2+1?'half':'')}${i===cur?' cur':''}" style="height:${18+i*7}px">${i===cur?`<span class="boy">🧒<span class="face">${boyFace}</span></span>`:''}</i>`).join('');
  $('stepPill').textContent=stage===0?('درجة '+on+' من 14'):('درجة '+step);
@@ -173,6 +192,16 @@ function optionsFor(q){
  if(q.a==='صح'||q.a==='خطأ')return['صح','خطأ'];
  return shuffle([q.a]);
 }
+let qSeconds=6;
+function startTimer(sec){
+ qSeconds=sec;left=sec;tick();clearInterval(timer);let lastSec=sec;
+ const t0=Date.now();
+ timer=setInterval(()=>{const el=(Date.now()-t0)/1000;left=Math.max(0,sec-el);tick();
+  const sc=Math.ceil(left);
+  if(sc<lastSec&&sc>0){lastSec=sc;tickSound(sc<=2)}
+  if(left<=0){clearInterval(timer);timeout()}},100);
+}
+function revealAll(){document.querySelectorAll('.circle.covered').forEach(c=>c.classList.remove('covered'))}
 function next(){
  if(idx>=qs.length)return rest();
  locked=false;boyFace='🙂';drawStairs();drawLetters();const q=qs[idx];
@@ -180,30 +209,102 @@ function next(){
  $('q').textContent=q.q;$('msg').textContent='';const qc=$('qcard');qc.classList.remove('slideup','shake');void qc.offsetWidth;qc.classList.add('slideup');
  $('prog').style.width=(idx/qs.length*100)+'%';
  $('scorePill').textContent='⭐ '+score;$('totalPill').textContent='⭐ '+score;
+ clearInterval(timer);
+ if(stage===1){renderCircles(q);return}
+ if(stage===2){renderDrag(q);startTimer(20);return}
  $('opts').innerHTML=optionsFor(q).map(o=>`<button class="opt" onclick="answer(this)">${o}</button>`).join('');
- left=6;tick();clearInterval(timer);let lastSec=6;
- const t0=Date.now();
- timer=setInterval(()=>{const el=(Date.now()-t0)/1000;left=Math.max(0,6-el);tick();
-  const sec=Math.ceil(left);
-  if(sec<lastSec&&sec>0){lastSec=sec;tickSound(sec<=2)}
-  if(left<=0){clearInterval(timer);timeout()}},100);
+ startTimer(6);
 }
-function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/6*100)+'%'}
+/* المرحلة الثانية: دوائر تفتح فجأة ثم تتغطى وتدور، وتختار على حظك */
+function renderCircles(q){
+ const opts=shuffle(q.opts);
+ $('opts').innerHTML='<div class="circles" id="circles">'+opts.map(o=>`<button class="opt circle" onclick="answer(this)">${o}</button>`).join('')+'</div>';
+ $('msg').textContent='👀 شوف الدوائر زين… بتتغطى وتدور!';
+ left=6;tick();
+ setTimeout(()=>{if(locked)return;
+  document.querySelectorAll('.circle').forEach(c=>c.classList.add('covered'));
+  $('msg').textContent='🌀 تدور… اختر دائرة على حظك ونصيبك!';
+  const box=$('circles');let spins=0;
+  const spin=setInterval(()=>{box.classList.toggle('spin');
+   const kids=[...box.children];shuffle(kids).forEach(k=>box.appendChild(k));
+   if(++spins>=4){clearInterval(spin);box.classList.remove('spin');startTimer(6)}},420);
+ },1600);
+}
+/* المرحلة الثالثة: اسحب الحروف ورتّب الكلمة */
+const normW=w=>w.replace(/[ً-ٰٟ]/g,'').replace(/ـ/g,'');
+let dragState=null;
+function renderDrag(q){
+ const word=normW(q.a),letters=[...word];
+ const pool='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+ const extra=[];while(extra.length<2){const c=pool[Math.floor(Math.random()*pool.length)];if(!letters.includes(c)&&!extra.includes(c))extra.push(c)}
+ const tiles=shuffle([...letters,...extra]);
+ dragState={word,filled:Array(letters.length).fill(null)};
+ $('opts').innerHTML='<div class="tiles" id="tiles">'+tiles.map((c,i)=>`<span class="tile" data-i="${i}" data-c="${c}">${c}</span>`).join('')+'</div>'
+  +'<div class="slots" id="slots">'+letters.map((c,i)=>`<span class="slot" data-s="${i}"></span>`).join('')+'</div>'
+  +'<div class="draghint">👆 اسحب الحرف وحطه في مكانه — أو المسه فيركب</div>';
+ document.querySelectorAll('.tile').forEach(t=>t.addEventListener('pointerdown',tileDown));
+ document.querySelectorAll('.slot').forEach(sl=>sl.addEventListener('click',()=>slotTap(sl)));
+}
+function slotTap(sl){
+ if(locked||!dragState)return;const i=+sl.dataset.s;
+ if(dragState.filled[i]!==null){const t=document.querySelector('.tile[data-i="'+dragState.filled[i]+'"]');if(t)t.classList.remove('used');dragState.filled[i]=null;sl.textContent='';sl.classList.remove('filled')}
+}
+function placeTile(tile,slotIdx){
+ const sl=document.querySelector('.slot[data-s="'+slotIdx+'"]');
+ if(!sl||dragState.filled[slotIdx]!==null)return false;
+ dragState.filled[slotIdx]=+tile.dataset.i;tile.classList.add('used');
+ sl.textContent=tile.dataset.c;sl.classList.add('filled');tone(700,.08,'triangle',.1);
+ checkDrag();return true;
+}
+function checkDrag(){
+ if(dragState.filled.some(x=>x===null))return;
+ const built=[...document.querySelectorAll('.slot')].map(x=>x.textContent).join('');
+ if(built===dragState.word){answerDrag(true)}
+ else{$('qcard').classList.remove('shake');void $('qcard').offsetWidth;$('qcard').classList.add('shake');badSound();
+  $('msg').textContent='مو هي… رتّبها ثانية، الحروف فوقك';
+  setTimeout(()=>{if(locked)return;dragState.filled.fill(null);document.querySelectorAll('.slot').forEach(x=>{x.textContent='';x.classList.remove('filled')});document.querySelectorAll('.tile').forEach(x=>x.classList.remove('used'))},650)}
+}
+function answerDrag(ok){
+ if(locked)return;locked=true;clearInterval(timer);
+ boyFace='😄';score++;stageScore++;step++;roses();confetti();goodSound();lamps('good');bigMsg('🎉 مبروك!');
+ $('msg').textContent='أحسنت! 🌹 الكلمة: '+qs[idx].a+' — نقطة ودرجة لفوق';
+ save();idx++;drawStairs();drawLetters();setTimeout(next,1900);
+}
+function tileDown(e){
+ if(locked||!dragState)return;const tile=e.currentTarget;
+ if(tile.classList.contains('used'))return;
+ e.preventDefault();
+ const r=tile.getBoundingClientRect(),ghost=tile.cloneNode(true);
+ ghost.classList.add('dragging');ghost.style.left=r.left+'px';ghost.style.top=r.top+'px';ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+ document.body.appendChild(ghost);
+ const dx=e.clientX-r.left,dy=e.clientY-r.top;let moved=false;
+ const overSlot=x=>{let found=null;document.querySelectorAll('.slot').forEach(sl=>{const b=sl.getBoundingClientRect();const hit=x.clientX>=b.left&&x.clientX<=b.right&&x.clientY>=b.top&&x.clientY<=b.bottom;sl.classList.toggle('over',hit);if(hit)found=sl});return found};
+ const mv=ev=>{moved=true;ghost.style.left=(ev.clientX-dx)+'px';ghost.style.top=(ev.clientY-dy)+'px';overSlot(ev)};
+ const up=ev=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);ghost.remove();
+  document.querySelectorAll('.slot').forEach(sl=>sl.classList.remove('over'));
+  if(locked)return;
+  const sl=overSlot(ev);
+  if(sl&&placeTile(tile,+sl.dataset.s))return;
+  if(!moved){const empty=dragState.filled.findIndex(x=>x===null);if(empty>=0)placeTile(tile,empty)}};
+ document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);
+}
+
+function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/qSeconds*100)+'%'}
 function mark(correctBtn){
  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===qs[idx].a)b.classList.add('good')});
 }
 function roses(){for(let i=0;i<26;i++){const r=document.createElement('div');r.className='rose';r.textContent=['🌹','🌸','⭐','🎉'][i%4];r.style.right=Math.random()*96+'vw';r.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(r);setTimeout(()=>r.remove(),2600)}}
 function answer(btn){
  if(locked)return;locked=true;clearInterval(timer);
- const ok=btn.textContent===qs[idx].a;mark(btn);
+ const ok=btn.textContent===qs[idx].a;revealAll();mark(btn);
  if(ok){boyFace='😄';score++;stageScore++;step++;roses();confetti();goodSound();lamps('good');bigMsg('🎉 مبروك!');$('msg').textContent=stage===0?'أحسنت! 🌹 نقطة، وكل حرفين تصعد درجة':'أحسنت! 🌹 نقطة ودرجة لفوق';}
- else{boyFace='😢';btn.classList.add('bad');score=Math.max(0,score-1);stageScore--;step=Math.max(0,step-1);badSound();lamps('bad');bigMsg('❌ أخطيت','bad');$('qcard').classList.add('shake');$('msg').textContent='الإجابة الصحيحة: '+qs[idx].a+' — خسرت نقطة';}
+ else{boyFace='😢';btn.classList.add('bad');if(stage>2){score=Math.max(0,score-1);stageScore--;step=Math.max(0,step-1)}badSound();lamps('bad');bigMsg('❌ أخطيت','bad');$('qcard').classList.add('shake');$('msg').textContent='الإجابة الصحيحة: '+qs[idx].a+(stage>2?' — خسرت نقطة':' — ما حصلت النقطة، وكمّل');}
  save();if(stage===0)advanceLetter(ok);else idx++;drawStairs();drawLetters();setTimeout(next,1900);
 }
 function timeout(){
- if(locked)return;locked=true;boyFace='😢';mark();
- score=Math.max(0,score-1);stageScore--;step=Math.max(0,step-1);
- timeSound();lamps('time');bigMsg('⏰ انتهى الوقت!','time');$('qcard').classList.add('shake');$('msg').textContent='انتهى الوقت! الإجابة الصحيحة: '+qs[idx].a+' — خسرت نقطة';
+ locked=true;boyFace='😢';mark();revealAll();
+ if(stage>2){score=Math.max(0,score-1);stageScore--;step=Math.max(0,step-1)}
+ timeSound();lamps('time');bigMsg('⏰ انتهى الوقت!','time');$('qcard').classList.add('shake');$('msg').textContent='انتهى الوقت! الإجابة الصحيحة: '+qs[idx].a+(stage>2?' — خسرت نقطة':' — ما حصلت النقطة، وكمّل');
  save();if(stage===0)advanceLetter(false);else idx++;drawStairs();drawLetters();setTimeout(next,2200);
 }
 function save(){localStorage.setItem('maakScore',score);$('scorePill').textContent='⭐ '+score;$('totalPill').textContent='⭐ '+score}
@@ -211,7 +312,7 @@ function rest(){
  clearInterval(timer);const elapsed=stopStageClock();$('game').classList.add('hidden');$('rest').classList.remove('hidden');
  const yc=stage===0?yellowCount():0;
  const pct=qs.length?Math.max(0,stageScore)/qs.length:0;
- const passed=stage===0?yc>=28:pct>=.4;
+ const passed=stage<3?true:pct>=.4;
  if(passed&&stage+1<DATA.stages.length&&unlocked<stage+1){unlocked=stage+1;localStorage.setItem('maakUnlocked',unlocked)}
  const stars=pct>=.8?'⭐⭐⭐':pct>=.5?'⭐⭐':pct>=.4?'⭐':'💪';
  if(passed){fanfare();confetti()}
