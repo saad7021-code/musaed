@@ -34,6 +34,14 @@ h1{text-align:center;color:#ffe9a8;font-size:34px;margin:14px 0 2px;text-shadow:
 .opt.good{background:#1d9e75;color:#fff;border-color:#1d9e75}
 .opt.bad{background:#e74c3c;color:#fff;border-color:#e74c3c}
 .opt:disabled{opacity:.92}
+.picgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt.pic{min-height:154px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 8px;background:linear-gradient(180deg,#fffdf4,#fdf3e3);border:3px solid #e8cfa8;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.10)}
+.opt.pic .picart{font-size:74px;line-height:1.18;letter-spacing:2px}
+.opt.pic .picname{display:none;font-size:17px;font-weight:800;line-height:1.5}
+.opt.pic.revealed .picname{display:block}
+.opt.pic.textonly .picart{font-size:34px;font-weight:900}
+.opt.pic.good{background:#1d9e75}.opt.pic.bad{background:#e74c3c}
+@media(max-width:480px){.opt.pic{min-height:138px}.opt.pic .picart{font-size:64px}.opt.pic.textonly .picart{font-size:30px}}
 .msg{text-align:center;font-size:20px;font-weight:800;min-height:34px;margin-top:12px}
 .rose{position:fixed;top:-40px;font-size:30px;animation:fall 1.8s ease-in forwards;pointer-events:none;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(320deg);opacity:.9}}
@@ -216,8 +224,17 @@ function next(){
  clearInterval(timer);
  if(stage===1){renderCircles(q);return}
  if(stage===2){renderDrag(q);startTimer(20);return}
+ if(stage===4){renderPics(q);startTimer(6);return}
  $('opts').innerHTML=optionsFor(q).map(o=>`<button class="opt" onclick="answer(this)">${o}</button>`).join('');
  startTimer(6);
+}
+/* المرحلة الخامسة: خيارات الألغاز مربعات صور، والاسم يظهر بعد الاختيار */
+const PIC={"حرف الألف فتصبح العبارة ( أموالي أو أملاكي للوقف ) .": "أ", "حرف الواو": "و", "حرف الباء": "ب", "حرف اللام": "ل", "التابوت": "⚰️", "الكرسي": "🪑", "الباب": "🚪", "السرير": "🛏️", "يس ، ويقرأ ياسين .": "يس", "طه": "طه", "حم": "حم", "الم": "الم", "البصر .": "👁️", "السمع": "👂", "الشم": "👃", "الذوق": "👅", "الظل .": "👤🌑", "الصدى": "🔊〰️", "الانعكاس": "🪞", "السراب": "🏜️💧✨", "هدهد سليمان - عليه السلام - .": "🐦👑", "غراب نوح": "🐦‍⬛", "ناقة صالح": "🐪", "حوت يونس": "🐋", "أنها تقرأ معكوسة": "🔄📝", "أنها أبيات شعر": "📜🎵", "أنها أمثال": "💬📚", "أنها ألغاز": "🧩❓", "الجمل": "🐪", "الخيل": "🐎", "البقر": "🐄", "الغنم": "🐑", "السجاد أو ( الموكيت": "🧶🟫", "الستائر": "🪟🧵", "البلاط": "⬜⬛", "الدهان": "🎨🖌️", "ولدت رجلاً لا يقرأ ولا يكتب": "👨🚫📖", "ولدت طفلاً": "👶", "ولدت توأماً": "👶👶", "ولدت بنتاً": "👧", "الدائرة": "⭕", "المثلث": "🔺", "المربع": "🟦", "المستطيل": "▭", "هل أنت نائم ؟": "😴❓", "هل أنت مستيقظ؟": "👀❓", "هل نمت؟": "🛌❓", "هل تحلم؟": "💭😴", "النصف الآخر": "🌗", "الربع": "🌙", "الثلث": "🌔", "الكل": "🌕", "الجرس": "🔔", "الهاتف": "📱", "المنبه": "⏰", "الفندق أو المستشفى": "🏨🏥", "المدرسة": "🏫", "الجامعة": "🎓🏛️", "المطار": "✈️", "عثمانية": "ع٨", "عثمان": "👳‍♂️", "ثمانية": "٨", "سبعينية": "٧٠", "النار": "🔥", "الشمعة": "🕯️", "المصباح": "💡", "الفحم": "⚫🔥", "الهمزة": "ء", "النقطة": "•", "الفاصلة": "،", "علامة الاستفهام": "؟", "المستقبل": "🔭🌅", "الماضي": "📜⏪", "الحاضر": "📍⏰", "الأمس": "🌇📅", "الميزان": "⚖️", "الساعة": "🕐", "المتر": "📏", "الترمومتر": "🌡️", "الوعد بعد ساعة": "🤝🕐", "الوعد غداً": "🤝🌅", "الوعد الآن": "🤝⚡", "الوعد بعد يوم": "🤝📅", "ميم ، ونون ، وواو": "م ن و", "ألف وباء وتاء": "أ ب ت", "سين وشين وصاد": "س ش ص", "عين وغين وفاء": "ع غ ف", "فك ) مقلوبة ( كف": "😬✋", "اليد": "✋", "القدم": "🦶", "الرأس": "🗣️", "غير صحيح": "🚫", "صحيح": "✅", "صواب": "👍", "خطأ": "❌", "إذا كنت فيها": "🚗🧍", "إذا ركبت القطار": "🚆", "إذا طرت": "✈️🧍", "إذا مشيت": "🚶", "يتبلل": "🪨💧", "يغوص": "⬇️🌊", "يطفو": "🛟🌊", "يذوب": "🫠💧", "عمّان": "🇯🇴", "الرياض": "🇸🇦", "دمشق": "🇸🇾", "بغداد": "🇮🇶", "في الساعة": "🕐", "في التقويم": "📅", "في الحاسبة": "🧮", "في المسطرة": "📏", "غزال ... زال": "🦌", "الحصان": "🐎", "الأرنب": "🐇", "طريق ... ريق": "🛣️", "شارع": "🏙️🛣️", "جسر": "🌉", "نفق": "🕳️🛣️", "كان يقرأ في النهار": "☀️📖", "كان معه مصباح": "🔦📖", "كان يحفظ الكتاب": "🧠📖", "كان يقرأ من جواله": "📱📖", "إذا رسمت على الخريطة": "🗺️🌊", "إذا توقف المطر": "🌤️🚫🌧️", "إذا شربتها الأرض": "🌍🥤", "إذا طلعت الشمس": "☀️🌊", "أن تجري أكثر من غيرك": "🏃💨", "أن تبدأ أولاً": "🏁1️⃣", "أن تتدرب": "🏋️", "أن ترتاح": "🛋️😴", "المفتاح": "🔑", "الحقيبة": "🧳", "السيارة": "🚗", "الكسر": "🥛💥", "الماء": "💧", "العصير": "🧃", "الثلج": "🧊", "حرف الكاف": "ك", "حرف الهاء": "هـ", "حرف النون": "ن", "يرمونه": "🗑️🍌", "يأكلونه": "😋🍌", "يزرعونه": "🌱🍌", "يبيعونه": "💰🍌", "الإنسان يرمي القشر على الأرض ، والقشر ترمي به على الأرض .": "👨🍌🗑️", "الإنسان يأكل الموز": "👨😋🍌", "القشر أصفر": "🟨🍌", "الموز فاكهة": "🍌🍎", "لأنه مسطر": "📓📏", "لأنه ممزق": "📄💥", "لأنه قديم": "📜", "لأنه مبلل": "💧📓", "الجوع": "🍽️😩", "العطش": "🥤😩", "التعب": "😫", "النوم": "😴", "الطبيب": "👨‍⚕️", "المعلم": "👨‍🏫", "القاضي": "👨‍⚖️", "المهندس": "👷"};
+function valOf(b){return b.dataset&&b.dataset.v?decodeURIComponent(b.dataset.v):b.textContent}
+function renderPics(q){
+ const opts=shuffle(q.opts);
+ $('opts').innerHTML='<div class="picgrid">'+opts.map(o=>{const art=PIC[o];return `<button class="opt pic${art?'':' textonly'}" data-v="${encodeURIComponent(o)}" aria-label="مربع صورة" onclick="answer(this)"><span class="picart">${art||o}</span><span class="picname">${o}</span></button>`}).join('')+'</div>';
+ $('msg').textContent='🖼️ اضغط الصورة الصحيحة';
 }
 /* المرحلة الثانية: دوائر تفتح فجأة ثم تتغطى وتدور، وتختار على حظك */
 function renderCircles(q){
@@ -295,12 +312,12 @@ function tileDown(e){
 
 function tick(){$('timer').innerHTML='<span class=\'hourglass\'>⏳</span> '+Math.ceil(Math.max(0,left));$('timer').classList.toggle('low',left<=2.05);const tp=$('tprog');if(tp)tp.style.width=(Math.max(0,left)/qSeconds*100)+'%'}
 function mark(correctBtn){
- document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===qs[idx].a)b.classList.add('good')});
+ document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.classList.contains('pic'))b.classList.add('revealed');if(valOf(b)===qs[idx].a)b.classList.add('good')});
 }
 function roses(){for(let i=0;i<26;i++){const r=document.createElement('div');r.className='rose';r.textContent=['🌹','🌸','⭐','🎉'][i%4];r.style.right=Math.random()*96+'vw';r.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(r);setTimeout(()=>r.remove(),2600)}}
 function answer(btn){
  if(locked)return;locked=true;clearInterval(timer);
- const ok=btn.textContent===qs[idx].a;revealAll();mark(btn);
+ const ok=valOf(btn)===qs[idx].a;revealAll();mark(btn);
  if(ok){boyFace='😄';score++;stageScore++;step++;roses();confetti();goodSound();lamps('good');bigMsg('🎉 مبروك!');$('msg').textContent=stage===0?'أحسنت! 🌹 نقطة، وكل حرفين تصعد درجة':'أحسنت! 🌹 نقطة ودرجة لفوق';}
  else{boyFace='😢';btn.classList.add('bad');if(stage>2){score=Math.max(0,score-1);stageScore--;step=Math.max(0,step-1)}badSound();lamps('bad');bigMsg('❌ أخطيت','bad');$('qcard').classList.add('shake');$('msg').textContent='الإجابة الصحيحة: '+qs[idx].a+(stage>2?' — خسرت نقطة':' — ما حصلت النقطة، وكمّل');}
  save();if(stage===0)advanceLetter(ok);else idx++;drawStairs();drawLetters();setTimeout(next,1900);
