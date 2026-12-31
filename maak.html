@@ -254,7 +254,7 @@ function renderCircles(q){
   const box=$('circles');let spins=0;
   const spin=setInterval(()=>{if(g!==navGen){clearInterval(spin);return}box.classList.toggle('spin');
    const kids=[...box.children];shuffle(kids).forEach(k=>box.appendChild(k));
-   if(++spins>=8){clearInterval(spin);box.classList.remove('spin');startTimer(6)}},460);
+   if(++spins>=10){clearInterval(spin);box.classList.remove('spin');startTimer(6)}},468);
  },1600);
 }
 /* المرحلة الثالثة: اسحب الحروف ورتّب الكلمة */
