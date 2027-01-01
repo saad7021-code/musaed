@@ -1,0 +1,1 @@
+{"name": "قصص الأطفال", "short_name": "قصص الأطفال", "lang": "ar", "dir": "rtl", "display": "standalone", "orientation": "portrait", "start_url": "/musaed/qisas.html", "scope": "/musaed/qisas.html", "id": "/musaed/qisas.html", "background_color": "#fff7e0", "theme_color": "#e84393", "icons": [{"src": "icon-qisas.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
