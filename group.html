@@ -21,9 +21,10 @@ h1{font-size:clamp(1.9rem,6.5vw,3rem);line-height:1.35;margin:14px 0 6px;color:#
 h1 .g{color:var(--gold2)}
 .sub{color:#d9f2e3;font-size:1.05rem;line-height:1.9;max-width:620px;margin:0 auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:26px 0 8px}
-.card{display:flex;flex-direction:column;height:100%;text-decoration:none;background:#fff;color:var(--ink);border-radius:20px;padding:20px 18px 16px;box-shadow:0 10px 26px rgba(0,0,0,.28);border-top:6px solid var(--c,#14532d);transition:transform .15s ease,box-shadow .15s ease}
+.card{position:relative;display:flex;flex-direction:column;height:100%;text-decoration:none;background:#fff;color:var(--ink);border-radius:20px;padding:20px 18px 16px;box-shadow:0 10px 26px rgba(0,0,0,.28);border-top:6px solid var(--c,#14532d);transition:transform .15s ease,box-shadow .15s ease}
 .card:active{transform:scale(.98)}
 @media(hover:hover){.card:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(0,0,0,.34)}}
+.card .num{position:absolute;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;background:#1b7a43;color:#fff;font-weight:900;font-size:1.05rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(20,83,45,.35);border:2px solid #e8c96a;z-index:1}
 .card .ic{font-size:2.3rem;line-height:1}
 .card h2{font-size:1.32rem;margin:10px 0 6px;color:#123528}
 .card p{color:#4b5b52;line-height:1.85;font-size:.98rem;min-height:3.4em;margin:0 0 12px}
@@ -47,7 +48,7 @@ footer .yr{color:var(--gold2);font-weight:700}
 .bar i{display:block;height:100%;width:0;background:var(--gold2);transition:width .3s}
 #dlmsg{color:#ffe9a8;font-weight:700;min-height:1.6em;margin-top:6px}
 .grid .card{display:flex!important;visibility:visible!important;opacity:1!important}
-@media(max-width:640px){.wrap{padding:18px 12px 28px}.dlall{padding:14px 12px}.dlall p{font-size:.92rem;line-height:1.75}.grid{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}.card{padding:14px 12px 12px;border-radius:16px}.card .ic{font-size:1.8rem}.card h2{font-size:1.08rem}.card p{font-size:.88rem;line-height:1.7;min-height:0}.card .go{display:block;align-self:stretch;text-align:center;padding:8px 6px}.dl{display:block;align-self:stretch;width:100%;margin-inline-start:0;text-align:center;padding:7px 6px;font-size:.86rem}}
+@media(max-width:640px){.wrap{padding:18px 12px 28px}.dlall{padding:14px 12px}.dlall p{font-size:.92rem;line-height:1.75}.grid{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}.card{padding:14px 12px 12px;border-radius:16px}.card .num{width:28px;height:28px;font-size:.92rem;top:10px;inset-inline-end:10px}.card .ic{font-size:1.8rem}.card h2{font-size:1.08rem}.card p{font-size:.88rem;line-height:1.7;min-height:0}.card .go{display:block;align-self:stretch;text-align:center;padding:8px 6px}.dl{display:block;align-self:stretch;width:100%;margin-inline-start:0;text-align:center;padding:7px 6px;font-size:.86rem}}
 
 </style>
 <link rel="manifest" href="manifest-group.webmanifest">
@@ -71,51 +72,61 @@ footer .yr{color:var(--gold2);font-weight:700}
 
 <main class="grid">
   <div class="card" style="--c:#1b7a43">
+    <span class="num" aria-label="البرنامج رقم 1">1</span>
     <div class="ic">🕌</div><h2>بصائر الفرقان</h2>
     <p>ابحث عن آية: تفسيرها من ستة كتب، وتلاوتها، وتجويدها، وبلاغتها، وأحكامها، وسبب نزولها.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/basaer.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="basaer">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#8a6d3b">
+    <span class="num" aria-label="البرنامج رقم 2">2</span>
     <div class="ic">📜</div><h2>الهدي النبوي</h2>
     <p>ابحث بكلمة في الحديث: نصه وتخريجه ومعناه وأحكامه ومفرداته من كتب الشروح.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/huda.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="huda">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#2563a8">
+    <span class="num" aria-label="البرنامج رقم 3">3</span>
     <div class="ic">👤</div><h2>التراجم والسير</h2>
     <p>اكتب اسم الصحابي أو كنيته: نسبه وإسلامه ومواقفه وأقواله وما قيل عنه ووفاته.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/tarajim.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="tarajim">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#7b1e3b">
+    <span class="num" aria-label="البرنامج رقم 4">4</span>
     <div class="ic">✒️</div><h2>الأقوال المأثورة</h2>
     <p>اكتب كلمة أو معنى: تبدأ بثلاثة إلى خمسة أحاديث بالكثير، الصحيحة أولاً، ثم أقوال السلف والعلماء، كل قول بمصدره.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/aqwal.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="aqwal">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#0a8f8a">
+    <span class="num" aria-label="البرنامج رقم 5">5</span>
     <div class="ic">📚</div><h2>أمهات الكتب</h2>
     <p>اكتب اسم كتاب أو مؤلف: تعريف بالكتاب وفنه وسبب تأليفه وملخصه وميزته.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/ummahat.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="ummahat">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#2e9e5b">
+    <span class="num" aria-label="البرنامج رقم 6">6</span>
     <div class="ic">🎮</div><h2>مسابقة «معك أينما كنت»</h2>
     <p>مسابقات وألغاز واستراحات من كتاب سعد النفيسة: مراحل وحروف ونقاط وتحدي ست ثوانٍ.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/maak.html">العب الآن ‹</a><button class="dl" type="button" data-prog="maak">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#8a5a2b">
+    <span class="num" aria-label="البرنامج رقم 7">7</span>
     <div class="ic">⚔️</div><h2>أيام العرب</h2>
     <p>الجزء الأول: خمسون قصة من كتاب «أيام العرب في الجاهلية» بمربعات بعناوينها وبحث بالعنوان، وصوت كل قصة يُضاف إليها يوم إرسالها حتى تكتمل.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/ayyam.html">اقرأ واسمع ‹</a><button class="dl" type="button" data-prog="ayyam">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#5c1220">
+    <span class="num" aria-label="البرنامج رقم 8">8</span>
     <div class="ic">🧭</div><h2>الفرق الضالة</h2>
     <p>الجزء الأول: خمسون فرقة بمربعات مرقمة وبحث، نشأة كل فرقة ومنشئها ومكانها وتعريفها ومنهجها وخطرها من كتب الفرق.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/firaq.html">افتح البرنامج ‹</a><button class="dl" type="button" data-prog="firaq">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#e84393">
+    <span class="num" aria-label="البرنامج رقم 9">9</span>
     <div class="ic">📖</div><h2>قصص الأطفال</h2>
     <p>علّم ابنك كيف يقرأ القصص: خمسون قصة في أخلاق النبي ﷺ والآداب الإسلامية، يقرأها الطفل ويسمع صوتها.</p>
     <a class="go" href="https://saad7021-code.github.io/musaed/qisas.html">اقرأ واسمع ‹</a><button class="dl" type="button" data-prog="qisas">⬇ تحميل على الجهاز</button>
   </div>
   <div class="card" style="--c:#e07b39">
+    <span class="num" aria-label="البرنامج رقم 10">10</span>
     <div class="ic">👨‍👩‍👧</div><h2>أسرتي الجميلة</h2>
     <p>تطبيق الأسرة: مسارات يومية للأبناء بنقاط ومؤشرات ملونة ومسابقات تشجعهم كل يوم.</p>
     <a class="go" href="https://saad7021-code.github.io/usraty/#new">ابدأ مع أسرتك ‹</a><button class="dl" type="button" data-prog="usraty">⬇ تحميل على الجهاز</button>
