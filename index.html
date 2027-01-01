@@ -505,6 +505,7 @@ const PRESETS = [
   {key:'certs', name:'شهاداتي', icon:'🎓', color:'#e4e1f3', kind:'drive', folder:'شهاداتي'},
   {key:'projects', name:'مشاريعي', icon:'🗂️', color:'#e6eef3'},
   {key:'family', name:'عائلتي', icon:'👨‍👩‍👧', color:'#e1efe4', kind:'drive', folder:'الأوراق الرسمية', private:true},
+  {key:'sawtalkahf', name:'صوت الكهف', icon:'💡', color:'#f6e8d6', kind:'drive', folder:'صوت الكهف', private:true},
   {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true}
 ];
 const GROUPED_KEYS = ['basaer','huda','tarajim','aqwal','ummahat','ayyam','maak']; /* برامج مجموعة سعد النفيسة التقنية: لا مربعات لها في مساعد */
@@ -927,7 +928,8 @@ const BOX_WORDS = {
   books:{name:['كتبي'], hint:[]},
   certs:{name:['شهاداتي'], hint:[]},
   projects:{name:['مشاريعي','المشاريع','مشروع'], hint:[]},
-  family:{name:['عائلتي'], hint:[]}
+  family:{name:['عائلتي'], hint:[]},
+  sawtalkahf:{name:['صوت الكهف'], hint:['الكهف']}
 };
 function tokMatch(tn, w, first){
   if(tn===w) return true;
@@ -1404,6 +1406,17 @@ async function afterAuth(u){
       data.v25 = true; save();
       setTimeout(()=>toast('📊 صندوق الاستدامة','صار مربع «صندوق الاستدامة» يفتح لوحتك الأصلية من ملفك الخاص في Drive بعد دخولك، وحذفنا الصفحة القديمة الناقصة.'), 1800);
     }
+    if(!data.v26){ /* صوت الكهف: مربع مستقل في مساعد لا داخل عائلتي، مرتبط بمجلد «صوت الكهف» نفسه في Drive حسابه */
+      let kBoxes = data.boxes.filter(b=>b.preset==='sawtalkahf' || b.name==='صوت الكهف');
+      if(!kBoxes.length) kBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='sawtalkahf'))];
+      kBoxes.forEach(b=>{ b.name='صوت الكهف'; b.kind='drive'; b.preset='sawtalkahf'; b.hidden=false; b.extra=b.extra||{}; b.extra.drive=b.extra.drive||{}; b.extra.drive.folderName='صوت الكهف'; b.extra.drive.private=true; });
+      const rest = data.boxes.filter(b=>!(b.preset==='sawtalkahf' || b.name==='صوت الكهف'));
+      const at = rest.findIndex(b=>b.preset==='family' || b.name==='عائلتي');
+      rest.splice(at>=0?at+1:rest.length, 0, ...kBoxes);
+      data.boxes = rest;
+      data.v26 = true; save();
+      setTimeout(()=>toast('💡 صوت الكهف','طلع «صوت الكهف» من داخل «عائلتي» وصار مربعاً مستقلاً في مساعد.'), 1800);
+    }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
       sb.extra = sb.extra || {}; sb.extra.items = sb.extra.items || []; let ch = false;
@@ -1423,7 +1436,7 @@ async function afterAuth(u){
 
 /* ---------------- اختيار المربعات أول مرة ---------------- */
 function renderOnboard(){
-  const chosen = new Set(view.chosen || ['techgroup','fund','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','cards','projects']);
+  const chosen = new Set(view.chosen || ['techgroup','fund','appointments','purchases','debts','installments','hospital','walk','weather','sites','traffic','books','certs','family','sawtalkahf','cards','projects']);
   view.chosen = [...chosen];
   $('#app').innerHTML = `
   <div class="wrap" style="max-width:760px">
@@ -1582,7 +1595,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2027-01-01.10';
+const APP_VERSION = '2027-01-01.11';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -1801,6 +1814,15 @@ async function driveListTree(rootId){
   return out;
 }
 const fileCount = list => (list||[]).filter(f=>f.mimeType!==DRIVE_FOLDER).length;
+/* «صوت الكهف» له مربعه المستقل: لا يظهر مجلده ولا ملفاته داخل «عائلتي» */
+function excludeDriveFolder(files, name){
+  const drop = new Set((files||[]).filter(f=>f.mimeType===DRIVE_FOLDER && normTok(f.name).replace(/\s+/g,' ').trim()===normTok(name).replace(/\s+/g,' ').trim()).map(f=>f.id));
+  if(!drop.size) return files;
+  let grew = true;
+  while(grew){ grew = false; for(const f of files) if(!drop.has(f.id) && drop.has(f.parent)){ drop.add(f.id); grew = true; } }
+  return files.filter(f=>!drop.has(f.id));
+}
+const driveVisibleFiles = (b, files) => (b.preset==='family' && files) ? excludeDriveFolder(files, 'صوت الكهف') : files;
 function driveRefresh(b, force){
   const dv = b.extra?.drive; if(!dv || !driveOn()) return;
   if(!gTokenValid([SC_DRIVE])){ // فتح المربع لا يفتح OAuth أبداً؛ التجديد بضغطة صريحة فقط
@@ -1818,7 +1840,7 @@ function driveRefresh(b, force){
         else { st.folders = found; st.pick = found.length ? 'many' : 'none'; st.files = null; st.at = Date.now(); return; }
       }
       // سحب القائمة كاملة من Drive: الجديد ينضاف، والمحذوف يختفي، والمعدّل اسمه يتغيّر
-      const files = await driveListTree(dv.folderId);
+      const files = driveVisibleFiles(b, await driveListTree(dv.folderId));
       const old = dv.cache?.files || [];
       const oldIds = new Set(old.map(f=>f.id)), newIds = new Set(files.map(f=>f.id));
       const added = files.filter(f=>!oldIds.has(f.id)).length, removed = old.filter(f=>!newIds.has(f.id)).length;
@@ -1862,7 +1884,7 @@ function drivePanel(b){
     ${(st.folders||[]).map((f,i)=>`<div class="fitem"><div class="h"><div><b>📁 ${esc(f.name)}</b><div class="small-note" style="margin:2px 0 0">داخل: ${esc(f.path)} · آخر تعديل ${f.modified?fmtDate.format(new Date(f.modified)):'—'}</div></div><button class="btn small" data-pickf="${i}">اختيار</button></div></div>`).join('')}
     <div class="inline-form"><label class="field"><span>ابحث عن مجلد باسم آخر</span><input id="dFq" placeholder="جزء من اسم المجلد"></label><button class="btn ghost" id="dFs">بحث</button></div>
     ${st.error?`<div class="err">${esc(st.error)}</div>`:''}</div>`;
-  const all = st.files || dv.cache?.files || null;
+  const all = driveVisibleFiles(b, st.files || dv.cache?.files || null);
   const cwd = st.trail?.length ? st.trail[st.trail.length-1].id : dv.folderId;
   const inDir = f => (f.parent || dv.folderId) === cwd;
   const files = (all||[]).filter(f=> st.q ? (f.mimeType!==DRIVE_FOLDER && normTok(f.name).includes(normTok(st.q))) : inDir(f));
