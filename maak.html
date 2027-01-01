@@ -125,11 +125,11 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 .groupbar{display:flex;justify-content:flex-start;margin:0 0 10px}.groupback{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1.5px solid #f2c94c;background:rgba(255,255,255,.94);color:#0b5d3b;border-radius:999px;padding:5px 14px;font-size:.92rem;font-weight:700;line-height:1.7;box-shadow:0 6px 18px rgba(0,0,0,.18)}.groupback:active{transform:scale(.97)}</style><link rel="manifest" href="manifest-maak.webmanifest">
 <meta name="theme-color" content="#2e9e5b">
 </head><body><div class="wrap">
-<div class="groupbar"><a class="groupback" href="group.html">➔ المجموعة</a></div>
+<div class="groupbar"><a class="groupback" href="group.html">➔ المجموعة</a><button class="pdfbtn" type="button" onclick="savePdf()" aria-label="حفظ المعروض PDF">⬇ حفظ PDF</button></div>
 <div class="top"><button id="backBtn" class="backbtn hidden" onclick="goHome()" aria-label="رجوع لصفحة المراحل"><span class="arrow" aria-hidden="true">➔</span> رجوع</button><span><button id="muteBtn" onclick="toggleMute()">🔊 الصوت</button> <span class="pill" id="totalPill">⭐ 0</span></span></div>
 <h1>معك أينما كنت</h1><p class="sub">مسابقات وألغاز واستراحات من كتاب سعد النفيسة</p>
 <div id="home" class="card"></div>
-<div id="game" class="hidden"><div class="gameflex">
+<div id="game" class="hidden"><button class="pdfbtn" type="button" onclick="savePdf()" aria-label="حفظ المعروض PDF">⬇ حفظ PDF</button><div class="gameflex">
  <aside class="letters hidden" id="lettersR" aria-label="الحروف من الألف"></aside>
  <div class="maincol">
  <div class="stageclock"><span class="pill" id="stageClock">⏱ وقت المرحلة 00:00</span></div>
@@ -369,4 +369,62 @@ function shareGame(){const u=location.href;if(navigator.share)navigator.share({t
 function copyLink(){navigator.clipboard&&navigator.clipboard.writeText(location.href);alert('نُسخ الرابط 🌹')}
 updMute();showHome();
 </script><script>(function(){if('serviceWorker' in navigator){navigator.serviceWorker.register('offline-sw.js',{scope:'./maak.html'}).then(function(r){r.update();}).catch(function(){});}var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var b=document.createElement('button');b.textContent='⬇ تثبيت على الجهاز';b.style.cssText='position:fixed;bottom:16px;inset-inline-start:16px;z-index:99999;font:inherit;font-weight:800;background:#2e9e5b;color:#fff;border:2px solid #e8c96a;border-radius:999px;padding:12px 22px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer';b.onclick=function(){b.remove();if(dp){dp.prompt();dp=null;}};document.body.appendChild(b);});})();</script>
+
+<!-- حفظ PDF: زر في الرئيسية وداخل صفحة المحتوى المفتوح -->
+<style id="pdf-save-style">
+.groupbar{gap:8px;flex-wrap:wrap;align-items:center}
+.pdfbtn{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #b8860b;background:#fffdf4;color:#14532d;border-radius:999px;padding:5px 14px;font:inherit;font-size:.92rem;font-weight:800;line-height:1.7;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.14);min-height:0;white-space:nowrap}
+.pdfbtn:active{transform:scale(.97)}
+.rhead .pdfbtn,.pagebar .pdfbtn,.svc-bar .pdfbtn{flex:none}
+.pdfbtn-hero{position:absolute;top:14px;inset-inline-end:14px;z-index:3;border:2px solid rgba(255,255,255,.9);background:rgba(255,255,255,.96);color:#c2185b;padding:4px 15px;font-size:.95rem}
+.pdf-head,.pdf-foot{display:none}
+@media print{
+ @page{margin:14mm}
+ html,body{background:#fff!important;color:#111!important}
+ body{font-size:12pt;line-height:1.9}
+ .wrap{max-width:none!important;margin:0!important;padding:0!important}
+ *{background:#fff!important;background-image:none!important;box-shadow:none!important;text-shadow:none!important;color:#111!important}
+ .pdf-head{display:block;text-align:center;font-weight:800;font-size:13pt;border-bottom:1.5px solid #999;padding-bottom:6px;margin-bottom:14px}
+ .pdf-foot{display:block;text-align:center;font-weight:700;border-top:1.5px solid #999;padding-top:6px;margin-top:18px}
+ .pdfbtn,.groupbar,.groupback,.sharebar,.share,.share-btn,.copy-btn,#shareBtn,#copyBtn,#copyLinkBtn,.backbtn,.back-btn,.navrow,.listen,#listenBtn,#moreBtn,.more,.savebtn,#saveBtn,.retry-btn,.more-btn,.extbtn,.top,.stageclock,.letters,.bigmsg,form,input,select,textarea,audio,video,.searchbar,.search,.chips,#suggest,#suggestA,#shareStatus,.share-status,.svc-hint{display:none!important}
+ [hidden],.hidden{display:none!important}
+ .hero::before{display:none!important}
+ .hero,.card,.tile,.box{border:1px solid #ccc!important;border-radius:10px!important}
+ .tile{break-inside:avoid}
+ button{border:1px solid #bbb!important}
+ img{max-width:100%!important;height:auto!important}
+ a{text-decoration:none!important}
+ p,li{orphans:3;widows:3}
+}
+</style>
+<script>
+(function(){
+ var PROGRAM="معك أينما كنت";
+ var SELECTORS=["#sec"];
+ function visible(el){return !!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=="hidden";}
+ function contentName(){
+   for(var i=0;i<SELECTORS.length;i++){
+     var el=document.querySelector(SELECTORS[i]);
+     if(visible(el)){
+       var t=(el.textContent||"").replace(/\s+/g," ").trim();
+       if(t&&t!==PROGRAM) return t.slice(0,90);
+     }
+   }
+   return "";
+ }
+ window.savePdf=function(){
+   var old=document.title;
+   var name=contentName();
+   document.title=name?(name+" - "+PROGRAM):PROGRAM;
+   function restore(){document.title=old;window.removeEventListener("afterprint",restore);}
+   window.addEventListener("afterprint",restore);
+   setTimeout(restore,30000);
+   window.print();
+ };
+ var head=document.createElement("div");head.className="pdf-head";head.textContent=PROGRAM;
+ var foot=document.createElement("div");foot.className="pdf-foot";foot.textContent="تصميم سعد محمد النفيسة";
+ document.body.insertBefore(head,document.body.firstChild);
+ document.body.appendChild(foot);
+})();
+</script>
 </body></html>
