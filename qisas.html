@@ -14,6 +14,7 @@ button{font:inherit;min-height:48px;cursor:pointer}
 .hero{position:relative;overflow:hidden;border-radius:28px;color:#fff;background:linear-gradient(135deg,#ff8a5b,#e84393 45%,#6c5ce7);padding:38px 22px 30px;text-align:center;box-shadow:0 14px 34px rgba(108,92,231,.35)}
 .hero::before{content:"⭐ 🌙 📖 ⭐ 🌙 📖 ⭐ 🌙 📖 ⭐";position:absolute;inset:8px;font-size:22px;letter-spacing:18px;opacity:.35;pointer-events:none}
 .hero h1{margin:6px 0 4px;font-family:Lemonada,"IBM Plex Sans Arabic",sans-serif;font-weight:700;font-size:clamp(44px,11vw,76px);line-height:1.5;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.hero .partlabel{position:relative;display:inline-block;margin-top:26px;padding:1px 12px;border:1.5px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;font-size:.82rem;font-weight:700}
 .hero .sub{margin:0;font-size:clamp(19px,4.5vw,27px);font-weight:700;color:#fffbe6}
 .hero p{margin:10px auto 0;max-width:640px;color:#fff;font-size:1.02rem}
 .searchbar{margin:20px 0 0;display:flex;gap:10px;align-items:center}
@@ -54,7 +55,7 @@ footer button{border:0;background:#fff;color:#6c5ce7;border-radius:14px;padding:
 <meta name="theme-color" content="#e84393">
 </head><body>
 <div class="wrap">
-  <div class="hero"><a class="groupback" href="group.html" aria-label="رجوع للمجموعة">⭐ ➔ رجوع</a><button class="pdfbtn pdfbtn-hero" type="button" onclick="savePdf()" aria-label="حفظ المعروض PDF">⬇ حفظ PDF</button><h1>📖 قصص الأطفال 🌙</h1>
+  <div class="hero"><a class="groupback" href="group.html" aria-label="رجوع للمجموعة">⭐ ➔ رجوع</a><button class="pdfbtn pdfbtn-hero" type="button" onclick="savePdf()" aria-label="حفظ المعروض PDF">⬇ حفظ PDF</button><span class="partlabel">الجزء الأول</span><h1>📖 قصص الأطفال 🌙</h1>
   <p class="sub">علّم ابنك كيف يقرأ القصص</p>
   <p>خمسون قصة جميلة في أخلاق النبي ﷺ والآداب الإسلامية: اضغط مربع القصة، واقرأها، واسمع صوتها.</p></div>
   <div class="searchbar"><input id="search" type="search" placeholder="ابحث عن قصة أو خلق… مثل: الصدق" aria-label="بحث في القصص"><div class="count" id="count"></div></div>

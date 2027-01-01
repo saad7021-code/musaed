@@ -16,6 +16,7 @@ button{font:inherit;min-height:44px;cursor:pointer}
 .hero .orn{color:var(--gold2);font-size:20px;letter-spacing:6px}
 .hero h1{margin:8px 0 2px;font-family:Amiri,serif;font-weight:700;font-size:clamp(42px,10vw,72px);line-height:1.5;color:#f7d98a;text-shadow:0 1px 0 #a97b1f,0 2px 0 #96690f,0 3px 0 #7d560a,0 4px 0 #634306,0 6px 14px rgba(0,0,0,.55)}
 .hero p{margin:2px 0 0;color:#f3e3c8;font-size:1rem}
+.hero .partlabel{display:inline-block;margin-top:6px;padding:1px 12px;border:1px solid rgba(247,217,138,.7);border-radius:999px;color:#f7d98a;font-size:.82rem;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:22px 0}
 .tile{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:26px 12px;text-align:center;box-shadow:var(--shadow);color:var(--brown)}
 .tile .t{font-family:Amiri,serif;font-weight:700;font-size:1.35rem;line-height:1.6}
@@ -44,7 +45,7 @@ footer button{border:1.5px solid var(--line);background:var(--panel);color:var(-
 </head><body>
 <div class="wrap">
   <div class="groupbar"><a class="groupback" href="group.html">➔ المجموعة</a><button class="pdfbtn" type="button" onclick="savePdf()" aria-label="حفظ المعروض PDF">⬇ حفظ PDF</button></div>
-  <div class="hero"><div class="orn">✦ ✦ ✦</div><h1>أيام العرب</h1>
+  <div class="hero"><div class="orn">✦ ✦ ✦</div><span class="partlabel">الجزء الأول</span><h1>أيام العرب</h1>
   <p>الجزء الأول: خمسون قصة من كتاب «أيام العرب في الجاهلية»، بمربعات بعناوينها: اضغط العنوان تقرأ القصة كاملة.</p></div>
   <div class="searchbar"><input id="search" type="search" placeholder="ابحث بعنوان القصة أو اسم علم فيها…" aria-label="بحث بعنوان القصة أو نصها"><div class="count" id="count"></div></div>
 
