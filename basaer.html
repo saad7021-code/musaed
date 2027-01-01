@@ -33,7 +33,7 @@
 
   /* ===== الصفحة الأولى: عنوان وبحث والخدمات الست فقط، والقرآن في الخلفية ===== */
   .home{position:relative;overflow:hidden;border-radius:22px;color:#f5efdb;text-align:center;
-    min-height:calc(100svh - 28px);
+    min-height:calc(100svh - 76px);
     display:flex;flex-direction:column;justify-content:center;
     background:radial-gradient(900px 340px at 85% -60px,rgba(201,164,74,.35),transparent 60%),
                linear-gradient(135deg,#083c2e,#0b5a44 55%,#083c2e);
@@ -218,12 +218,13 @@
   footer .share-status{color:var(--gold);font-weight:600}
   .loading{color:var(--muted)}
   .verse-text .loading{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:19px}
-</style>
+.groupbar{display:flex;justify-content:flex-start;margin:0 0 10px}.groupback{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1.5px solid var(--gold2);background:var(--panel);color:var(--green);border-radius:999px;padding:5px 14px;font-size:.92rem;font-weight:700;line-height:1.7;box-shadow:var(--shadow)}.groupback:active{transform:scale(.97)}</style>
 <link rel="manifest" href="manifest-basaer.webmanifest">
 <meta name="theme-color" content="#1b7a43">
 </head>
 <body>
 <div class="wrap">
+  <div class="groupbar"><a class="groupback" href="group.html">➔ المجموعة</a></div>
 
   <!-- الصفحة الأولى: العنوان ثم البحث، فتظهر الآية أولاً، والخدمات تحت الآية بعد اختيارها -->
   <section class="home" id="homeView" aria-label="بصائر الفرقان">
