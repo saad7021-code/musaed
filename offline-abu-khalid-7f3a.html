@@ -16,7 +16,9 @@ button:disabled{opacity:.65}
 .bar{height:16px;background:#d8dcc9;border-radius:999px;overflow:hidden;margin:16px 0 6px}
 .bar i{display:block;height:100%;width:0;background:#12805c;transition:width .3s}
 #status{font-weight:700;color:#0b4f3d;min-height:30px}
-.links a{display:block;background:#fff;border:1px solid #d8dcc9;border-radius:12px;padding:13px 16px;margin:9px 0;color:#0b4f3d;text-decoration:none;font-weight:700;font-size:17px}
+.links a{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d8dcc9;border-radius:12px;padding:13px 16px;margin:9px 0;color:#0b4f3d;text-decoration:none;font-weight:700;font-size:17px}
+.links .num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#1b7a43;color:#fff;font-weight:900;font-size:1.05rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(20,83,45,.35);border:2px solid #e8c96a}
+.links .num.star{background:#0b4f3d}
 .note{font-size:15px;color:#5c6b5f}
 </style>
 </head>
@@ -29,17 +31,17 @@ button:disabled{opacity:.65}
 <div class="bar"><i id="fill"></i></div>
 <p id="status"></p>
 <div class="links">
-<a href="group.html">مجموعة سعد النفيسة التقنية</a>
-<a href="basaer.html">بصائر الفرقان</a>
-<a href="huda.html">الهدي النبوي</a>
-<a href="tarajim.html">التراجم والسير</a>
-<a href="aqwal.html">الأقوال المأثورة</a>
-<a href="ummahat.html">أمهات الكتب</a>
-<a href="maak.html">معك أينما كنت</a>
-<a href="ayyam.html">أيام العرب</a>
-<a href="firaq.html">الفرق الضالة</a>
-<a href="qisas.html">قصص الأطفال</a>
-<a href="https://saad7021-code.github.io/usraty/#new">أسرتي الجميلة</a>
+<a href="group.html"><span class="num star" aria-hidden="true">✦</span>مجموعة سعد النفيسة التقنية</a>
+<a href="basaer.html"><span class="num" aria-label="البرنامج رقم 1">1</span>بصائر الفرقان</a>
+<a href="huda.html"><span class="num" aria-label="البرنامج رقم 2">2</span>الهدي النبوي</a>
+<a href="tarajim.html"><span class="num" aria-label="البرنامج رقم 3">3</span>التراجم والسير</a>
+<a href="aqwal.html"><span class="num" aria-label="البرنامج رقم 4">4</span>الأقوال المأثورة</a>
+<a href="ummahat.html"><span class="num" aria-label="البرنامج رقم 5">5</span>أمهات الكتب</a>
+<a href="maak.html"><span class="num" aria-label="البرنامج رقم 6">6</span>معك أينما كنت</a>
+<a href="ayyam.html"><span class="num" aria-label="البرنامج رقم 7">7</span>أيام العرب</a>
+<a href="firaq.html"><span class="num" aria-label="البرنامج رقم 8">8</span>الفرق الضالة</a>
+<a href="qisas.html"><span class="num" aria-label="البرنامج رقم 9">9</span>قصص الأطفال</a>
+<a href="https://saad7021-code.github.io/usraty/#new"><span class="num" aria-label="البرنامج رقم 10">10</span>أسرتي الجميلة</a>
 </div>
 <p class="note">بصراحة: تلاوة بصائر الصوتية من مصادر خارجية تحتاج نت، وتفسير آية فتحتها بالنت يبقى محفوظاً. و«أسرتي الجميلة» بياناتها حية فلا تعمل دون نت إلا واجهتها.</p>
 </div>
