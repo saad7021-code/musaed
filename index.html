@@ -477,7 +477,7 @@ const PRESETS = [
   {key:'ummahat', name:'أمهات الكتب', icon:'📚', color:'#d9f4f1', kind:'ummahat'},
   {key:'ayyam', name:'أيام العرب', icon:'⚔️', color:'#f3e2c7', kind:'ayyam'},
   {key:'maak', name:'معك أينما كنت', icon:'🎮', color:'#d8f3dc', kind:'maak'},
-  {key:'techgroup', name:'منصة سعد النفيسة التقنية', icon:'🧰', color:'#e7f0e9', kind:'techgroup'},
+  {key:'techgroup', name:'منصة الخير التقنية', icon:'🧰', color:'#e7f0e9', kind:'techgroup'},
   {key:'fund', name:'صندوق الاستدامة', icon:'📊', color:'#dff0e6', kind:'fund'},
   {key:'appointments', name:'مواعيدي', icon:'📅', color:'#dbe8f5', kind:'appt'},
   {key:'email', name:'إيميلي', icon:'📧', color:'#e4e1f3'},
@@ -508,7 +508,7 @@ const PRESETS = [
   {key:'sawtalkahf', name:'صوت الكهف', icon:'💡', color:'#f6e8d6', kind:'drive', folder:'صوت الكهف', private:true},
   {key:'cards', name:'بطاقاتي', icon:'🪪', color:'#f3ecd6', kind:'drive', folder:'بطاقاتي', private:true}
 ];
-const GROUPED_KEYS = ['basaer','huda','tarajim','aqwal','ummahat','ayyam','maak']; /* برامج منصة سعد النفيسة التقنية: لا مربعات لها في مساعد */
+const GROUPED_KEYS = ['basaer','huda','tarajim','aqwal','ummahat','ayyam','maak']; /* برامج منصة الخير التقنية: لا مربعات لها في مساعد */
 const NO_TASK_KINDS = ['follow','weather','sites','traffic','books','drive','mahdi','memoirs','basaer','huda','tarajim','aqwal','ummahat','ayyam','maak','techgroup','fund'];
 const KIND_BY_PRESET = Object.fromEntries(PRESETS.filter(p=>p.kind).map(p=>[p.key,p.kind]));
 const ICONS = ['📅','📧','🍽️','🤝','🛒','💳','✈️','🔧','🏪','🛍️','🧾','🥕','📞','🚗','📖','🚶','🏥','💊','🏠','💼','🎓','🕌','📚','💡','🎁','👨‍👩‍👧','🐑','🌱','⚽','🧹','💰','📝','🎯','⭐','🔎','🌤️'];
@@ -1377,26 +1377,26 @@ async function afterAuth(u){
       data.v22 = true; save();
       setTimeout(()=>toast('🎮 معك أينما كنت','أضفنا لعبة كتابك «معك أينما كنت»: مراحل ونقاط وورد واستراحات.'), 1800);
     }
-    if(!data.v23){ /* منصة سعد النفيسة التقنية: مربع عام للمشاركة بعد معك أينما كنت */
-      let gBoxes = data.boxes.filter(b=>b.preset==='techgroup' || b.name==='منصة سعد النفيسة التقنية');
+    if(!data.v23){ /* منصة الخير التقنية: مربع عام للمشاركة بعد معك أينما كنت */
+      let gBoxes = data.boxes.filter(b=>b.preset==='techgroup' || b.name==='منصة الخير التقنية');
       if(!gBoxes.length) gBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='techgroup'))];
-      gBoxes.forEach(b=>{ b.name='منصة سعد النفيسة التقنية'; b.kind='techgroup'; b.preset=b.preset||'techgroup'; b.hidden=false; });
-      const rest = data.boxes.filter(b=>!(b.preset==='techgroup' || b.name==='منصة سعد النفيسة التقنية'));
+      gBoxes.forEach(b=>{ b.name='منصة الخير التقنية'; b.kind='techgroup'; b.preset=b.preset||'techgroup'; b.hidden=false; });
+      const rest = data.boxes.filter(b=>!(b.preset==='techgroup' || b.name==='منصة الخير التقنية'));
       const at = rest.findIndex(b=>b.preset==='maak' || b.name==='معك أينما كنت');
       rest.splice(at>=0?at+1:0, 0, ...gBoxes);
       data.boxes = rest;
       data.v23 = true; save();
-      setTimeout(()=>toast('🧰 منصة سعد النفيسة التقنية','أضفنا مربع «منصة سعد النفيسة التقنية»: برامجك العامة في رابط واحد نظيف ترسله للحالة وللناس.'), 1800);
+      setTimeout(()=>toast('🧰 منصة الخير التقنية','أضفنا مربع «منصة الخير التقنية»: برامجك العامة في رابط واحد نظيف ترسله للحالة وللناس.'), 1800);
     }
-    if(!data.v24){ /* البرامج العامة داخل منصة سعد النفيسة التقنية فقط: شيل مربعاتها من مساعد حتى لا تكثر مربعاته، وصفحاتها باقية بروابطها */
+    if(!data.v24){ /* البرامج العامة داخل منصة الخير التقنية فقط: شيل مربعاتها من مساعد حتى لا تكثر مربعاته، وصفحاتها باقية بروابطها */
       const groupedNames = ['بصائر الفرقان','الهدي النبوي','التراجم والسير','الأقوال المأثورة','أمهات الكتب','أيام العرب','معك أينما كنت'];
       data.boxes = data.boxes.filter(b=>!(GROUPED_KEYS.includes(b.preset) || groupedNames.includes(b.name)));
-      let gBoxes = data.boxes.filter(b=>b.preset==='techgroup' || b.name==='منصة سعد النفيسة التقنية');
+      let gBoxes = data.boxes.filter(b=>b.preset==='techgroup' || b.name==='منصة الخير التقنية');
       if(!gBoxes.length) gBoxes = [newBoxFromPreset(PRESETS.find(p=>p.key==='techgroup'))];
-      gBoxes.forEach(b=>{ b.name='منصة سعد النفيسة التقنية'; b.kind='techgroup'; b.preset=b.preset||'techgroup'; b.hidden=false; });
-      data.boxes = [...gBoxes, ...data.boxes.filter(b=>!(b.preset==='techgroup' || b.name==='منصة سعد النفيسة التقنية'))];
+      gBoxes.forEach(b=>{ b.name='منصة الخير التقنية'; b.kind='techgroup'; b.preset=b.preset||'techgroup'; b.hidden=false; });
+      data.boxes = [...gBoxes, ...data.boxes.filter(b=>!(b.preset==='techgroup' || b.name==='منصة الخير التقنية'))];
       data.v24 = true; save();
-      setTimeout(()=>toast('🧰 منصة سعد النفيسة التقنية','برامجك العامة صارت داخل «منصة سعد النفيسة التقنية» وحدها، وشلنا مربعاتها من مساعد حتى لا تكثر مربعاته.'), 1800);
+      setTimeout(()=>toast('🧰 منصة الخير التقنية','برامجك العامة صارت داخل «منصة الخير التقنية» وحدها، وشلنا مربعاتها من مساعد حتى لا تكثر مربعاته.'), 1800);
     }
     if(!data.v25){ /* صندوق الاستدامة: اللوحة الأصلية من Claude ملف خاص في Drive، لا صفحة عامة */
       let fBoxes = data.boxes.filter(b=>b.preset==='fund' || b.name==='صندوق الاستدامة');
@@ -1417,9 +1417,13 @@ async function afterAuth(u){
       data.v26 = true; save();
       setTimeout(()=>toast('💡 صوت الكهف','طلع «صوت الكهف» من داخل «عائلتي» وصار مربعاً مستقلاً في مساعد.'), 1800);
     }
-    if(!data.v27){ /* منصة سعد النفيسة التقنية: الاسم الجديد الذي اختاره أبو خالد */
-      data.boxes.forEach(b=>{ if(b.preset==='techgroup' || b.name==='مجموعة سعد النفيسة التقنية') b.name='منصة سعد النفيسة التقنية'; });
+    if(!data.v27){ /* منصة الخير التقنية: الاسم الجديد الذي اختاره أبو خالد */
+      data.boxes.forEach(b=>{ if(b.preset==='techgroup' || b.name==='مجموعة سعد النفيسة التقنية') b.name='منصة الخير التقنية'; });
       data.v27 = true; save();
+    }
+    if(!data.v28){ /* منصة الخير التقنية: الاسم الرسمي للانتشار والتطبيق الذي اختاره أبو خالد */
+      data.boxes.forEach(b=>{ if(b.preset==='techgroup' || b.name==='مجموعة سعد النفيسة التقنية' || b.name==='منصة سعد النفيسة التقنية') b.name='منصة الخير التقنية'; });
+      data.v28 = true; save();
     }
     // ترقية «مواقعي»: تصنيف + بطاقة «محلل المشاريع» — دون لمس الروابط المحفوظة
     data.boxes.filter(b=>kindOfBox(b)==='sites').forEach(sb=>{
@@ -1599,7 +1603,7 @@ function askNotifFirstTime(){
    يحتاج «معرّف عميل OAuth» (Client ID) — معرّف عام وليس كلمة سر — يُلصق مرة واحدة من الإعدادات.
    رمز الدخول المؤقت يبقى في الذاكرة فقط ولا يُحفظ أبداً. */
 const GOOGLE_CLIENT_ID = '';
-const APP_VERSION = '2027-01-01.12';
+const APP_VERSION = '2027-01-01.13';
 const GOOGLE_PROJECT_NUMBER = '817249868396'; // مشروع almusaed-ec0d2
 const SC_CAL = 'https://www.googleapis.com/auth/calendar.events';
 const SC_DRIVE = 'https://www.googleapis.com/auth/drive';
@@ -3548,8 +3552,8 @@ function specialPanel(b){
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 2px 10px">
         <a class="btn small" href="group.html?v=2026-12-31.4" style="text-decoration:none">فتح المجموعة في نفس التبويب</a>
       </div>
-      <iframe src="group.html?v=2026-12-31.4" title="منصة سعد النفيسة التقنية" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
-      <div class="small-note">صفحة «منصة سعد النفيسة التقنية» العامة: برامجك السبعة فقط، فيها زر مشاركة ونسخ رابط ترسله للحالة وللناس، ولا خصوصيات فيها.</div>
+      <iframe src="group.html?v=2026-12-31.4" title="منصة الخير التقنية" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+      <div class="small-note">صفحة «منصة الخير التقنية» العامة: برامجك السبعة فقط، فيها زر مشاركة ونسخ رابط ترسله للحالة وللناس، ولا خصوصيات فيها.</div>
     </div>`;
   if(k==='fund') return fundPanel(b);
   if(k==='follow') return followPanel(b);
